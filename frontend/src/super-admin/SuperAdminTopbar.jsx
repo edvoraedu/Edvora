@@ -57,7 +57,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
           <button
             onClick={() => {
               localStorage.clear();
-              navigate('/super-admin/login');
+              navigate('/');
             }}
             className="text-xs text-rose-600 hover:underline ml-2 hidden sm:inline font-medium"
           >
