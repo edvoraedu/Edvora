@@ -98,7 +98,6 @@ export function WorkspaceView({ subtab }) {
         {courses.map((c) => (
           <div key={c.title} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
             <div>
-              <span className="text-xl">🎓</span>
               <h3 className="text-sm font-bold text-slate-900 mt-2">{c.title}</h3>
               <p className="text-xs text-slate-500 mt-1">{c.students} students · {c.lessons} lessons</p>
             </div>
@@ -278,7 +277,7 @@ export function WorkspaceView({ subtab }) {
                   <td className="p-3.5">{s.attendance}%</td>
                   <td className="p-3.5 font-semibold text-violet-">{s.avgMark}</td>
                   <td className="p-3.5 text-right">
-                    <Link to="/teacher/students/profiles" className="text-violet- font-semibold hover:underline">👁 View profile</Link>
+                    <Link to="/teacher/students/profiles" className="text-violet- font-semibold hover:underline">View profile</Link>
                   </td>
                 </tr>
               ))}
@@ -343,7 +342,7 @@ export function WorkspaceView({ subtab }) {
                 <td className="p-3.5 text-slate-500">{c.schedule}</td>
                 <td className="p-3.5 text-right">
                   <Link to="/teacher/workspace/class-details" state={{ classItem: c }} className="text-violet- font-semibold hover:underline">
-                    👁 Details
+                    Details
                   </Link>
                 </td>
               </tr>
@@ -676,7 +675,7 @@ export function ContentView({ subtab }) {
                       type: 'YouTube',
                       videoId: vid,
                       duration: 'Protected Video',
-                      status: '✅',
+                      status: '',
                     };
                     localStorage.setItem('edvora_published_lessons', JSON.stringify([entry, ...existing]));
                   } catch {
@@ -986,9 +985,9 @@ export function ContentView({ subtab }) {
                 </span>
               </td>
               <td className="p-3.5 text-right text-slate-400 space-x-2">
-                <button type="button" className="hover:text-violet-">👁</button>
-                <button type="button" className="hover:text-amber-600">✏️</button>
-                <button type="button" className="hover:text-rose-600">🗑</button>
+                <button type="button" className="text-xs font-medium hover:text-violet-700">View</button>
+                <button type="button" className="text-xs font-medium hover:text-amber-600">Edit</button>
+                <button type="button" className="text-xs font-medium hover:text-rose-600">Delete</button>
               </td>
             </tr>
           ))}

@@ -353,9 +353,9 @@ export default function RoleDirectoryView({ roleType }) {
                     <td className="p-3.5">{r.secondaryAttr}</td>
                     <td className="p-3.5">
                       {r.status === 'Active' ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">🟢 Active</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">Active</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">🟡 {r.status}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">{r.status}</span>
                       )}
                     </td>
                     <td className="p-3.5 text-right">

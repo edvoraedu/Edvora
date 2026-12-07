@@ -21,18 +21,24 @@
 }
 
 /* Headings */
-.edvora-portal-theme main h1,
+:where(.edvora-portal-theme main h1,
 .edvora-portal-theme main h2,
 .edvora-portal-theme main h3,
 .super-admin-theme main h1,
 .super-admin-theme main h2,
-.super-admin-theme main h3 {
+.super-admin-theme main h3) {
   color: var(--edvora-text-headline);
   letter-spacing: -0.02em;
   font-weight: 700;
 }
 
-/* 💎 Premium Card System */
+.hero-banner-royal h1,
+.hero-banner-royal h2,
+.hero-banner-royal h3 {
+  color: #FFFFFF;
+}
+
+/* Premium Card System */
 .card-premium {
   background: #FFFFFF;
   border: 1px solid var(--edvora-border);
@@ -47,7 +53,7 @@
   transform: translateY(-2px);
 }
 
-/* 👑 Royal Mesh Hero Banner (Bridges Dark Sidebar to Light Canvas) */
+/* Royal Mesh Hero Banner (Bridges Dark Sidebar to Light Canvas) */
 .hero-banner-royal {
   background: linear-gradient(135deg, #241044 0%, #352052 50%, #4C1D95 100%);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -69,7 +75,7 @@
   pointer-events: none;
 }
 
-/* 📊 Premium KPI Chip & Glass Elements */
+/* Premium KPI Chip & Glass Elements */
 .chip-icon-violet {
   background: linear-gradient(135deg, rgba(109, 40, 217, 0.1) 0%, rgba(139, 92, 246, 0.15) 100%);
   border: 1px solid rgba(196, 181, 253, 0.4);

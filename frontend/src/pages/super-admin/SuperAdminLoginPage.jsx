@@ -176,7 +176,7 @@ const SuperAdminLoginPage = () => {
                   padding: 0
                 }}
               >
-                {showPassword ? '🙈' : '👁️'}
+                {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
           </div>

@@ -191,7 +191,7 @@ export default function ParentManagementView() {
                             : 'bg-amber-100 text-amber-700'
                         }`}
                       >
-                        {p.studentStatus === 'Active' ? '🟢 Active' : `🟡 ${p.studentStatus}`}
+                        {p.studentStatus === 'Active' ? 'Active' : `${p.studentStatus}`}
                       </span>
                     </td>
                     <td className="p-3.5 text-right">

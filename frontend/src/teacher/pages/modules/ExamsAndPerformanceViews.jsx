@@ -840,17 +840,17 @@ export function ExamsView({ subtab }) {
                     <td className="p-3.5">
                       {sub.status === 'Submitted' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                          ✅ Submitted
+                          Submitted
                         </span>
                       )}
                       {sub.status === 'Late' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
-                          ❌ Late
+                          Late
                         </span>
                       )}
                       {sub.status === 'Not submitted' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
-                          ⏳ Not submitted
+                          Not submitted
                         </span>
                       )}
                     </td>

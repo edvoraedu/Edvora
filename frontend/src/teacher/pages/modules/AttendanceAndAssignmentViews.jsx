@@ -103,7 +103,7 @@ export function AttendanceView({ subtab }) {
       setStatuses((prev) => ({ ...prev, [match.id]: 'Present' }));
       const isFeePaid = (match.paidFee || 0) >= (match.totalFee || 0);
       setQuickMsg(
-        `Marked ${match.name} (${match.id}) as Present. Fee Status: ${isFeePaid ? 'Cleared ✓' : `Overdue LKR ${(match.totalFee - match.paidFee).toLocaleString()} ⚠`}`
+        `Marked ${match.name} (${match.id}) as Present. Fee Status: ${isFeePaid ? 'Cleared' : `Overdue LKR ${(match.totalFee - match.paidFee).toLocaleString()}`}`
       );
       setQuickId('');
     };
@@ -289,8 +289,8 @@ export function AttendanceView({ subtab }) {
               </span>
               {[
                 { label: 'All', val: 'All' },
-                { label: 'Paid ✓', val: 'Paid' },
-                { label: `Overdue (${overdueCount}) ⚠`, val: 'Overdue' },
+                { label: 'Paid', val: 'Paid' },
+                { label: `Overdue (${overdueCount})`, val: 'Overdue' },
               ].map((f) => (
                 <button
                   key={f.val}
@@ -652,7 +652,7 @@ export function AttendanceView({ subtab }) {
       <div className="space-y-4">
         <div className="flex justify-end">
           <button type="button" onClick={() => setSaved('Absentee notifications queued for guardians!')} className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold transition-colors">
-            📢 Notify guardians
+            Notify guardians
           </button>
         </div>
         {saved && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs">{saved}</div>}
@@ -672,7 +672,7 @@ export function AttendanceView({ subtab }) {
                 <td className="p-3.5 font-semibold">Kamala Silva</td>
                 <td className="p-3.5">10-A</td>
                 <td className="p-3.5">Mala Silva (071 876 5432)</td>
-                <td className="p-3.5">⚪ No</td>
+                <td className="p-3.5">No</td>
                 <td className="p-3.5 text-right"><button type="button" onClick={() => setSaved('Notification sent to Mala Silva.')} className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded text-[11px] font-semibold transition-colors">Notify</button></td>
               </tr>
             </tbody>
@@ -1123,7 +1123,7 @@ export function AttendanceView({ subtab }) {
                 <td className="p-3.5">{row.marked ? row.absent : '—'}</td>
                 <td className="p-3.5">{row.marked ? `${row.pct}%` : '—'}</td>
                 <td className={`p-3.5 font-semibold ${row.marked ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {row.marked ? '✅ Marked' : '⏳ Not marked'}
+                  {row.marked ? 'Marked' : 'Not marked'}
                 </td>
               </tr>
             ))}
@@ -1768,17 +1768,17 @@ export function AssignmentsView({ subtab }) {
                       <td className="p-3.5">
                         {sub.status === 'Submitted' && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                            ✅ Submitted
+                            Submitted
                           </span>
                         )}
                         {sub.status === 'Late' && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
-                            ❌ Late
+                            Late
                           </span>
                         )}
                         {sub.status === 'Not submitted' && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
-                            ⏳ Not submitted
+                            Not submitted
                           </span>
                         )}
                       </td>

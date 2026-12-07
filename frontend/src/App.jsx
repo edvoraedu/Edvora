@@ -121,7 +121,7 @@ const App = () => {
                   {/* Super Admin Login */}
                   <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
 
-                  {/* 🟣 SUPER ADMIN PORTAL (Wireframe 0 to 17) */}
+                  {/* SUPER ADMIN PORTAL (Wireframe 0 to 17) */}
                   <Route path="/super-admin" element={<SuperAdminLayout />}>
                     <Route index element={<Navigate to="/super-admin/dashboard/overview" replace />} />
 
@@ -194,7 +194,7 @@ const App = () => {
                     <Route path="security/:subtab" element={<SuperAdminModulePage moduleId="security" />} />
                   </Route>
 
-                  {/* 🔵 TEACHER PORTAL (Restricted Access) */}
+                  {/* TEACHER PORTAL (Restricted Access) */}
                   <Route path="/teacher" element={<TeacherLayout />}>
                     <Route index element={<Navigate to="/teacher/dashboard/overview" replace />} />
 
@@ -238,7 +238,7 @@ const App = () => {
                     <Route path="account/:subtab" element={<TeacherModulePage moduleId="account" />} />
                   </Route>
 
-                  {/* 🟢 STUDENT PORTAL (Learning Access) */}
+                  {/* STUDENT PORTAL (Learning Access) */}
                   <Route path="/student" element={<StudentLayout />}>
                     <Route index element={<Navigate to="/student/dashboard/overview" replace />} />
 

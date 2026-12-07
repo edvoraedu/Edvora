@@ -13,7 +13,6 @@ export function StudentResultsView({ subtab }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           {['Top Scorer — Maths Term 1', 'Perfect Attendance — October', 'Merit Award — Science'].map((c) => (
             <div key={c} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
-              <div className="text-2xl">🏅</div>
               <div className="font-bold text-slate-900">{c}</div>
               <button type="button" className="w-full py-2 bg-violet-600 text-white rounded-lg font-semibold inline-flex items-center justify-center gap-1">
                 <Download className="w-3.5 h-3.5" /> Download PDF
@@ -154,7 +153,6 @@ export function StudentAttendanceView({ subtab }) {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Attendance › Overview
             </h2>
@@ -167,7 +165,6 @@ export function StudentAttendanceView({ subtab }) {
           <div className="p-5 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                <span>📊</span>
                 <span>Donut chart: 92% present</span>
               </h3>
               <span className="text-xs text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
@@ -194,28 +191,24 @@ export function StudentAttendanceView({ subtab }) {
                 {/* Stat breakdown pills */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="flex items-center gap-2 p-2 bg-emerald-50 border border-emerald-100 rounded-lg">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
                     <div>
                       <div className="text-[10px] text-emerald-800 font-medium">Present Days</div>
                       <div className="font-bold text-emerald-900 text-sm">112 (91.8%)</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 p-2 bg-rose-50 border border-rose-100 rounded-lg">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
                     <div>
                       <div className="text-[10px] text-rose-800 font-medium">Absent Days</div>
                       <div className="font-bold text-rose-900 text-sm">8 (6.6%)</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 p-2 bg-amber-50 border border-amber-100 rounded-lg">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                     <div>
                       <div className="text-[10px] text-amber-800 font-medium">Late Arrivals</div>
                       <div className="font-bold text-amber-900 text-sm">2 (1.6%)</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 p-2 bg-slate-100 border border-slate-200 rounded-lg">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
                     <div>
                       <div className="text-[10px] text-slate-700 font-medium">Total Sessions</div>
                       <div className="font-bold text-slate-900 text-sm">122 Days</div>
@@ -245,7 +238,6 @@ export function StudentAttendanceView({ subtab }) {
                     <td className="px-4 py-3">Grade 10-A</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] border border-emerald-200">
-                        <span>🟢</span>
                         <span>Present</span>
                       </span>
                     </td>
@@ -256,7 +248,6 @@ export function StudentAttendanceView({ subtab }) {
                     <td className="px-4 py-3">Grade 10-A</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-rose-700 font-semibold bg-rose-50 px-2 py-0.5 rounded-full text-[11px] border border-rose-200">
-                        <span>🔴</span>
                         <span>Absent</span>
                       </span>
                     </td>
@@ -267,7 +258,6 @@ export function StudentAttendanceView({ subtab }) {
                     <td className="px-4 py-3">Grade 10-A</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded-full text-[11px] border border-amber-200">
-                        <span>🟡</span>
                         <span>Late</span>
                       </span>
                     </td>
@@ -453,7 +443,6 @@ export function StudentTimetableView({ subtab }) {
           {/* Header & Controls bar */}
           <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600 animate-pulse"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Upcoming Classes
               </h2>
@@ -520,7 +509,7 @@ export function StudentTimetableView({ subtab }) {
                             onClick={() => setZoomModal(item)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition-colors cursor-pointer"
                           >
-                            <span>🔗 Join</span>
+                            <span>Join</span>
                           </button>
                         ) : (
                           <button
@@ -693,7 +682,6 @@ export function StudentTimetableView({ subtab }) {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Exam Timetable
               </h2>
@@ -768,7 +756,6 @@ export function StudentTimetableView({ subtab }) {
         {/* Header & Controls bar */}
         <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Timetable › Weekly
             </h2>

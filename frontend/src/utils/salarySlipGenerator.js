@@ -200,7 +200,7 @@ export const generateSalarySlipPdf = (employee, payment = {}, options = {}) => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(...greenDark);
-    doc.text('✓ PAID', col2X + 13, textY + 3.6, { align: 'center' });
+    doc.text('PAID', col2X + 13, textY + 3.6, { align: 'center' });
 
     currentY += cardHeight + 6;
 

@@ -39,7 +39,7 @@ export function StudentPaymentsView({ subtab }) {
   // │ ┌─ Card details ─────────────────────────────────────────────────┐  │
   // │ │ [Card number] [Expiry] [CVV]                                   │  │
   // │ └─────────────────────────────────────────────────────────────────┘  │
-  // │ ☑ I agree to the payment terms                                     │
+  // │ I agree to the payment terms                                     │
   // │                                     [Cancel] [Pay LKR 5,000]        │
   // └────────────────────────────────────────────────────────────────────┘
   if (subtab === 'pay') {
@@ -50,7 +50,6 @@ export function StudentPaymentsView({ subtab }) {
         {paidMsg && (
           <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-base">✅</span>
               <span>{paidMsg}</span>
             </div>
             <button
@@ -68,7 +67,6 @@ export function StudentPaymentsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Make a Payment
               </h2>
@@ -179,7 +177,7 @@ export function StudentPaymentsView({ subtab }) {
                 <p className="text-slate-600">Bank: Bank of Ceylon · Account: 123456789 · Ref: EDV-STU-00001</p>
                 <div className="pt-1">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-medium cursor-pointer hover:bg-slate-50">
-                    <span>📎 Upload Bank Deposit Slip</span>
+                    <span>Upload Bank Deposit Slip</span>
                     <input type="file" className="hidden" />
                   </label>
                 </div>
@@ -246,7 +244,7 @@ export function StudentPaymentsView({ subtab }) {
   // │ [Year ▾]                                                            │
   // │ ┌─────────────────────────────────────────────────────────────────┐│
   // │ │ Date │ Amount │ Method │ Reference │ Receipt │                  ││
-  // │ │ 10 Apr│ 5,000 │ Card   │ #P-001    │ [⬇ PDF] │                  ││
+  // │ │ 10 Apr│ 5,000 │ Card   │ #P-001    │ [PDF] │                  ││
   // │ └─────────────────────────────────────────────────────────────────┘│
   // └────────────────────────────────────────────────────────────────────┘
   if (subtab === 'history') {
@@ -263,7 +261,6 @@ export function StudentPaymentsView({ subtab }) {
             <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                   <h3 className="font-bold text-slate-900 text-sm">Payment Receipt · {receiptModal.reference}</h3>
                 </div>
                 <button
@@ -296,7 +293,7 @@ export function StudentPaymentsView({ subtab }) {
                   <div className="flex justify-between items-center text-slate-500">
                     <span>Status</span>
                     <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      <span>🟢</span> {receiptModal.status}
+                      {receiptModal.status}
                     </span>
                   </div>
                   <div className="pt-2 border-t border-violet-200/60 flex justify-between items-center">
@@ -335,7 +332,6 @@ export function StudentPaymentsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Payment History
               </h2>
@@ -420,8 +416,8 @@ export function StudentPaymentsView({ subtab }) {
   // Download Receipts matching wireframe:
   // ┌─ Download Receipts ─────────────────────────────────────────────────┐
   // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ Receipt │ Term │ Amount │ Date │ [⬇ Download PDF]              ││
-  // │ │ #P-001  │ T2   │ 5,000  │ 10 Apr│ [⬇]                         ││
+  // │ │ Receipt │ Term │ Amount │ Date │ [Download PDF]              ││
+  // │ │ #P-001  │ T2   │ 5,000  │ 10 Apr│ []                         ││
   // │ └─────────────────────────────────────────────────────────────────┘│
   // └────────────────────────────────────────────────────────────────────┘
   if (subtab === 'receipts') {
@@ -430,7 +426,6 @@ export function StudentPaymentsView({ subtab }) {
         {downloadToast && (
           <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-base">✅</span>
               <span>{downloadToast}</span>
             </div>
             <button
@@ -448,7 +443,6 @@ export function StudentPaymentsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Download Receipts
               </h2>
@@ -521,7 +515,7 @@ export function StudentPaymentsView({ subtab }) {
   // │ │ Term │ Amount │ Due date │ Days overdue │ Action               ││
   // │ │ T3   │ 5,000  │ 10 Jul   │ 15           │ [Pay now]            ││
   // │ └─────────────────────────────────────────────────────────────────┘│
-  // │ ⚠ Please settle outstanding fees to avoid service interruption.    │
+  // │ Please settle outstanding fees to avoid service interruption.    │
   // └────────────────────────────────────────────────────────────────────┘
   if (subtab === 'outstanding') {
     return (
@@ -531,7 +525,6 @@ export function StudentPaymentsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Outstanding Fees
               </h2>
@@ -586,7 +579,7 @@ export function StudentPaymentsView({ subtab }) {
                   {OUTSTANDING_FEES_DATA.length === 0 && (
                     <tr>
                       <td colSpan={5} className="px-4 py-6 text-center text-slate-500 font-medium">
-                        🎉 No outstanding fees. All payments are up to date!
+                        No outstanding fees. All payments are up to date!
                       </td>
                     </tr>
                   )}
@@ -594,9 +587,8 @@ export function StudentPaymentsView({ subtab }) {
               </table>
             </div>
 
-            {/* Warning banner: ⚠ Please settle outstanding fees to avoid service interruption. */}
+            {/* Warning banner: Please settle outstanding fees to avoid service interruption. */}
             <div className="p-3.5 bg-amber-50/80 rounded-xl border border-amber-200/90 flex items-center gap-2.5 text-xs text-amber-900 font-medium">
-              <span className="text-amber-600 text-base flex-shrink-0">⚠</span>
               <span>Please settle outstanding fees to avoid service interruption.</span>
             </div>
           </div>
@@ -614,9 +606,9 @@ export function StudentPaymentsView({ subtab }) {
   // │ │ 15,000         │ 7,500│ 7,500       │                           │
   // │ ┌───────────────────────────────────────────────────────────────┐ │
   // │ │ Term │ Amount │ Due date │ Paid │ Status │                   │ │
-  // │ │ T1   │ 5,000  │ 10 Jan   │ 5,000│ 🟢 Paid│                   │ │
-  // │ │ T2   │ 5,000  │ 10 Apr   │ 5,000│ 🟢 Paid│                   │ │
-  // │ │ T3   │ 5,000  │ 10 Jul   │ 0    │ 🔴 Due │                   │ │
+  // │ │ T1   │ 5,000  │ 10 Jan   │ 5,000│ Paid│                   │ │
+  // │ │ T2   │ 5,000  │ 10 Apr   │ 5,000│ Paid│                   │ │
+  // │ │ T3   │ 5,000  │ 10 Jul   │ 0    │ Due │                   │ │
   // │ └───────────────────────────────────────────────────────────────┘ │
   // └───────────────────────────────────────────────────────────────────┘
   return (
@@ -626,7 +618,6 @@ export function StudentPaymentsView({ subtab }) {
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Payments › My Fee Details
             </h2>
@@ -639,7 +630,6 @@ export function StudentPaymentsView({ subtab }) {
           <div className="bg-slate-50/80 rounded-xl border border-slate-200/90 overflow-hidden shadow-xs">
             <div className="px-4 py-2 border-b border-slate-200/60 bg-slate-100/60 text-[11px] font-semibold text-slate-600 flex items-center justify-between uppercase tracking-wider">
               <span className="flex items-center gap-1.5">
-                <span>📊</span>
                 <span>KPI: Total due · Paid · Outstanding</span>
               </span>
               <span className="text-[10px] text-slate-400 font-medium">LKR Currency</span>
@@ -696,12 +686,10 @@ export function StudentPaymentsView({ subtab }) {
                     <td className="px-4 py-3.5">
                       {f.status === 'Paid' ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span>🟢</span>
                           <span>Paid</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                          <span>🔴</span>
                           <span>Due</span>
                         </span>
                       )}
@@ -827,7 +815,6 @@ export function StudentNotificationsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Teacher Messages
               </h2>
@@ -884,7 +871,6 @@ export function StudentNotificationsView({ subtab }) {
                 {/* Chat Header */}
                 <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                     <span className="text-xs font-bold text-slate-800">Chat · {activeConv.teacher}</span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-medium">{activeConv.subject} Department</span>
@@ -951,10 +937,10 @@ export function StudentNotificationsView({ subtab }) {
 
   // Notifications › Announcements matching wireframe:
   // ┌─ Notifications › Announcements ─────────────────────────────────────┐
-  // │ [Unread only ☐]                                                     │
+  // │ [Unread only]                                                     │
   // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ 📢 Term test schedule released          · Admin · 1d ago       ││
-  // │ │ 📢 Class 10-A field trip details        · Teacher · 2d ago     ││
+  // │ │ Term test schedule released          · Admin · 1d ago       ││
+  // │ │ Class 10-A field trip details        · Teacher · 2d ago     ││
   // │ └─────────────────────────────────────────────────────────────────┘│
   // └────────────────────────────────────────────────────────────────────┘
   return (
@@ -965,7 +951,6 @@ export function StudentNotificationsView({ subtab }) {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
               <div className="flex items-center gap-2">
-                <span className="text-base">📢</span>
                 <h3 className="font-bold text-slate-900 text-sm">{selectedAnn.title}</h3>
               </div>
               <button
@@ -1011,7 +996,6 @@ export function StudentNotificationsView({ subtab }) {
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Notifications › Announcements
             </h2>
@@ -1020,7 +1004,7 @@ export function StudentNotificationsView({ subtab }) {
         </div>
 
         <div className="p-5 space-y-4">
-          {/* [Unread only ☐] */}
+          {/* [Unread only] */}
           <div className="flex items-center justify-between">
             <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 text-xs select-none">
               <input
@@ -1047,7 +1031,6 @@ export function StudentNotificationsView({ subtab }) {
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0 pr-3">
-                  <span className="text-sm flex-shrink-0">📢</span>
                   <span className={`truncate ${ann.unread ? 'font-bold text-slate-900' : 'font-medium text-slate-800'}`}>
                     {ann.title}
                   </span>
@@ -1111,9 +1094,9 @@ export function StudentHelpView({ subtab }) {
   return (
     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-2 text-xs max-w-xl">
       <div className="font-bold text-sm text-slate-900">Institute &amp; Teacher Support</div>
-      <div>📞 Main office: 011-XXXXXXX</div>
-      <div>✉ info@institute.lk</div>
-      <div>📍 123 Main Street, Colombo · Mon–Fri 9:00–17:00</div>
+      <div>Main office: 011-XXXXXXX</div>
+      <div>info@institute.lk</div>
+      <div>123 Main Street, Colombo · Mon–Fri 9:00–17:00</div>
     </div>
   );
 }
@@ -1177,7 +1160,6 @@ export function StudentAccountView() {
         <div className="h-24 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 relative">
           <div className="absolute top-3 right-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md text-white rounded-full text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
               Active Student · 2026
             </span>
           </div>
@@ -1204,7 +1186,7 @@ export function StudentAccountView() {
           </div>
           <div className="flex items-center gap-2">
             <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">
-              🟢 Good Standing
+              Good Standing
             </span>
           </div>
         </div>
@@ -1339,16 +1321,16 @@ export function StudentAccountView() {
                 <div className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-1.5">
                   <div className="text-[10px] uppercase font-bold text-slate-400">Primary Guardian (Father)</div>
                   <div className="text-sm font-bold text-slate-900">Sunil Perera</div>
-                  <div className="text-slate-600">📞 077 234 5678</div>
-                  <div className="text-slate-600">✉ sunil@edvora.lk</div>
+                  <div className="text-slate-600">077 234 5678</div>
+                  <div className="text-slate-600">sunil@edvora.lk</div>
                   <div className="text-slate-500 text-[11px]">Occupation: Civil Engineer</div>
                 </div>
 
                 <div className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-1.5">
                   <div className="text-[10px] uppercase font-bold text-slate-400">Secondary Guardian (Mother)</div>
                   <div className="text-sm font-bold text-slate-900">Kumari Perera</div>
-                  <div className="text-slate-600">📞 071 987 6543</div>
-                  <div className="text-slate-600">✉ kumari@edvora.lk</div>
+                  <div className="text-slate-600">071 987 6543</div>
+                  <div className="text-slate-600">kumari@edvora.lk</div>
                   <div className="text-slate-500 text-[11px]">Emergency Contact: Active</div>
                 </div>
               </div>
@@ -1375,7 +1357,7 @@ export function StudentAccountView() {
                     ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
                     : 'bg-rose-50 border border-rose-200 text-rose-800'
                 }`}>
-                  <span>{passwordMsg.includes('successfully') ? '✅' : '⚠'}</span>
+                  <span>{passwordMsg.includes('successfully') ? '' : ''}</span>
                   <span>{passwordMsg}</span>
                 </div>
               )}

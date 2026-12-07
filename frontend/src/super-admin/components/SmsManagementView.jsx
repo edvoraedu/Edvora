@@ -142,7 +142,7 @@ export default function SmsManagementView() {
                   <td className="p-3.5">{h.message}</td>
                   <td className="p-3.5">
                     <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
-                      🟢 {h.status}
+                      {h.status}
                     </span>
                   </td>
                 </tr>

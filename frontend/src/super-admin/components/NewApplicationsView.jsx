@@ -290,7 +290,7 @@ export default function NewApplicationsView() {
                     <td className="p-3.5 text-slate-500">{timeAgo(a.createdAt)}</td>
                     <td className="p-3.5">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">
-                        🟡 New
+                        New
                       </span>
                     </td>
                     <td className="p-3.5 text-right">
@@ -530,7 +530,7 @@ export default function NewApplicationsView() {
             {approveStep === 'done' && (
               <div className="space-y-4">
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 space-y-1">
-                  <div className="font-bold">✅ {approveTarget.name} is now Active!</div>
+                  <div className="font-bold">{approveTarget.name} is now Active!</div>
                   <div>• Saved to Student Management &amp; Student History</div>
                   <div>• Admission Fee recorded in Finance (Receipt: <strong>{receiptNo}</strong>)</div>
                 </div>

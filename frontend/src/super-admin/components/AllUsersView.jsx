@@ -204,15 +204,15 @@ export default function AllUsersView() {
                   <td className="p-3.5">
                     {u.status === 'Active' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
-                        🟢 Active
+                        Active
                       </span>
                     ) : u.status === 'Suspended' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">
-                        🔴 Suspended
+                        Suspended
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">
-                        🟡 Pending
+                        Pending
                       </span>
                     )}
                   </td>

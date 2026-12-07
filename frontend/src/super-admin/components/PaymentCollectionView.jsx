@@ -74,7 +74,7 @@ export default function PaymentCollectionView() {
     const stuName = p.studentId?.name || 'Student';
     const stuCode = p.studentIdNumber || p.studentId?.studentId || '';
     const monthName = p.month || MONTHS[new Date().getMonth()];
-    return `✅ EDVORA LMS — Monthly Class Card & Receipt\n\nStudent: ${stuName} (${stuCode})\nMonth Paid: ${monthName} ${new Date(p.paymentDate || Date.now()).getFullYear()}\nReceipt #: ${p.receiptNumber || 'PAY-OK'}\nAmount: LKR ${Number(p.totalAmount || 0).toLocaleString()}\nMethod: ${p.paymentMethod || 'Cash'}\nStatus: PAID ✅\n\nThank you! You can also view this class card on your Student Dashboard.`;
+    return `EDVORA LMS — Monthly Class Card & Receipt\n\nStudent: ${stuName} (${stuCode})\nMonth Paid: ${monthName} ${new Date(p.paymentDate || Date.now()).getFullYear()}\nReceipt #: ${p.receiptNumber || 'PAY-OK'}\nAmount: LKR ${Number(p.totalAmount || 0).toLocaleString()}\nMethod: ${p.paymentMethod || 'Cash'}\nStatus: PAID\n\nThank you! You can also view this class card on your Student Dashboard.`;
   };
 
   const handleSave = async (e) => {
@@ -295,7 +295,7 @@ export default function PaymentCollectionView() {
               <div className="flex items-center justify-between">
                 <span className="font-extrabold tracking-wider uppercase text-[11px]">EDVORA LMS · CLASS CARD</span>
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-900 font-black text-[10px]">
-                  PAID ✅
+                  PAID
                 </span>
               </div>
               <div>

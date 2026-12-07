@@ -39,7 +39,7 @@ export function LearningView({ subtab }) {
             <tr><th className="p-3.5">Batch</th><th className="p-3.5">Grade</th><th className="p-3.5">Courses</th><th className="p-3.5">Teachers</th><th className="p-3.5">Duration</th><th className="p-3.5">Status</th></tr>
           </thead>
           <tbody>
-            <tr><td className="p-3.5 font-semibold">2026-A</td><td className="p-3.5">10</td><td className="p-3.5">6</td><td className="p-3.5">4</td><td className="p-3.5">Jan–Dec</td><td className="p-3.5 text-emerald-600 font-semibold">🟢 Active</td></tr>
+            <tr><td className="p-3.5 font-semibold">2026-A</td><td className="p-3.5">10</td><td className="p-3.5">6</td><td className="p-3.5">4</td><td className="p-3.5">Jan–Dec</td><td className="p-3.5 text-emerald-600 font-semibold">Active</td></tr>
           </tbody>
         </table>
       </div>
@@ -47,7 +47,7 @@ export function LearningView({ subtab }) {
   }
 
   if (subtab === 'course-progress') {
-    const mods = ['✅ M1: Algebra 100%', '🟡 M2: Geometry 60%', '⚪ M3: Trigonometry 0%'];
+    const mods = ['M1: Algebra 100%', 'M2: Geometry 60%', 'M3: Trigonometry 0%'];
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
@@ -66,9 +66,9 @@ export function LearningView({ subtab }) {
         <div className="md:col-span-2 bg-white p-4 rounded-xl border border-slate-200 space-y-3 text-xs">
           <div className="font-bold text-slate-900">Lessons in {selectedMod}</div>
           <div className="divide-y divide-slate-100">
-            <div className="py-2.5 flex justify-between"><span>✅ 2.1 Intro</span><Link to="/student/online/recorded" className="text-emerald-600 font-semibold">View</Link></div>
-            <div className="py-2.5 flex justify-between"><span>🟡 2.2 Angles</span><Link to="/student/online/continue" className="text-emerald-600 font-semibold">Open</Link></div>
-            <div className="py-2.5 flex justify-between text-slate-400"><span>⚪ 2.3 Triangles</span><span>Locked</span></div>
+            <div className="py-2.5 flex justify-between"><span>2.1 Intro</span><Link to="/student/online/recorded" className="text-emerald-600 font-semibold">View</Link></div>
+            <div className="py-2.5 flex justify-between"><span>2.2 Angles</span><Link to="/student/online/continue" className="text-emerald-600 font-semibold">Open</Link></div>
+            <div className="py-2.5 flex justify-between text-slate-400"><span>2.3 Triangles</span><span>Locked</span></div>
           </div>
         </div>
       </div>
@@ -106,7 +106,6 @@ export function LearningView({ subtab }) {
         {filtered.map((c) => (
           <div key={c.id} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
             <div>
-              <div className="text-xl">🎓</div>
               <h3 className="text-sm font-bold text-slate-900 mt-1">{c.name}</h3>
               <p className="text-[11px] text-slate-500">{c.lessonsDone}/{c.lessonsTotal} lessons</p>
               <div className="w-full h-2 bg-slate-100 rounded-full mt-3 overflow-hidden">
@@ -220,7 +219,7 @@ export function OnlineView({ subtab }) {
                       s.status === 'Starting soon' ? 'text-emerald-600' : 'text-amber-600'
                     }`}
                   >
-                    {s.status === 'Starting soon' ? '🟢 Starting soon' : '🟡 Upcoming'}
+                    {s.status === 'Starting soon' ? 'Starting soon' : 'Upcoming'}
                   </td>
                   <td className="p-3.5 text-right">
                     <button
@@ -354,14 +353,14 @@ export function OnlineView({ subtab }) {
       <div className="space-y-3 text-xs">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
           <div>
-            <div className="font-bold text-slate-900 text-sm">🎬 Maths · Module 2 · Lesson 2.2 — Angles</div>
+            <div className="font-bold text-slate-900 text-sm">Maths · Module 2 · Lesson 2.2 — Angles</div>
             <div className="text-slate-500 mt-1">You watched 6 of 12 minutes.</div>
           </div>
           <Link to="/student/online/recorded" className="px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold shrink-0">▶ Resume</Link>
         </div>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
           <div>
-            <div className="font-bold text-slate-900 text-sm">📄 Science · Module 1 · Lesson 1.3 — Notes</div>
+            <div className="font-bold text-slate-900 text-sm">Science · Module 1 · Lesson 1.3 — Notes</div>
             <div className="text-slate-500 mt-1">Not started yet.</div>
           </div>
           <Link to="/student/materials/pdfs" className="px-4 py-2 border border-slate-200 rounded-lg font-semibold shrink-0">Open</Link>
@@ -384,9 +383,9 @@ export function OnlineView({ subtab }) {
 
   const videos = [
     ...publishedYouTube,
-    { id: '2.1', title: '2.1 Angles', duration: '12m', status: '✅' },
-    { id: '2.2', title: '2.2 Triangles', duration: '18m', status: '🟡' },
-    { id: '2.3', title: '2.3 Trigonometry', duration: '15m', status: '⚪' },
+    { id: '2.1', title: '2.1 Angles', duration: '12m', status: '' },
+    { id: '2.2', title: '2.2 Triangles', duration: '18m', status: '' },
+    { id: '2.3', title: '2.3 Trigonometry', duration: '15m', status: '' },
   ];
 
   return (

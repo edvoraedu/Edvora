@@ -164,7 +164,7 @@ export default function StudentDashboardPage() {
                     <td className="p-4 text-slate-700 font-medium">{a.subject}</td>
                     <td className="p-4">
                       <span className="inline-flex items-center gap-1.5 text-slate-700 font-semibold">
-                        <span>{a.urgency === 'red' ? '🔴' : a.urgency === 'yellow' ? '🟡' : '🟢'}</span>
+                        <span>{a.urgency === 'red' ? '' : a.urgency === 'yellow' ? '' : ''}</span>
                         <span>{a.due}</span>
                       </span>
                     </td>
@@ -191,16 +191,15 @@ export default function StudentDashboardPage() {
   // 1.1 Learning Overview (Default Luxury SaaS Dashboard)
   return (
     <div className="space-y-6">
-      {/* 👑 Royal Mesh Hero Banner: Seamless bridge from Dark Sidebar to Canvas */}
+      {/* Royal Mesh Hero Banner: Seamless bridge from Dark Sidebar to Canvas */}
       <div className="hero-banner-royal p-6 sm:p-7">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>Academic Year 2026 · Term 1 Active</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Welcome back, Nimal 👋
+              Welcome back, Nimal
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               Grade 10-A · Batch 2026-A · You have <strong className="text-white underline decoration-emerald-400">3 assignments due</strong> and <strong className="text-white">Maths class Today at 10:00 AM</strong>.
@@ -330,7 +329,6 @@ export default function StudentDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#6D28D9]"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Subject Progress</h2>
               </div>
               <Link to="/student/dashboard/progress" className="text-xs text-[#6D28D9] font-bold hover:underline inline-flex items-center gap-1">
@@ -362,7 +360,6 @@ export default function StudentDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Upcoming Classes Schedule</h2>
               </div>
               <Link to="/student/timetable/upcoming" className="text-xs text-[#6D28D9] font-bold hover:underline inline-flex items-center gap-1">
@@ -416,7 +413,6 @@ export default function StudentDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Deadline Radar</h2>
               </div>
               <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
@@ -433,7 +429,7 @@ export default function StudentDashboardPage() {
                   </div>
                   <div className="flex items-center justify-between pt-1">
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-                      <span>{a.urgency === 'red' ? '🔴' : a.urgency === 'yellow' ? '🟡' : '🟢'}</span>
+                      <span>{a.urgency === 'red' ? '' : a.urgency === 'yellow' ? '' : ''}</span>
                       <span>Due: {a.due}</span>
                     </span>
                     <Link
@@ -463,7 +459,7 @@ export default function StudentDashboardPage() {
             </div>
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
               <span className="text-purple-200">Term 2 Fee Status</span>
-              <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">🟢 Paid in Full</span>
+              <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">Paid in Full</span>
             </div>
             <Link
               to="/student/payments/fees"

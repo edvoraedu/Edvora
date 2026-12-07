@@ -184,7 +184,7 @@ export default function EnrollmentManagementView() {
                           : 'bg-amber-100 text-amber-800'
                       }`}
                     >
-                      {s.paymentStatus === 'Paid' ? '🟢 Paid' : '🟡 Pending'}
+                      {s.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
                     </span>
                   </td>
                   <td className="p-3.5">

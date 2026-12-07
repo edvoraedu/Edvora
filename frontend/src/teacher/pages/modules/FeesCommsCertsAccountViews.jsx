@@ -195,17 +195,17 @@ export function FeesView({ subtab }) {
                       <td className="p-3.5">
                         {status === 'Paid' && (
                           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
-                            🟢 Paid
+                            Paid
                           </span>
                         )}
                         {status === 'Part' && (
                           <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[10px]">
-                            🟡 Part
+                            Part
                           </span>
                         )}
                         {status === 'Unpaid' && (
                           <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]">
-                            🔴 Unpaid
+                            Unpaid
                           </span>
                         )}
                       </td>
@@ -438,7 +438,7 @@ export function FeesView({ subtab }) {
                               : 'bg-amber-100 text-amber-700'
                           }`}
                         >
-                          {rec.status === 'Paid' ? '🟢 Paid' : '🟡 Partial'}
+                          {rec.status === 'Paid' ? 'Paid' : 'Partial'}
                         </span>
                       </td>
                       <td className="p-3.5 text-right">
@@ -590,11 +590,11 @@ export function FeesView({ subtab }) {
                       <td className="p-3.5">
                         {due === 0 ? (
                           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
-                            🟢 Paid
+                            Paid
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[10px]">
-                            🟡 Part
+                            Part
                           </span>
                         )}
                       </td>
@@ -1133,7 +1133,7 @@ export function CommsView({ subtab }) {
                       <td className="p-3.5 text-slate-500">{a.published}</td>
                       <td className="p-3.5">
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
-                          🟢 {a.status}
+                          {a.status}
                         </span>
                       </td>
                       <td className="p-3.5">
@@ -1295,8 +1295,8 @@ export function CommsView({ subtab }) {
           <tr><th className="p-3.5">Title / Contact</th><th className="p-3.5">Class / Student</th><th className="p-3.5">Updated</th><th className="p-3.5">Status</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          <tr><td className="p-3.5 font-semibold">Extra Revision Class on Saturday</td><td className="p-3.5">10-A</td><td className="p-3.5">2h ago</td><td className="p-3.5 text-emerald-600 font-semibold">🟢 Live</td></tr>
-          <tr><td className="p-3.5 font-semibold">Term Test Syllabus Reminder</td><td className="p-3.5">11-A</td><td className="p-3.5">Yesterday</td><td className="p-3.5 text-emerald-600 font-semibold">🟢 Live</td></tr>
+          <tr><td className="p-3.5 font-semibold">Extra Revision Class on Saturday</td><td className="p-3.5">10-A</td><td className="p-3.5">2h ago</td><td className="p-3.5 text-emerald-600 font-semibold">Live</td></tr>
+          <tr><td className="p-3.5 font-semibold">Term Test Syllabus Reminder</td><td className="p-3.5">11-A</td><td className="p-3.5">Yesterday</td><td className="p-3.5 text-emerald-600 font-semibold">Live</td></tr>
         </tbody>
       </table>
     </div>
@@ -1333,8 +1333,8 @@ export function CertsView({ subtab }) {
           <tr><th className="p-3.5">Student</th><th className="p-3.5">Achievement / Type</th><th className="p-3.5">Date</th><th className="p-3.5">Status</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          <tr><td className="p-3.5 font-semibold">Nimal Perera</td><td className="p-3.5">Top Scorer (Maths 10-A)</td><td className="p-3.5">28 Nov</td><td className="p-3.5 text-emerald-600 font-semibold">🟢 Approved</td></tr>
-          <tr><td className="p-3.5 font-semibold">Dilani Jayawardena</td><td className="p-3.5">Merit Certificate</td><td className="p-3.5">26 Nov</td><td className="p-3.5 text-amber-600 font-semibold">⏳ Pending</td></tr>
+          <tr><td className="p-3.5 font-semibold">Nimal Perera</td><td className="p-3.5">Top Scorer (Maths 10-A)</td><td className="p-3.5">28 Nov</td><td className="p-3.5 text-emerald-600 font-semibold">Approved</td></tr>
+          <tr><td className="p-3.5 font-semibold">Dilani Jayawardena</td><td className="p-3.5">Merit Certificate</td><td className="p-3.5">26 Nov</td><td className="p-3.5 text-amber-600 font-semibold">Pending</td></tr>
         </tbody>
       </table>
     </div>

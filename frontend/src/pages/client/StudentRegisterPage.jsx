@@ -1162,7 +1162,7 @@ export default function StudentRegisterPage() {
               marginBottom: '1.5rem'
             }}>
               <div style={{ fontSize: '0.78rem', color: '#c4b5fd', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
-                Your Assigned Student ID (ශිෂ්‍ය අංකය)
+                Your Assigned Student ID (ශිෂ්ය අංකය)
               </div>
               <div style={{
                 fontSize: '1.8rem',
@@ -1197,7 +1197,7 @@ export default function StudentRegisterPage() {
                   transition: 'all 0.2s'
                 }}
               >
-                {copiedId ? '✓ Copied to Clipboard!' : '📋 Copy Student ID'}
+                {copiedId ? 'Copied to Clipboard!' : 'Copy Student ID'}
               </button>
             </div>
 
@@ -1211,7 +1211,6 @@ export default function StudentRegisterPage() {
               textAlign: 'left'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', color: '#fbbf24', fontWeight: 700, fontSize: '0.92rem' }}>
-                <span>📞</span>
                 <span>ඉක්මනින් අප ආයතනයෙන් ඔබව සම්බන්ධ කරගනී!</span>
               </div>
               <p style={{ margin: 0, fontSize: '0.82rem', color: '#fef3c7', lineHeight: 1.5 }}>
@@ -1233,7 +1232,7 @@ export default function StudentRegisterPage() {
                 fontSize: '0.78rem',
                 fontWeight: 700
               }}>
-                ⏳ Status: අනුමැතිය අපේක්ෂාවෙන් (Pending Approval)
+                Status: අනුමැතිය අපේක්ෂාවෙන් (Pending Approval)
               </span>
             </div>
 

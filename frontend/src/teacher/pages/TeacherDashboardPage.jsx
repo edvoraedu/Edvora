@@ -112,11 +112,11 @@ export default function TeacherDashboardPage() {
                       <td className="p-4">
                         {c.attendance === 'Marked' ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]">
-                            ✅ Marked
+                            Marked
                           </span>
                         ) : c.attendance === 'Pending' ? (
                           <span className="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[11px]">
-                            ⏳ Pending
+                            Pending
                           </span>
                         ) : (
                           <span className="text-slate-400 font-medium">— Upcoming</span>
@@ -315,16 +315,15 @@ export default function TeacherDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* 👑 Royal Mesh Hero Banner: Teacher Command Center */}
+      {/* Royal Mesh Hero Banner: Teacher Command Center */}
       <div className="hero-banner-royal p-6 sm:p-7">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>Faculty Portal · Mathematics Department</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Good morning, Mr. Perera 👋
+              Good morning, Mr. Perera
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               You have <strong className="text-white">4 scheduled classes today</strong>, and <strong className="text-white underline decoration-amber-400">{pendingCount} pending grading tasks</strong> across 6 sections.
@@ -449,7 +448,6 @@ export default function TeacherDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#6D28D9]"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Today&apos;s Teaching Schedule</h2>
               </div>
               <Link to="/teacher/dashboard/today" className="text-xs text-[#6D28D9] font-bold hover:underline inline-flex items-center gap-1">
@@ -496,7 +494,7 @@ export default function TeacherDashboardPage() {
                         </Link>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[11px]">
-                          Marked ✅
+                          Marked
                         </span>
                       )}
                     </div>
@@ -510,7 +508,6 @@ export default function TeacherDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Class Academic Health</h2>
               </div>
               <Link to="/teacher/dashboard/statistics" className="text-xs text-[#6D28D9] font-bold hover:underline inline-flex items-center gap-1">
@@ -557,7 +554,6 @@ export default function TeacherDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Daily Action Queue</h2>
               </div>
               <Link to="/teacher/dashboard/tasks" className="text-xs text-[#6D28D9] font-bold hover:underline">
@@ -602,7 +598,6 @@ export default function TeacherDashboardPage() {
           <div className="card-premium overflow-hidden">
             <div className="px-5 py-4 border-b border-[#EDE5F5] bg-[#FAF8FD] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Recent Activity Stream</h2>
               </div>
               <Link to="/teacher/dashboard/activities" className="text-xs text-[#6D28D9] font-bold hover:underline">

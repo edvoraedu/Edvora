@@ -323,7 +323,7 @@ export default function StudentManagementView() {
                     <td className="p-3.5">{s.guardianName || '—'}</td>
                     <td className="p-3.5">
                       <div className="flex items-center gap-1.5">
-                        <span>{s.paymentStatus === 'Paid' ? '🟢' : '🟡'}</span>
+                        <span>{s.paymentStatus === 'Paid' ? '' : ''}</span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             cardLabel === 'Free Card'
