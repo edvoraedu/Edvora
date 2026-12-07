@@ -1,0 +1,20 @@
+{
+  "name": "edvora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Edvora LMS: Express backend serving the React frontend from one domain",
+  "type": "module",
+  "main": "backend/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:backend": "npm --prefix backend install --omit=dev",
+    "install:frontend": "npm --prefix frontend install --include=dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run install:backend && npm run install:frontend && npm run build:frontend",
+    "start": "node backend/server.js",
+    "dev:backend": "npm --prefix backend start",
+    "dev:frontend": "npm --prefix frontend run dev"
+  }
+}
