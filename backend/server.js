@@ -35,53 +35,32 @@ app.set('trust proxy', 1);
 // Frontend and API are served from the same domain in production, so CORS is
 // only needed for local development or extra origins listed in CORS_ORIGINS
 // (comma separated, e.g. "https://edvora.lk,https://www.edvora.lk").
-const allowedOrigins = (process.env.CORS_ORIGINS || '')
-  .split(',')
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://localhost:4000',
+  'https://edvora.lk',
+  'https://www.edvora.lk',
+  process.env.FRONTEND_URL,
+  ...(process.env.CORS_ORIGINS || '').split(','),
+]
+  .filter(Boolean)
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps, curl, Postman)
+    // No Origin header (same-origin GET, curl, Postman, mobile apps)
     if (!origin) return callback(null, true);
-
-
-    const allowedOrigins = [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      'http://127.0.0.1:5173',
-      'http://localhost:4000',
-      // Add production URLs here
-      process.env.FRONTEND_URL
-    ].filter(Boolean);
-
-    if (allowedOrigins.includes(origin)) {
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    if (process.env.NODE_ENV !== 'production' &&
+        (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
       return callback(null, true);
     }
-
-    // In production, allow the deployed frontend URL
-    if (process.env.NODE_ENV === 'production' && process.env.FRONTEND_URL) {
-      const frontendUrl = process.env.FRONTEND_URL.replace(/\/$/, '');
-      if (origin === frontendUrl) {
-        return callback(null, true);
-      }
-    }
-
-    // Reject unknown origins in production
-    if (process.env.NODE_ENV === 'production') {
-      return callback(new Error('Not allowed by CORS'));
-    }
-
-    // In development, allow localhost origins
-    if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-      return callback(null, true);
-    }
-
-    return callback(new Error('Not allowed by CORS'));
-
-    if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+    // Unknown origin: send no CORS headers instead of throwing a 500.
+    // The browser blocks cross-site calls itself; same-origin requests
+    // (the frontend served by this server) keep working.
     return callback(null, false);
   },
   credentials: true,

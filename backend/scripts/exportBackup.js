@@ -16,7 +16,7 @@ try {
 const backupDir = path.join(__dirname, '../backup');
 
 export const exportDatabaseBackup = async () => {
-  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb+srv://admin:03JPHLQ7Mgv6ilrq@cluster0.kmk9uym.mongodb.net/lms";
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/lms";
   
   console.log(" Connecting to Database for Backup...");
   try {
