@@ -25,6 +25,10 @@ import {
   getTeacherDashboard
 } from '../controllers/teacherController.js';
 import {
+  getTeacherVideos,
+  createTeacherVideo,
+  updateTeacherVideo,
+  removeTeacherVideo,
   getTeacherVideoTracking,
   getTeacherVideoStatistics
 } from '../controllers/videoController.js';
@@ -68,8 +72,12 @@ router.get('/quizzes/:id/submissions', getQuizSubmissions);
 // ==================== STUDENTS ====================
 router.get('/students', getTeacherStudents);
 
-// ==================== VIDEO MONITORING ====================
+// ==================== LESSON VIDEOS ====================
+router.get('/videos', getTeacherVideos);
+router.post('/courses/:courseId/videos', createTeacherVideo);
 router.get('/videos/tracking', getTeacherVideoTracking);
 router.get('/videos/statistics', getTeacherVideoStatistics);
+router.put('/videos/:lessonId', updateTeacherVideo);
+router.delete('/videos/:lessonId', removeTeacherVideo);
 
 export default router;

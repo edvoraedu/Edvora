@@ -71,6 +71,17 @@ const lessonSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  // Availability of the lesson video, controlled by the teacher
+  videoStatus: {
+    type: String,
+    enum: ['available', 'unavailable', 'processing'],
+    default: 'available'
+  },
+  // Exact video length in seconds (used for completion %)
+  videoDurationSeconds: {
+    type: Number,
+    default: 0
+  },
   watermarkEnabled: {
     type: Boolean,
     default: true

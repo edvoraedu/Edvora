@@ -121,7 +121,8 @@ export const SUPER_ADMIN_NAV = [
     basePath: '/super-admin/reports',
     tabs: [
       { id: 'students', title: 'Student Analytics', path: '/super-admin/reports/students' },
-      { id: 'teachers', title: 'Teacher Analytics', path: '/super-admin/reports/teachers' }
+      { id: 'teachers', title: 'Teacher Analytics', path: '/super-admin/reports/teachers' },
+      { id: 'videos', title: 'Video Monitoring', path: '/super-admin/reports/videos' }
     ]
   },
   {

@@ -98,6 +98,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // Auth Routes
 app.use('/api/admin/auth', authRoutes);
+// Video routes are mounted before the general student routes so paths like
+// /api/students/videos/... are never caught by /api/students/:id handlers
+app.use('/api/students/videos', videoRoutes);
 app.use('/api/students', studentAuthRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 
@@ -135,9 +138,6 @@ app.use('/api/classes', classRoutes);
 app.use('/api/marks', marksRoutes);
 app.use('/api/study-materials', studyMaterialRoutes);
 app.use('/api/notifications', notificationRoutes);
-
-// Video Routes
-app.use('/api/students/videos', videoRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

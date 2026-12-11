@@ -1076,6 +1076,74 @@ export const searchStudentsForAutocomplete = async (req, res) => {
   }
 };
 
+// Temporary debug logging for the Landing Page -> registration -> pending enrollment flow.
+// Never logs passwords or personal details (only Mongo ids, status and counts).
+const enrollDebug = (...args) => console.log('[ENROLL-DEBUG]', ...args);
+
+// Creates (or re-opens) a PENDING CourseEnrollment for a student who registered from the
+// Landing Page "Enroll Now" button. Returns { enrollment, warning } and never throws, so a
+// course problem can't break registration, but the reason is reported back to the caller.
+const createPendingCourseEnrollment = async (studentObjectId, courseId) => {
+  if (!courseId) return { enrollment: null, warning: null };
+
+  if (!mongoose.Types.ObjectId.isValid(courseId)) {
+    enrollDebug('enrollment skipped: invalid courseId', courseId);
+    return { enrollment: null, warning: 'The selected course link is invalid, so no enrollment request was created.' };
+  }
+
+  try {
+    const course = await Course.findById(courseId).select('title status totalLessons');
+    if (!course) {
+      enrollDebug('enrollment skipped: course not found', courseId);
+      return { enrollment: null, warning: 'The selected course no longer exists, so no enrollment request was created.' };
+    }
+    if (course.status !== 'published') {
+      enrollDebug('enrollment skipped: course not published', courseId, 'status =', course.status);
+      return { enrollment: null, warning: 'The selected course is not open for enrollment right now.' };
+    }
+
+    let enrollment = await CourseEnrollment.findOne({ studentId: studentObjectId, courseId: course._id });
+
+    if (enrollment) {
+      const current = String(enrollment.status || '').toLowerCase();
+      if (current === 'pending') {
+        enrollDebug('enrollment already pending', String(enrollment._id));
+        return { enrollment, warning: null };
+      }
+      if (['rejected', 'dropped'].includes(current)) {
+        // A new request for a previously rejected/dropped course goes back to the admin queue
+        enrollment.status = 'pending';
+        enrollment.rejectionReason = '';
+        enrollment.approvedBy = null;
+        enrollment.approvedAt = null;
+        enrollment.enrolledAt = new Date();
+        await enrollment.save();
+        enrollDebug('enrollment re-opened as pending', String(enrollment._id));
+        return { enrollment, warning: null };
+      }
+      enrollDebug('enrollment skipped: student already has status', current, 'for course', courseId);
+      return { enrollment, warning: 'You are already enrolled in this course.' };
+    }
+
+    enrollment = await CourseEnrollment.create({
+      studentId: studentObjectId,
+      courseId: course._id,
+      enrollmentType: 'self',
+      status: 'pending',
+      progress: 0,
+      completedLessons: [],
+      totalLessons: course.totalLessons || 0
+    });
+    enrollDebug('enrollment created', String(enrollment._id), 'student', String(studentObjectId),
+      'course', String(course._id), 'status saved =', enrollment.status,
+      'collection =', CourseEnrollment.collection.collectionName, 'db =', mongoose.connection.name);
+    return { enrollment, warning: null };
+  } catch (enrollError) {
+    console.error('[ENROLL-DEBUG] enrollment creation FAILED:', enrollError.message);
+    return { enrollment: null, warning: 'Your account was created, but the course enrollment request could not be saved. Please contact the institute.' };
+  }
+};
+
 // @desc    Student portal sign-up: links to existing student registered by Admin via email, or creates account
 // @route   POST /api/students/auth/signup
 // @access  Public
@@ -1106,6 +1174,8 @@ export const studentAuthSignup = async (req, res) => {
       selectedClasses,
       courseId // New: Course ID for enrollment request
     } = req.body;
+
+    enrollDebug('registration request received; courseId =', courseId || '(none)');
 
     if (!firstName?.trim() || !lastName?.trim()) {
       return res.status(400).json({
@@ -1176,13 +1246,26 @@ export const studentAuthSignup = async (req, res) => {
       });
     }
 
-    // Check if an existing student was already registered by Admin with this email
-    let student = cleanEmail ? await Student.findOne({ email: cleanEmail }) : null;
+    // Check if an existing student was already registered by Admin with this email.
+    // Emails may be shared by siblings, so only link to a record that is either the same
+    // person (same first + last name) or an Admin-created record that was never registered.
+    // Previously ANY student with the same email was taken over (their name/mobile overwritten)
+    // and the course enrollment was never created on this path.
+    let student = null;
+    if (cleanEmail) {
+      const sameEmail = await Student.find({ email: cleanEmail });
+      const norm = (v) => String(v || '').trim().toLowerCase();
+      const isSamePerson = (s) =>
+        (norm(s.firstName) === norm(firstName) && norm(s.lastName) === norm(lastName)) ||
+        norm(s.name) === norm(fullName);
+      student = sameEmail.find(isSamePerson) || sameEmail.find((s) => !s.isRegistered) || null;
+    }
 
     // If not found by email and studentId was entered, check by studentId
     if (!student && studentId && studentId.trim()) {
       student = await Student.findOne({ studentId: studentId.trim() });
     }
+    enrollDebug('existing student match:', student ? String(student._id) : 'none (new student)');
 
     if (student) {
       // Existing student enrolled by Admin! Link their account and update registration details
@@ -1230,6 +1313,9 @@ export const studentAuthSignup = async (req, res) => {
       }
 
       await student.save();
+      enrollDebug('existing student record updated', String(student._id));
+
+      const linkedEnrollment = await createPendingCourseEnrollment(student._id, courseId);
 
       const populatedStudent = await Student.findById(student._id)
         .populate('subjects', 'name category price description duration image')
@@ -1237,10 +1323,14 @@ export const studentAuthSignup = async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        message: 'Your portal account has been linked to your institute enrollment!',
+        message: linkedEnrollment.enrollment && !linkedEnrollment.warning
+          ? 'Your portal account has been linked to your institute enrollment and your course enrollment request has been submitted for approval.'
+          : 'Your portal account has been linked to your institute enrollment!',
         isLinkedToAdminRecord: true,
         token: generateStudentToken(student._id),
-        data: populatedStudent
+        data: populatedStudent,
+        enrollment: linkedEnrollment.enrollment,
+        enrollmentWarning: linkedEnrollment.warning
       });
     }
 
@@ -1284,36 +1374,11 @@ export const studentAuthSignup = async (req, res) => {
       .populate('subjects', 'name category price description duration image')
       .populate('subjectPrices.subjectId', 'name price');
 
-    // Create pending enrollment if courseId is provided
-    let enrollmentData = null;
-    if (courseId) {
-      try {
-        const course = await Course.findById(courseId);
-        if (course && course.status === 'published') {
-          // Check if enrollment already exists
-          const existingEnrollment = await CourseEnrollment.findOne({
-            studentId: newStudent._id,
-            courseId
-          });
+    enrollDebug('student record created', String(newStudent._id), 'registrationStatus =', newStudent.registrationStatus);
 
-          if (!existingEnrollment) {
-            const enrollment = await CourseEnrollment.create({
-              studentId: newStudent._id,
-              courseId,
-              enrollmentType: 'self',
-              status: 'pending',
-              progress: 0,
-              completedLessons: [],
-              totalLessons: course.totalLessons
-            });
-            enrollmentData = enrollment;
-          }
-        }
-      } catch (enrollError) {
-        console.error('Error creating enrollment:', enrollError);
-        // Don't fail registration if enrollment fails
-      }
-    }
+    // Create pending enrollment if courseId is provided
+    const { enrollment: enrollmentData, warning: enrollmentWarning } =
+      await createPendingCourseEnrollment(newStudent._id, courseId);
 
     res.status(201).json({
       success: true,
@@ -1323,7 +1388,8 @@ export const studentAuthSignup = async (req, res) => {
       isLinkedToAdminRecord: false,
       // Don't return token - student can't login until approved
       data: populatedNew,
-      enrollment: enrollmentData
+      enrollment: enrollmentData,
+      enrollmentWarning
     });
   } catch (error) {
     console.error('Error in studentAuthSignup:', error);
@@ -2871,10 +2937,20 @@ export const getStudentCourseLessons = async (req, res) => {
       progressMap.set(String(p.lessonId), p);
     });
 
-    const lessonsWithProgress = lessons.map(lesson => ({
-      ...lesson.toObject(),
-      progress: progressMap.get(String(lesson._id)) || null
-    }));
+    // Never send video URLs/ids/keys to students. Videos are played through the
+    // secure player (/api/students/videos/:lessonId/session).
+    const HIDDEN_VIDEO_FIELDS = ['videoUrl', 'originalVideoUrl', 'videoProviderId', 'videoHlsUrl', 'videoDashUrl', 'drmKey'];
+    const lessonsWithProgress = lessons.map(lesson => {
+      const obj = lesson.toObject();
+      const hasVideo = Boolean(obj.videoProviderId || obj.videoUrl || obj.originalVideoUrl);
+      HIDDEN_VIDEO_FIELDS.forEach((f) => delete obj[f]);
+      if (obj.videoThumbnail && /ytimg\.com|youtube\.com/.test(obj.videoThumbnail)) obj.videoThumbnail = '';
+      return {
+        ...obj,
+        hasVideo,
+        progress: progressMap.get(String(lesson._id)) || null
+      };
+    });
 
     res.status(200).json({
       success: true,

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Play, Download, Eye, Search, Video, X, Copy, ExternalLink, Check } from 'lucide-react';
 import { STUDENT_COURSES } from '../../studentData';
-import ProtectedYouTubePlayer from '../../../components/ProtectedYouTubePlayer';
+import RecordedLessonsView from './RecordedLessonsView';
 
 export function LearningView({ subtab }) {
   const [search, setSearch] = useState('');
@@ -124,8 +124,6 @@ export function LearningView({ subtab }) {
 }
 
 export function OnlineView({ subtab }) {
-  const [activeVideo, setActiveVideo] = useState(null);
-  const [notes, setNotes] = useState('');
   const [joiningSession, setJoiningSession] = useState(null);
   const [copiedField, setCopiedField] = useState('');
 
@@ -369,55 +367,8 @@ export function OnlineView({ subtab }) {
     );
   }
 
-  // Recorded Lessons & Lesson History
-  let publishedYouTube = [];
-  try {
-    const raw = localStorage.getItem('edvora_published_lessons');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) publishedYouTube = parsed;
-    }
-  } catch {
-    // ignore
-  }
-
-  const videos = [
-    ...publishedYouTube,
-    { id: '2.1', title: '2.1 Angles', duration: '12m', status: '' },
-    { id: '2.2', title: '2.2 Triangles', duration: '18m', status: '' },
-    { id: '2.3', title: '2.3 Trigonometry', duration: '15m', status: '' },
-  ];
-
-  return (
-    <div className="space-y-4">
-      {activeVideo && (
-        <div className="bg-white p-5 rounded-xl border border-emerald-200 shadow-sm space-y-3 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-sm text-slate-900">▶ Playing: {activeVideo.title}</span>
-            <button type="button" onClick={() => setActiveVideo(null)} className="text-slate-500 hover:text-slate-800 font-semibold">Close</button>
-          </div>
-          {activeVideo.videoId ? (
-            <ProtectedYouTubePlayer urlOrId={activeVideo.videoId} title={activeVideo.title} />
-          ) : (
-            <div className="h-44 bg-slate-900 rounded-xl flex items-center justify-center text-white">Video Player ({activeVideo.duration})</div>
-          )}
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Write personal lesson notes here..." className="w-full border border-slate-200 rounded-lg p-2.5" />
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {videos.map((v) => (
-          <div key={v.id} onClick={() => setActiveVideo(v)} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer hover:border-emerald-400">
-            <div className="h-28 bg-slate-900 flex items-center justify-center text-white"><Play className="w-7 h-7 text-emerald-400" /></div>
-            <div className="p-4 flex items-center justify-between text-xs">
-              <div><div className="font-bold text-slate-900">{v.title}</div><div className="text-slate-500">{v.duration}</div></div>
-              <span>{v.status}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  // Recorded lessons: real lesson videos from the backend, played in the secure player
+  return <RecordedLessonsView />;
 }
 
 export function MaterialsView({ subtab }) {

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import { useStudent } from '../../context/StudentContext';
+import { STUDENT_UPCOMING_CLASSES, STUDENT_ASSIGNMENTS } from '../studentData';
 
 export default function StudentDashboardPage() {
   const { subtab = 'overview' } = useParams();
@@ -205,11 +206,7 @@ export default function StudentDashboardPage() {
               <span>Academic Year 2026 · Term 1 Active</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-<<<<<<< HEAD
               Welcome back, {studentUser?.name?.split(' ')[0] || 'Student'} 👋
-=======
-              Welcome back, Nimal
->>>>>>> b201ceef4661b987c278dc9be4bae45d6e242a76
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               {studentUser?.grade || 'Grade'} · {studentUser?.batch || 'Batch'} · You have <strong className="text-white underline decoration-emerald-400">{assignments.filter(a => !a.submission).length} assignments due</strong>.
@@ -408,31 +405,10 @@ export default function StudentDashboardPage() {
             </div>
 
             <div className="divide-y divide-[#EDE5F5] text-xs">
-<<<<<<< HEAD
               {assignments.length === 0 ? (
                 <div className="p-4 text-center text-slate-400">
                   <p className="font-semibold text-slate-600">No pending assignments</p>
                   <p className="text-xs text-slate-400">All caught up!</p>
-=======
-              {STUDENT_ASSIGNMENTS.map((a) => (
-                <div key={a.id} className="p-4 space-y-2 hover:bg-[#FAF8FE] transition-colors">
-                  <div className="flex justify-between items-start">
-                    <span className="font-bold text-slate-900 leading-snug">{a.title}</span>
-                    <span className="text-[10px] font-semibold text-slate-500 shrink-0 ml-2">{a.subject}</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-                      <span>{a.urgency === 'red' ? '' : a.urgency === 'yellow' ? '' : ''}</span>
-                      <span>Due: {a.due}</span>
-                    </span>
-                    <Link
-                      to="/student/assignments/pending"
-                      className="px-2.5 py-1 text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg font-bold text-[11px] transition-colors"
-                    >
-                      Submit
-                    </Link>
-                  </div>
->>>>>>> b201ceef4661b987c278dc9be4bae45d6e242a76
                 </div>
               ) : (
                 assignments.slice(0, 5).map((a) => {
@@ -483,13 +459,9 @@ export default function StudentDashboardPage() {
             </div>
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
               <span className="text-purple-200">Term 2 Fee Status</span>
-<<<<<<< HEAD
               <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">
                 {studentUser?.paymentStatus === 'Paid' ? '🟢 Paid in Full' : '🟡 Pending'}
               </span>
-=======
-              <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">Paid in Full</span>
->>>>>>> b201ceef4661b987c278dc9be4bae45d6e242a76
             </div>
             <Link
               to="/student/payments/fees"

@@ -1,10 +1,18 @@
 import mongoose from 'mongoose';
 
+// One document per student-initiated playback attempt.
+// Technical retries and token refreshes reuse the same session.
 const videoSessionSchema = new mongoose.Schema({
   sessionId: {
     type: String,
     required: true,
     unique: true
+  },
+  // Client-generated id for the click that started this attempt.
+  // Makes session creation idempotent (double clicks, retries).
+  attemptId: {
+    type: String,
+    required: true
   },
   studentId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -23,20 +31,11 @@ const videoSessionSchema = new mongoose.Schema({
     ref: 'Course',
     required: true
   },
-  playbackToken: {
-    type: String,
-    required: true
+  teacherId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Employee'
   },
   tokenExpiresAt: {
-    type: Date,
-    required: true,
-    index: true
-  },
-  signedVideoUrl: {
-    type: String,
-    required: true
-  },
-  signedUrlExpiresAt: {
     type: Date,
     required: true
   },
@@ -52,13 +51,31 @@ const videoSessionSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
+  endedAt: {
+    type: Date
+  },
   currentPosition: {
     type: Number,
-    default: 0 // in seconds
+    default: 0 // seconds
   },
   totalWatched: {
     type: Number,
-    default: 0 // in seconds
+    default: 0 // seconds
+  },
+  retryCount: {
+    type: Number,
+    default: 0
+  },
+  lastRetryAt: {
+    type: Date
+  },
+  playbackSucceeded: {
+    type: Boolean,
+    default: false
+  },
+  failureCounted: {
+    type: Boolean,
+    default: false
   },
   ipAddress: {
     type: String,
@@ -67,22 +84,16 @@ const videoSessionSchema = new mongoose.Schema({
   userAgent: {
     type: String,
     default: ''
-  },
-  drmKey: {
-    type: String,
-    default: ''
-  },
-  drmKeyId: {
-    type: String,
-    default: ''
   }
 }, {
   timestamps: true
 });
 
-// Index for cleanup of expired sessions
-videoSessionSchema.index({ tokenExpiresAt: 1, isActive: 1 });
-videoSessionSchema.index({ studentId: 1, isActive: 1 });
+videoSessionSchema.index(
+  { studentId: 1, lessonId: 1, attemptId: 1 },
+  { unique: true, partialFilterExpression: { attemptId: { $type: 'string' } } }
+);
+videoSessionSchema.index({ isActive: 1, lastHeartbeatAt: -1 });
 
 const VideoSession = mongoose.model('VideoSession', videoSessionSchema);
 

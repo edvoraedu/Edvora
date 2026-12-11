@@ -18,7 +18,8 @@ import {
   deleteCourseAdmin
 } from '../controllers/superAdminController.js';
 import {
-  getAdminVideoStatistics
+  getAdminVideoStatistics,
+  getAdminVideoActivity
 } from '../controllers/videoController.js';
 
 const router = express.Router();
@@ -60,5 +61,6 @@ router.delete('/courses/:id', deleteCourseAdmin);
 
 // Video Monitoring
 router.get('/videos/statistics', getAdminVideoStatistics);
+router.get('/videos/activity', getAdminVideoActivity);
 
 export default router;

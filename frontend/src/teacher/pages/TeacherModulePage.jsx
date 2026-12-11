@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { TEACHER_NAV } from '../navConfig';
 import { WorkspaceView, ContentView } from './modules/WorkspaceAndContentViews';
+import { TeacherLessonVideosView, TeacherVideoMonitoringView } from './modules/TeacherVideoViews';
 import { TimetableView, StudentsView } from './modules/TimetableAndStudentViews';
 import { AttendanceView, AssignmentsView } from './modules/AttendanceAndAssignmentViews';
 import { ExamsView, PerformanceView } from './modules/ExamsAndPerformanceViews';
@@ -28,7 +29,9 @@ export default function TeacherModulePage({ moduleId }) {
   const activeSubtab = subtab || group?.tabs[0]?.id || '';
   const currentTab = group?.tabs.find((t) => t.id === activeSubtab) || group?.tabs[0];
 
-  const ViewComponent = VIEW_MAP[moduleId];
+  let ViewComponent = VIEW_MAP[moduleId];
+  if (moduleId === 'content' && activeSubtab === 'videos') ViewComponent = TeacherLessonVideosView;
+  if (moduleId === 'content' && activeSubtab === 'video-monitoring') ViewComponent = TeacherVideoMonitoringView;
 
   return (
     <div className="space-y-5">

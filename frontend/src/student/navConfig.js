@@ -41,6 +41,7 @@ export const STUDENT_NAV = [
     icon: PlayCircle,
     basePath: '/student/online',
     tabs: [
+      { id: 'recorded', title: 'Recorded Lessons', path: '/student/online/recorded' },
       { id: 'live', title: 'Live Classes', path: '/student/online/live' },
       { id: 'continue', title: 'Continue Learning', path: '/student/online/continue' },
     ],

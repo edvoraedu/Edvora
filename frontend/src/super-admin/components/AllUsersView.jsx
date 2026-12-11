@@ -19,6 +19,8 @@ export default function AllUsersView() {
   });
 
   const [pendingEnrollments, setPendingEnrollments] = useState([]);
+  const [pendingLoading, setPendingLoading] = useState(true);
+  const [pendingError, setPendingError] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -34,12 +36,24 @@ export default function AllUsersView() {
   const fetchPendingEnrollments = async () => {
     try {
       const res = await authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/enrollments/pending`, { noRedirect: true });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
-        setPendingEnrollments(data.data || []);
+        setPendingEnrollments(Array.isArray(data.data) ? data.data : []);
+        setPendingError('');
+      } else if (res.status === 401) {
+        setPendingError('Your admin session has expired. Please log out and log in again to load pending enrollments.');
+      } else if (res.status === 403) {
+        setPendingError(data.message || 'This account is not allowed to view pending enrollments.');
+      } else {
+        setPendingError(data.message || `Could not load pending enrollments (HTTP ${res.status}).`);
       }
     } catch (error) {
       console.error('Error fetching pending enrollments:', error);
+      setPendingError(error?.message === 'No authentication token'
+        ? 'You are not logged in. Please log in again to load pending enrollments.'
+        : 'Connection error while loading pending enrollments. Is the backend running?');
+    } finally {
+      setPendingLoading(false);
     }
   };
 
@@ -129,7 +143,7 @@ export default function AllUsersView() {
   const handleApproveEnrollment = async (enrollmentId) => {
     const enrollment = pendingEnrollments.find(e => e._id === enrollmentId);
     if (enrollment) {
-      setApproveModal(enrollment);
+      setApproveModal({ ...enrollment, overrideStudentId: '', overridePassword: '' });
     }
   };
 
@@ -137,15 +151,15 @@ export default function AllUsersView() {
     if (!approveModal) return;
 
     try {
-      const { studentId: overrideStudentId, password: overridePassword } = approveModal;
+      const { overrideStudentId, overridePassword } = approveModal;
       const res = await authenticatedFetch(
         `${API_CONFIG.API_URL}/super-admin/enrollments/${approveModal._id}/approve`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            studentId: overrideStudentId,
-            password: overridePassword
+            studentId: overrideStudentId?.trim() || undefined,
+            password: overridePassword?.trim() || undefined
           }),
           noRedirect: true,
         }
@@ -282,15 +296,27 @@ export default function AllUsersView() {
         <div className="bg-amber-50 border-b border-amber-200 p-3">
           <h2 className="text-sm font-bold text-amber-900 flex items-center gap-2">
             <Clock className="w-4 h-4" />
-            Pending Course Enrollments ({pendingEnrollments.length})
+            Pending Course Enrollments ({pendingLoading ? '…' : pendingEnrollments.length})
           </h2>
         </div>
-        {pendingEnrollments.length === 0 ? (
+        {pendingError && (
+          <div className="px-4 py-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-3">
+            <span>{pendingError}</span>
+            <button type="button" onClick={fetchPendingEnrollments} className="px-2.5 py-1 border border-rose-200 rounded-md font-semibold bg-white">Retry</button>
+          </div>
+        )}
+        {pendingLoading ? (
+          <div className="p-8 text-center text-slate-400">
+            <p className="text-sm">Loading pending course enrollments…</p>
+          </div>
+        ) : pendingEnrollments.length === 0 ? (
+          pendingError ? null : (
           <div className="p-8 text-center text-slate-400">
             <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p className="text-sm">No pending course enrollments at this time.</p>
             <p className="text-xs mt-1">New enrollment requests will appear here for approval.</p>
           </div>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -645,8 +671,8 @@ export default function AllUsersView() {
                 <label className="block font-semibold text-slate-700 mb-1">Student ID (leave blank to auto-generate)</label>
                 <input
                   type="text"
-                  value={approveModal.studentId || ''}
-                  onChange={(e) => setApproveModal({ ...approveModal, studentId: e.target.value })}
+                  value={approveModal.overrideStudentId || ''}
+                  onChange={(e) => setApproveModal({ ...approveModal, overrideStudentId: e.target.value })}
                   placeholder={approveModal.studentId?.studentId || 'Auto-generated'}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
                 />
@@ -655,8 +681,8 @@ export default function AllUsersView() {
                 <label className="block font-semibold text-slate-700 mb-1">Temporary Password (leave blank to auto-generate)</label>
                 <input
                   type="text"
-                  value={approveModal.password || ''}
-                  onChange={(e) => setApproveModal({ ...approveModal, password: e.target.value })}
+                  value={approveModal.overridePassword || ''}
+                  onChange={(e) => setApproveModal({ ...approveModal, overridePassword: e.target.value })}
                   placeholder="Auto-generated secure password"
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
                 />

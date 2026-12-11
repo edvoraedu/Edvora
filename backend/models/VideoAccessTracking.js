@@ -43,7 +43,7 @@ const videoAccessTrackingSchema = new mongoose.Schema({
   },
   sessionId: {
     type: String,
-    required: true
+    default: ''
   },
   userInitiatedAttempts: {
     type: Number,
@@ -88,6 +88,32 @@ const videoAccessTrackingSchema = new mongoose.Schema({
     default: ''
   },
   lastErrorAt: {
+    type: Date
+  },
+  // Last 20 playback errors (newest last)
+  errorLog: [{
+    code: { type: String, default: '' },
+    message: { type: String, default: '' },
+    fatal: { type: Boolean, default: false },
+    position: { type: Number, default: 0 },
+    sessionId: { type: String, default: '' },
+    at: { type: Date, default: Date.now }
+  }],
+  // Count of non-fatal technical errors that were recovered automatically
+  technicalErrors: {
+    type: Number,
+    default: 0
+  },
+  // Suspicious capture activity (PrintScreen, tab hidden during playback, etc.)
+  securityEvents: {
+    type: Number,
+    default: 0
+  },
+  lastSecurityEvent: {
+    type: String,
+    default: ''
+  },
+  lastSecurityEventAt: {
     type: Date
   },
   isCompleted: {

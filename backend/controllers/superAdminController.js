@@ -488,19 +488,36 @@ export const updateInstitutePolicies = async (req, res) => {
 export const getPendingEnrollments = async (req, res) => {
   try {
     const { status } = req.query;
-    const query = status ? { status } : { status: 'pending' };
+    // Status is stored lowercase ('pending') by the CourseEnrollment schema, but match
+    // case-insensitively so records written as 'Pending'/'PENDING' by older code still show.
+    const wanted = String(status || 'pending').trim();
+    const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const query = { status: { $regex: new RegExp(`^${escaped}$`, 'i') } };
 
     const enrollments = await CourseEnrollment.find(query)
-      .populate('studentId', 'name studentId email grade mobile')
-      .populate('courseId', 'title grade')
+      .populate('studentId', 'name firstName lastName studentId email grade mobile whatsappNumber registrationStatus')
+      .populate({
+        path: 'courseId',
+        select: 'title grade subjectId',
+        populate: { path: 'subjectId', select: 'name' }
+      })
       .sort({ createdAt: -1 });
+
+    // Skip orphan records whose student or course was deleted (they can't be approved)
+    const valid = enrollments.filter((e) => e.studentId && e.courseId);
+
+    console.log('[ENROLL-DEBUG] admin pending-enrollment query executed:',
+      JSON.stringify({ status: wanted }), 'collection =', CourseEnrollment.collection.collectionName,
+      '| matched =', enrollments.length, '| returned =', valid.length,
+      '| orphaned =', enrollments.length - valid.length);
 
     res.status(200).json({
       success: true,
-      count: enrollments.length,
-      data: enrollments
+      count: valid.length,
+      data: valid
     });
   } catch (error) {
+    console.error('[ENROLL-DEBUG] admin pending-enrollment query FAILED:', error.message);
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -510,7 +527,9 @@ export const getPendingEnrollments = async (req, res) => {
 // @access  Private (Admin)
 export const approveEnrollment = async (req, res) => {
   try {
-    const { studentId: overrideStudentId, password: overridePassword } = req.body;
+    const body = req.body || {};
+    const overrideStudentId = typeof body.studentId === 'string' ? body.studentId : '';
+    const overridePassword = typeof body.password === 'string' ? body.password : '';
 
     const enrollment = await CourseEnrollment.findById(req.params.id)
       .populate('studentId', 'name studentId email grade mobile registrationStatus isRegistered password')
@@ -520,8 +539,12 @@ export const approveEnrollment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Enrollment not found' });
     }
 
-    if (enrollment.status !== 'pending') {
+    if (String(enrollment.status || '').toLowerCase() !== 'pending') {
       return res.status(400).json({ success: false, message: 'Enrollment is not in pending status' });
+    }
+
+    if (!enrollment.studentId || !enrollment.courseId) {
+      return res.status(404).json({ success: false, message: 'The student or course for this enrollment no longer exists' });
     }
 
     const student = await Student.findById(enrollment.studentId._id);
@@ -566,6 +589,7 @@ export const approveEnrollment = async (req, res) => {
     enrollment.approvedBy = req.user._id;
     enrollment.approvedAt = new Date();
     await enrollment.save();
+    console.log('[ENROLL-DEBUG] enrollment approved', String(enrollment._id));
 
     // Add student to course
     const course = await Course.findById(enrollment.courseId._id);
@@ -617,8 +641,12 @@ export const rejectEnrollment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Enrollment not found' });
     }
 
-    if (enrollment.status !== 'pending') {
+    if (String(enrollment.status || '').toLowerCase() !== 'pending') {
       return res.status(400).json({ success: false, message: 'Enrollment is not in pending status' });
+    }
+
+    if (!enrollment.studentId || !enrollment.courseId) {
+      return res.status(404).json({ success: false, message: 'The student or course for this enrollment no longer exists' });
     }
 
     enrollment.status = 'rejected';
@@ -627,6 +655,7 @@ export const rejectEnrollment = async (req, res) => {
     enrollment.approvedAt = new Date();
 
     await enrollment.save();
+    console.log('[ENROLL-DEBUG] enrollment rejected', String(enrollment._id));
 
     await logAudit(req, {
       action: 'Rejected course enrollment',

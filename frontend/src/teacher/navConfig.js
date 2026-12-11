@@ -47,6 +47,8 @@ export const TEACHER_NAV = [
     tabs: [
       { id: 'course-content', title: 'Course Content', path: '/teacher/content/course-content' },
       { id: 'create-lesson', title: 'Create New Lessons', path: '/teacher/content/create-lesson' },
+      { id: 'videos', title: 'Lesson Videos', path: '/teacher/content/videos' },
+      { id: 'video-monitoring', title: 'Video Monitoring', path: '/teacher/content/video-monitoring' },
     ],
   },
   {

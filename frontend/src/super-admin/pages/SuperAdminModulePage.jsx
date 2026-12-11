@@ -37,6 +37,7 @@ import ActivityLogsView from '../components/ActivityLogsView';
 import FailedLoginAttemptsView from '../components/FailedLoginAttemptsView';
 import GeneralSettingsView from '../components/GeneralSettingsView';
 import BackupRestoreView from '../components/BackupRestoreView';
+import VideoMonitoringView from '../components/VideoMonitoringView';
 
 export default function SuperAdminModulePage({ moduleId }) {
   const { subtab } = useParams();
@@ -130,6 +131,9 @@ export default function SuperAdminModulePage({ moduleId }) {
   }
   if (moduleId === 'reports' && (!subtab || subtab === 'students')) {
     return <StudentAnalyticsView />;
+  }
+  if (moduleId === 'reports' && subtab === 'videos') {
+    return <VideoMonitoringView />;
   }
   if (moduleId === 'reports' && subtab === 'teachers') {
     return <TeacherAnalyticsView />;

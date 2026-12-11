@@ -414,7 +414,11 @@ export default function StudentRegisterPage() {
         // Don't set token - student can't login until approved
         localStorage.setItem('studentUser', JSON.stringify(user));
         setLinkedStudent(user);
-        setSignUpFeedback(resData.message || 'Account created successfully.');
+        setSignUpFeedback(
+          resData.enrollmentWarning
+            ? `${resData.message || 'Account created successfully.'} Note: ${resData.enrollmentWarning}`
+            : (resData.message || 'Account created successfully.')
+        );
         setIsSignUpSuccess(true);
         setRegisteredSuccessData({
           studentId: student.studentId || 'EDV-STU-00001',

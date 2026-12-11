@@ -706,11 +706,7 @@ export default function TeacherDashboardPage() {
               <span>Faculty Portal · Mathematics Department</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-<<<<<<< HEAD
               Good morning, {teacherState.teacherUser?.name?.split(' ')[1] || teacherState.teacherUser?.name || 'Teacher'} 👋
-=======
-              Good morning, Mr. Perera
->>>>>>> b201ceef4661b987c278dc9be4bae45d6e242a76
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               You have <strong className="text-white">{teacherState.todayClasses.length} scheduled classes today</strong>, and <strong className="text-white underline decoration-amber-400">{pendingCount} pending grading tasks</strong> across {teacherState.classes.length} sections.

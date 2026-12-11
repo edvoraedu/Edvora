@@ -603,7 +603,9 @@ export function ContentView({ subtab }) {
             <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2 font-medium">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
-                YouTube Link (Protected): Students can watch this video inside the LMS only — copying or sharing the link is disabled.
+                To publish a protected video that students can watch, use{' '}
+                <Link to="/teacher/content/videos" className="underline font-semibold">Learning Content › Lesson Videos</Link>.
+                Videos added there are saved to the server, played in the secure player and tracked.
               </span>
             </div>
 
@@ -660,27 +662,8 @@ export function ContentView({ subtab }) {
               type="button"
               onClick={() => {
                 if (lessonType === 'Link') {
-                  const vid = extractYouTubeId(youtubeUrl);
-                  if (!vid) {
-                    setSavedMsg('Please enter a valid YouTube link before publishing.');
-                    return;
-                  }
-                  try {
-                    const existing = JSON.parse(localStorage.getItem('edvora_published_lessons') || '[]');
-                    const entry = {
-                      id: `yt-${Date.now()}`,
-                      title: lessonTitle.trim() || 'YouTube Lesson',
-                      course: lessonCourse,
-                      module: selectedModule,
-                      type: 'YouTube',
-                      videoId: vid,
-                      duration: 'Protected Video',
-                      status: '',
-                    };
-                    localStorage.setItem('edvora_published_lessons', JSON.stringify([entry, ...existing]));
-                  } catch {
-                    // ignore
-                  }
+                  navigate('/teacher/content/videos');
+                  return;
                 }
                 setSavedMsg('Lesson published to assigned students!');
               }}
