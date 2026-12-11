@@ -214,7 +214,7 @@ function TeacherCard({ teacher, onViewCourses }) {
     <div className="ev-teacher-card flex-shrink-0 w-[300px] sm:w-[320px]" style={{ '--ring': stream.ring }}>
       <div className="flex items-center gap-4">
         <div className="relative w-[72px] h-[72px] flex-shrink-0">
-          <div className="absolute -inset-[3px] rounded-2xl" style={{ background: `linear-gradient(135deg, ${stream.accent}, #6D28D9)` }} />
+          <div className="absolute -inset-[2px] rounded-2xl" style={{ background: stream.accent }} />
           <div className="relative w-full h-full rounded-2xl overflow-hidden bg-white">
             {teacher.profileImage ? (
               <img src={teacher.profileImage} alt={name} className="w-full h-full object-cover" />
@@ -284,7 +284,7 @@ function CourseCard({ course, onEnroll, index }) {
             className="w-full h-full flex items-center justify-center relative"
             style={{ background: `radial-gradient(circle at 30% 20%, ${stream.soft} 0%, #ffffff 70%)` }}
           >
-            <div className="ev-course-placeholder" style={{ color: stream.accent, boxShadow: `0 20px 40px -12px ${stream.ring}` }}>
+            <div className="ev-course-placeholder" style={{ color: stream.accent }}>
               <BookOpen className="w-10 h-10" />
             </div>
           </div>
@@ -580,7 +580,7 @@ export default function LandingPage() {
               <div className="relative rounded-2xl overflow-hidden h-56 bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600">
                 <div className="absolute inset-0 ev-grid opacity-40" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="ev-play-pulse w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-2xl">
+                  <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
                     <PlayCircle className="w-9 h-9 text-violet-700" />
                   </div>
                 </div>
@@ -958,11 +958,9 @@ export default function LandingPage() {
         /* Buttons */
         .ev-btn-primary {
           display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; border-radius: 0.9rem; color: #fff;
-          background: linear-gradient(135deg,#7C3AED 0%,#4F46E5 50%,#2563EB 100%); background-size: 200% 200%;
-          box-shadow: 0 10px 30px -10px rgba(124,58,237,0.7), inset 0 1px 0 rgba(255,255,255,0.2);
-          transition: transform .25s ease, box-shadow .25s ease, background-position .6s ease;
+          background: #6D28D9; transition: transform .25s ease, background .25s ease;
         }
-        .ev-btn-primary:hover { transform: translateY(-2px); background-position: 100% 50%; box-shadow: 0 18px 40px -12px rgba(79,70,229,0.8), inset 0 1px 0 rgba(255,255,255,0.25); }
+        .ev-btn-primary:hover { transform: translateY(-1px); background: #5B21B6; }
         .ev-btn-lg { padding: 1rem 1.75rem; font-size: 1.05rem; justify-content: center; }
         .ev-btn-glass {
           display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; border-radius: 0.9rem; color: #fff;
@@ -1022,7 +1020,7 @@ export default function LandingPage() {
         .ev-orbit-2 { width: 420px; height: 420px; border-color: rgba(96,165,250,0.2); animation: ev-spin 45s linear infinite reverse; }
         @keyframes ev-spin { to { rotate: 360deg; } }
 
-        .ev-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #F43F5E; box-shadow: 0 0 0 0 rgba(244,63,94,0.7); animation: ev-ping 1.6s infinite; }
+        .ev-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #F43F5E; }
         @keyframes ev-ping { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,0.7); } 70% { box-shadow: 0 0 0 10px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
         .ev-play-pulse { animation: ev-play 2.4s ease-in-out infinite; }
         @keyframes ev-play { 0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.5); } 50% { box-shadow: 0 0 0 18px rgba(255,255,255,0); } }
@@ -1057,10 +1055,9 @@ export default function LandingPage() {
         .ev-feature > * { position: relative; }
         .ev-feature-icon {
           width: 3.5rem; height: 3.5rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; color: #fff;
-          background: linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 60%, #1e1b4b));
-          box-shadow: 0 12px 24px -10px var(--tint); transition: transform .5s cubic-bezier(.2,.8,.2,1);
+          background: var(--tint); transition: transform .3s ease;
         }
-        .ev-feature:hover .ev-feature-icon { transform: rotate(-8deg) scale(1.1); }
+        .ev-feature:hover .ev-feature-icon { transform: translateY(-2px); }
 
         /* Teachers */
         .ev-dots { background-image: radial-gradient(#DDD3FB 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); }
@@ -1094,16 +1091,16 @@ export default function LandingPage() {
         }
         .ev-course-card.ev-in:hover { transform: translateY(-10px); box-shadow: 0 35px 60px -25px rgba(91,33,182,0.4); border-color: #DDD3FB; }
         .ev-course-placeholder {
-          width: 5.5rem; height: 5.5rem; border-radius: 1.5rem; background: #fff; display: flex; align-items: center; justify-content: center;
+          width: 5.5rem; height: 5.5rem; border-radius: 1.5rem; background: #fff; border: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: center;
           transition: transform .6s cubic-bezier(.2,.8,.2,1);
         }
-        .ev-course-card:hover .ev-course-placeholder { transform: translateY(-6px) rotate(-6deg) scale(1.05); }
+        .ev-course-card:hover .ev-course-placeholder { transform: translateY(-3px); }
         .ev-enroll-btn {
           width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .85rem 1rem; border-radius: .95rem;
-          font-weight: 700; color: #fff; background: linear-gradient(135deg,#F97316,#EA580C);
-          box-shadow: 0 12px 24px -12px rgba(234,88,12,0.8); transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+          font-weight: 700; color: #fff; background: #EA580C;
+          transition: transform .25s ease, background .25s ease;
         }
-        .ev-enroll-btn:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 18px 30px -12px rgba(234,88,12,0.9); }
+        .ev-enroll-btn:hover { transform: translateY(-1px); background: #C2410C; }
 
         .ev-shimmer { background: linear-gradient(90deg,#F1F0F7 0%,#E6E3F2 40%,#F1F0F7 80%); background-size: 200% 100%; animation: ev-shimmer 1.4s ease-in-out infinite; }
         @keyframes ev-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -1112,13 +1109,12 @@ export default function LandingPage() {
         .ev-steps-line { position: absolute; top: 2.5rem; left: 18%; right: 18%; height: 2px; background: repeating-linear-gradient(90deg,#C4B5FD 0 10px,transparent 10px 20px); }
         .ev-step-icon {
           position: relative; width: 5rem; height: 5rem; border-radius: 1.5rem; display: flex; align-items: center; justify-content: center; color: #fff;
-          background: linear-gradient(135deg,#7C3AED,#2563EB); box-shadow: 0 20px 40px -15px rgba(79,70,229,0.7);
-          transition: transform .5s cubic-bezier(.2,.8,.2,1);
+          background: #5B21B6; transition: transform .3s ease;
         }
-        .ev-step-icon:hover { transform: translateY(-6px) rotate(6deg); }
+        .ev-step-icon:hover { transform: translateY(-3px); }
         .ev-step-num {
           position: absolute; top: -.6rem; right: -.6rem; width: 1.9rem; height: 1.9rem; border-radius: 999px; background: #fff; color: #6D28D9;
-          font-size: .85rem; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px -4px rgba(76,29,149,0.4);
+          font-size: .85rem; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1px solid #DDD6FE;
         }
 
         /* CTA */
