@@ -27,6 +27,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
+import footerBg from '../../../footerbg.avif';
 
 // Subject stream accents
 const streamColors = {
@@ -871,9 +872,15 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== Footer ===================== */}
-      <footer className="relative bg-[#0B0620] text-white pt-20 pb-10 overflow-hidden">
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-violet-500/60 to-transparent" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <footer
+        className="relative bg-[#0B0620] text-white pt-20 pb-10 overflow-hidden bg-cover bg-no-repeat"
+        style={{ backgroundImage: `url(${footerBg})`, backgroundPosition: 'right center' }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(90deg, rgba(11,6,32,0.96) 0%, rgba(11,6,32,0.88) 45%, rgba(11,6,32,0.6) 100%)' }}
+        />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-12">
             <div>
               <div className="flex items-center gap-3 mb-5">
