@@ -177,7 +177,7 @@ export function StudentAssignmentsView({ subtab }) {
       <div className="space-y-4 max-w-3xl">
         {replySuccessMsg && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between">
-            <span>✅ {replySuccessMsg}</span>
+            <span>{replySuccessMsg}</span>
             <button type="button" onClick={() => setReplySuccessMsg('')} className="text-emerald-600 hover:text-emerald-900">
               <X className="w-3.5 h-3.5" />
             </button>
@@ -207,7 +207,6 @@ export function StudentAssignmentsView({ subtab }) {
           {/* Header */}
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Teacher Feedback · {currentFeedback.assignmentId}
               </h2>
@@ -222,7 +221,6 @@ export function StudentAssignmentsView({ subtab }) {
             <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-semibold text-slate-900 text-xs">
-                  <span className="text-base">👩‍🏫</span>
                   <span>{currentFeedback.teacher}</span>
                   <span className="text-slate-400 font-normal">·</span>
                   <span className="text-slate-500 font-normal">{currentFeedback.date}</span>
@@ -240,7 +238,6 @@ export function StudentAssignmentsView({ subtab }) {
                   onClick={() => alert(`Downloading ${currentFeedback.attachmentName}...`)}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
                 >
-                  <span>📎</span>
                   <span className="underline">{currentFeedback.attachmentName}</span>
                 </button>
               </div>
@@ -253,7 +250,7 @@ export function StudentAssignmentsView({ subtab }) {
                 <div key={reply.id} className="p-4 bg-violet-50/50 rounded-xl border border-violet-100 space-y-2 ml-4">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-violet-900">
-                      <span>👤 You</span>
+                      <span>You</span>
                       <span className="text-violet-400 font-normal">·</span>
                       <span className="text-violet-600 font-normal">{reply.date}</span>
                     </div>
@@ -262,7 +259,6 @@ export function StudentAssignmentsView({ subtab }) {
                   <p className="text-slate-800 text-xs leading-relaxed">{reply.text}</p>
                   {reply.fileName && (
                     <div className="text-[11px] text-violet-700 font-medium flex items-center gap-1">
-                      <span>📎</span>
                       <span>{reply.fileName}</span>
                     </div>
                   )}
@@ -322,7 +318,6 @@ export function StudentAssignmentsView({ subtab }) {
                   <label className="block text-slate-700 font-semibold mb-1 text-xs">Attach Document / Work (Optional)</label>
                   <div className="flex items-center gap-2">
                     <label className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-50 cursor-pointer font-medium">
-                      <span>📎</span>
                       <span>{replyFile ? replyFile.name : 'Choose file...'}</span>
                       <input
                         type="file"
@@ -395,7 +390,6 @@ export function StudentAssignmentsView({ subtab }) {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">Submitted Assignments</h2>
             </div>
             <span className="text-xs text-slate-500 font-medium">{SUBMITTED_ASSIGNMENTS.length} Total Submissions</span>
@@ -429,7 +423,6 @@ export function StudentAssignmentsView({ subtab }) {
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                        <span>✅</span>
                         <span>{item.status}</span>
                       </span>
                     </td>
@@ -497,7 +490,7 @@ export function StudentAssignmentsView({ subtab }) {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="font-semibold text-slate-800 text-[11.5px] flex items-center justify-between">
                   <span>Teacher Feedback</span>
-                  <span className="text-slate-500 font-normal">👨‍🏫 {viewModal.teacher}</span>
+                  <span className="text-slate-500 font-normal">{viewModal.teacher}</span>
                 </div>
                 <p className="text-slate-700 italic text-xs leading-relaxed">
                   &ldquo;{viewModal.feedback}&rdquo;
@@ -559,7 +552,6 @@ export function StudentAssignmentsView({ subtab }) {
           {/* Header & Controls bar: [Subject ▾][Date range] */}
           <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">Submission History</h2>
             </div>
 
@@ -639,7 +631,6 @@ export function StudentAssignmentsView({ subtab }) {
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 hover:bg-emerald-100 transition-colors shadow-sm"
                             title="Click to view teacher feedback"
                           >
-                            <span>✅</span>
                             <span>Yes</span>
                           </button>
                         ) : (
@@ -681,7 +672,7 @@ export function StudentAssignmentsView({ subtab }) {
 
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
                 <div className="flex items-center justify-between font-semibold text-slate-800 text-xs">
-                  <span>👨‍🏫 {historyFeedbackModal.teacher}</span>
+                  <span>{historyFeedbackModal.teacher}</span>
                   <span className="text-emerald-700 font-bold">Marks: {historyFeedbackModal.marks}</span>
                 </div>
                 <p className="text-slate-700 italic leading-relaxed text-xs">
@@ -719,7 +710,7 @@ export function StudentAssignmentsView({ subtab }) {
               <tr key={a.id}>
                 <td className="p-3.5 font-semibold text-slate-900">{a.title}</td>
                 <td className="p-3.5">{a.subject}</td>
-                <td className="p-3.5">{a.due} {a.urgency === 'red' ? '🔴' : a.urgency === 'yellow' ? '🟡' : '🟢'}</td>
+                <td className="p-3.5">{a.due} {a.urgency === 'red' ? '' : a.urgency === 'yellow' ? '' : ''}</td>
                 <td className="p-3.5">{a.status}</td>
                 <td className="p-3.5 text-right">
                   <button type="button" onClick={() => setSubmitModal(a)} className="px-3 py-1 bg-violet-600 text-white rounded font-semibold">
@@ -777,7 +768,7 @@ const UPCOMING_EXAMS_DATA = [
     duration: '2h',
     mode: 'Phys',
     status: 'Upcoming',
-    statusEmoji: '🟡',
+    statusEmoji: '',
   },
   {
     id: 'ue-2',
@@ -788,7 +779,7 @@ const UPCOMING_EXAMS_DATA = [
     duration: '2h',
     mode: 'Phys',
     status: 'Upcoming',
-    statusEmoji: '🟡',
+    statusEmoji: '',
   },
   {
     id: 'ue-3',
@@ -799,7 +790,7 @@ const UPCOMING_EXAMS_DATA = [
     duration: '1h',
     mode: 'Online',
     status: 'Upcoming',
-    statusEmoji: '🟡',
+    statusEmoji: '',
   },
   {
     id: 'ue-4',
@@ -810,7 +801,7 @@ const UPCOMING_EXAMS_DATA = [
     duration: '2h',
     mode: 'Phys',
     status: 'Upcoming',
-    statusEmoji: '🟡',
+    statusEmoji: '',
   },
 ];
 
@@ -823,7 +814,7 @@ const ONLINE_EXAMS_DATA = [
     window: 'Now–14:00',
     duration: '30m',
     status: 'Live',
-    statusEmoji: '🟢',
+    statusEmoji: '',
     actionType: 'start',
     actionLabel: 'Start Exam',
     instructions: [
@@ -841,7 +832,7 @@ const ONLINE_EXAMS_DATA = [
     window: 'Tomorrow',
     duration: '20m',
     status: 'Soon',
-    statusEmoji: '🟡',
+    statusEmoji: '',
     actionType: 'instructions',
     actionLabel: 'Instructions',
     instructions: [
@@ -860,7 +851,7 @@ const ONLINE_EXAMS_DATA = [
     window: '04 Dec',
     duration: '45m',
     status: 'Soon',
-    statusEmoji: '🟡',
+    statusEmoji: '',
     actionType: 'instructions',
     actionLabel: 'Instructions',
     instructions: [
@@ -884,7 +875,7 @@ const EXAM_HISTORY_DATA = [
     percentage: 78,
     grade: 'B',
     result: 'Pass',
-    resultEmoji: '🟢',
+    resultEmoji: '',
   },
   {
     id: 'eh-2',
@@ -897,7 +888,7 @@ const EXAM_HISTORY_DATA = [
     percentage: 45,
     grade: 'F',
     result: 'Fail',
-    resultEmoji: '🔴',
+    resultEmoji: '',
   },
   {
     id: 'eh-3',
@@ -910,7 +901,7 @@ const EXAM_HISTORY_DATA = [
     percentage: 85,
     grade: 'A',
     result: 'Pass',
-    resultEmoji: '🟢',
+    resultEmoji: '',
   },
   {
     id: 'eh-4',
@@ -923,7 +914,7 @@ const EXAM_HISTORY_DATA = [
     percentage: 92,
     grade: 'A+',
     result: 'Pass',
-    resultEmoji: '🟢',
+    resultEmoji: '',
   },
   {
     id: 'eh-5',
@@ -936,7 +927,7 @@ const EXAM_HISTORY_DATA = [
     percentage: 64,
     grade: 'C',
     result: 'Pass',
-    resultEmoji: '🟢',
+    resultEmoji: '',
   },
 ];
 
@@ -959,7 +950,7 @@ export function StudentExamsView({ subtab }) {
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5 max-w-2xl text-xs">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <span className="font-bold text-sm text-slate-900">Exam · Maths Quiz Q4</span>
-          <span className="px-2.5 py-1 bg-rose-50 text-rose-700 font-bold rounded-full">⏱ 09:45 remaining</span>
+          <span className="px-2.5 py-1 bg-rose-50 text-rose-700 font-bold rounded-full">09:45 remaining</span>
         </div>
         <div className="space-y-3">
           <div className="font-semibold text-slate-800">Q{qIndex + 1} of {questions.length}: {questions[qIndex]}</div>
@@ -1027,7 +1018,6 @@ export function StudentExamsView({ subtab }) {
           {/* Header & Controls bar: [Subject ▾][Date range ▾] */}
           <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Examination History
               </h2>
@@ -1131,7 +1121,7 @@ export function StudentExamsView({ subtab }) {
       <div className="space-y-4">
         {submittedMsg && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between">
-            <span>✅ {submittedMsg}</span>
+            <span>{submittedMsg}</span>
             <button type="button" onClick={() => setSubmittedMsg('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1142,7 +1132,6 @@ export function StudentExamsView({ subtab }) {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Online Examinations
               </h2>
@@ -1271,8 +1260,8 @@ export function StudentExamsView({ subtab }) {
   // Upcoming Exams matching wireframe:
   // ┌─ Examinations › Upcoming Exams ───────────────────────────────────┐
   // │ Exam │ Subject │ Date │ Time │ Duration │ Mode │ Status            │
-  // │ Term │ Maths   │ 30 Nov│ 9:00│ 2h       │ Phys │ 🟡 Upcoming       │
-  // │ Test │ Science │ 02 Dec│ 9:00│ 2h       │ Phys │ 🟡 Upcoming       │
+  // │ Term │ Maths   │ 30 Nov│ 9:00│ 2h       │ Phys │ Upcoming       │
+  // │ Test │ Science │ 02 Dec│ 9:00│ 2h       │ Phys │ Upcoming       │
   return (
     <div className="space-y-4">
       {submittedMsg && <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold">{submittedMsg}</div>}
@@ -1281,7 +1270,6 @@ export function StudentExamsView({ subtab }) {
         {/* Header matching wireframe */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-violet-600"></span>
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Examinations › Upcoming Exams
             </h2>

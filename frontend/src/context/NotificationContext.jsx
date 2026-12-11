@@ -228,9 +228,9 @@ export const NotificationProvider = ({ children }) => {
   const getBadgeIcon = (type) => {
     switch (type) {
       case 'success':
-        return '✓';
+        return '';
       case 'error':
-        return '✕';
+        return '';
       case 'warning':
         return '!';
       case 'info':

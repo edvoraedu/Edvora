@@ -1,19 +1,24 @@
 // API Configuration
-// Use environment variable or fallback to localhost for development
+// Priority:
+//   1. VITE_API_BASE_URL (if set at build time)
+//   2. Local dev (localhost / 127.0.0.1) -> http://localhost:4000
+//   3. Production -> same domain the app is served from (e.g. https://edvora.lk)
 const getApiBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_BASE_URL;
   if (envUrl && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, '');
   }
 
-  // If running in browser on localhost, always use localhost:4000
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    return 'http://localhost:4000';
-  }
+  if (typeof window !== 'undefined') {
+    const { hostname, origin } = window.location;
 
-  // In production deployed builds
-  if (import.meta.env.PROD) {
-    return 'https://lms-tili.onrender.com';
+    // Local development: Vite dev server on :5173, backend on :4000
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return import.meta.env.PROD ? origin : 'http://localhost:4000';
+    }
+
+    // Production: frontend and backend share one domain
+    return origin;
   }
 
   return 'http://localhost:4000';
@@ -26,9 +31,8 @@ export const API_CONFIG = {
   API_URL: `${API_BASE_URL}/api`,
 };
 
-// Log API configuration (helpful for debugging)
-console.log('API Configuration:', API_CONFIG);
+if (import.meta.env.DEV) {
+  console.log('API Configuration:', API_CONFIG);
+}
 
 export default API_CONFIG;
-
-

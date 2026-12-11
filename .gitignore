@@ -58,3 +58,22 @@ Thumbs.db
 ios/Pods/
 android/.gradle/
 android/app/build/
+
+# ---- Edvora: keep secrets, databases, backups and media out of git ----
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local MongoDB data folders and dumps
+local_db/
+lms_backup/
+lms_backup.zip
+backend/local_data/
+backend/backup/
+backup_pre_removal_*/
+
+# User uploads and recordings (store in S3 in production)
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.mp4
+*.bak

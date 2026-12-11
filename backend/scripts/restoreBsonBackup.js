@@ -30,7 +30,7 @@ function parseBsonFile(filePath) {
 }
 
 export const restoreBsonBackup = async (dirPath) => {
-  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb+srv://admin:NqZa3jDAsLzLjFYQ@cluster0.quxftbn.mongodb.net/lms";
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb+srv://admin:03JPHLQ7Mgv6ilrq@cluster0.kmk9uym.mongodb.net/lms";
   const targetDir = dirPath || path.join(__dirname, '../../lms_backup');
 
   if (!fs.existsSync(targetDir)) {

@@ -154,16 +154,15 @@ export default function SuperAdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* 👑 Royal Mesh Hero Banner: Executive Control Center */}
+      {/* Royal Mesh Hero Banner: Executive Control Center */}
       <div className="hero-banner-royal p-6 sm:p-7">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>All Systems Operational · Institutional Governance</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Executive Control Center 🏛️
+              Executive Control Center
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               Real-time multi-branch governance, financial pulse, staff payroll, and owner approval requests.
@@ -494,7 +493,6 @@ export default function SuperAdminDashboardPage() {
                 className="flex items-center justify-between p-3 rounded-lg bg-[#F7F4FC] border border-[#EDE5F5]"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-[#8B5CF6]"></span>
                   <span className="font-semibold text-[#352052]">{log.action}</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EDE5F5] text-[#6D28D9]">
                     {log.category}

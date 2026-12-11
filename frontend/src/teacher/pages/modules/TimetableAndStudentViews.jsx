@@ -243,7 +243,7 @@ export function TimetableView({ subtab }) {
           <tbody className="divide-y divide-slate-100">
             <tr>
               <td className="p-3.5 font-semibold">Zoom</td>
-              <td className="p-3.5">{zoomConnected ? '🟢 Connected' : '⚪ Not linked'}</td>
+              <td className="p-3.5">{zoomConnected ? 'Connected' : 'Not linked'}</td>
               <td className="p-3.5 text-right">
                 <button type="button" onClick={() => setZoomConnected(!zoomConnected)} className="px-3 py-1 border border-slate-200 rounded-md font-semibold">
                   {zoomConnected ? 'Disconnect' : 'Connect'}
@@ -252,7 +252,7 @@ export function TimetableView({ subtab }) {
             </tr>
             <tr>
               <td className="p-3.5 font-semibold">Google Meet</td>
-              <td className="p-3.5">{meetConnected ? '🟢 Connected' : '⚪ Not linked'}</td>
+              <td className="p-3.5">{meetConnected ? 'Connected' : 'Not linked'}</td>
               <td className="p-3.5 text-right">
                 <button type="button" onClick={() => setMeetConnected(!meetConnected)} className="px-3 py-1 border border-slate-200 rounded-md font-semibold">
                   {meetConnected ? 'Disconnect' : 'Connect'}

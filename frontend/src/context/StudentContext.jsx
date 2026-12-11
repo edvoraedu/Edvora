@@ -322,7 +322,7 @@ function studentReducer(state, action) {
         newNotifications = [
           {
             id: `notif-cert-${Date.now()}`,
-            title: 'Certificate Unlocked! 🎓',
+            title: 'Certificate Unlocked!',
             message: `Congratulations! You have completed 100% of ${course.title}. Your verified certificate is ready.`,
             date: 'Just now',
             timestamp: 'Just now',

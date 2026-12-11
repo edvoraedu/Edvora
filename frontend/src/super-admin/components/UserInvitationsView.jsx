@@ -215,7 +215,7 @@ export default function UserInvitationsView() {
                     <td className="p-3.5 text-slate-500">{timeAgo(s.createdAt)}</td>
                     <td className="p-3.5">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">
-                        ⏳ Pending
+                        Pending
                       </span>
                     </td>
                     <td className="p-3.5 text-right">
