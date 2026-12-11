@@ -8,8 +8,18 @@ import {
   actionLeaveApproval,
   actionExpenseApproval,
   actionAdvanceApproval,
-  updateInstitutePolicies
+  updateInstitutePolicies,
+  getPendingEnrollments,
+  approveEnrollment,
+  rejectEnrollment,
+  getAllCourses,
+  getCourseById,
+  updateCourseAdmin,
+  deleteCourseAdmin
 } from '../controllers/superAdminController.js';
+import {
+  getAdminVideoStatistics
+} from '../controllers/videoController.js';
 
 const router = express.Router();
 
@@ -36,5 +46,19 @@ router.put('/approvals/expenses/:id', actionExpenseApproval);
 router.put('/approvals/advances/:id', actionAdvanceApproval);
 
 router.put('/settings', updateInstitutePolicies);
+
+// Enrollment Management
+router.get('/enrollments/pending', getPendingEnrollments);
+router.put('/enrollments/:id/approve', approveEnrollment);
+router.put('/enrollments/:id/reject', rejectEnrollment);
+
+// Course Management (Admin view)
+router.get('/courses', getAllCourses);
+router.get('/courses/:id', getCourseById);
+router.put('/courses/:id', updateCourseAdmin);
+router.delete('/courses/:id', deleteCourseAdmin);
+
+// Video Monitoring
+router.get('/videos/statistics', getAdminVideoStatistics);
 
 export default router;

@@ -30,6 +30,94 @@ const employeeSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // Public Profile Fields for Landing Page
+  nameSinhala: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  nameWeb: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  qualifications: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  bio: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  bioSinhala: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  classDescription: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  classDescriptionSinhala: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  subjectIntroduction: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  subjectIntroductionSinhala: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  profileImage: {
+    type: String,
+    default: ''
+  },
+  classLogo: {
+    type: String,
+    default: ''
+  },
+  facebookLink: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  tiktokLink: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  websiteLink: {
+    type: String,
+  trim: true,
+    default: ''
+  },
+  instagramLink: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  youtubeLink: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  subjectStream: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  isPublicProfile: {
+    type: Boolean,
+    default: true
+  },
   phone: {
     type: String,
     trim: true,

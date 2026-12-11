@@ -125,7 +125,7 @@ const studentSchema = new mongoose.Schema({
   classType: {
     type: String,
     enum: ['Physical', 'Online'],
-    default: 'Physical'
+    default: 'Online'
   },
   classDay: {
     type: String,
@@ -148,7 +148,8 @@ const studentSchema = new mongoose.Schema({
   password: {
     type: String,
     required: false,
-    select: false
+    select: false,
+    default: null
   },
   // 5. Registration Details
   registrationDate: {
@@ -217,7 +218,7 @@ const studentSchema = new mongoose.Schema({
     classType: {
       type: String,
       enum: ['Physical', 'Online'],
-      default: 'Physical'
+      default: 'Online'
     },
     classDay: {
       type: String,
@@ -395,7 +396,7 @@ studentSchema.pre('save', async function(next) {
 
 // Compare password method
 studentSchema.methods.comparePassword = async function(candidatePassword) {
-  if (!this.password) return true; // allow initial login if no password was set yet
+  if (!this.password) return false;
   return await bcrypt.compare(candidatePassword, this.password);
 };
 

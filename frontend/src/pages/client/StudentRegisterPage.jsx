@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import {
   GraduationCap,
@@ -20,14 +20,13 @@ import {
   MessageCircle,
   School,
   Layers,
-  BookMarked,
-  Globe,
   Shield,
   MapPin,
   Building2,
   Map as MapIcon,
   Check,
   Sparkles,
+  Clock,
 } from 'lucide-react';
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';
@@ -47,18 +46,6 @@ const GRADE_OPTIONS = [
   'Grade 12',
   'Grade 13',
 ];
-
-const STREAM_OPTIONS = [
-  'Science',
-  'Mathematics',
-  'Commerce',
-  'Arts',
-  'Technology',
-  'Common / O/L',
-  'Other',
-];
-
-const MEDIUM_OPTIONS = ['Sinhala', 'English', 'Tamil'];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
@@ -92,6 +79,8 @@ const DISTRICT_OPTIONS = [
 
 export default function StudentRegisterPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const courseIdFromUrl = searchParams.get('courseId');
 
   const [signUpData, setSignUpData] = useState({
     firstName: '',
@@ -100,12 +89,9 @@ export default function StudentRegisterPage() {
     email: '',
     birthday: '',
     gender: '',
-    nic: '',
     whatsappNumber: '',
     school: '',
     grade: '',
-    stream: '',
-    medium: '',
     guardianName: '',
     guardianContact: '',
     address: '',
@@ -130,12 +116,9 @@ export default function StudentRegisterPage() {
   const lastNameRef = useRef(null);
   const emailRef = useRef(null);
   const birthdayRef = useRef(null);
-  const nicRef = useRef(null);
   const whatsappRef = useRef(null);
   const schoolRef = useRef(null);
   const gradeRef = useRef(null);
-  const streamRef = useRef(null);
-  const mediumRef = useRef(null);
   const guardianNameRef = useRef(null);
   const guardianContactRef = useRef(null);
   const addressRef = useRef(null);
@@ -317,9 +300,6 @@ export default function StudentRegisterPage() {
     if (!signUpData.birthday) {
       errors.birthday = 'Date of birthday is required.';
     }
-    if (!signUpData.nic.trim()) {
-      errors.nic = 'NIC is required.';
-    }
     if (!signUpData.whatsappNumber.trim()) {
       errors.whatsappNumber = 'WhatsApp Number is required.';
     }
@@ -330,12 +310,6 @@ export default function StudentRegisterPage() {
     }
     if (!signUpData.grade) {
       errors.grade = 'Grade is required.';
-    }
-    if (!signUpData.stream) {
-      errors.stream = 'Stream is required.';
-    }
-    if (!signUpData.medium) {
-      errors.medium = 'Medium is required.';
     }
 
     // Guardian Information
@@ -364,12 +338,9 @@ export default function StudentRegisterPage() {
       ['lastName', lastNameRef],
       ['email', emailRef],
       ['birthday', birthdayRef],
-      ['nic', nicRef],
       ['whatsappNumber', whatsappRef],
       ['school', schoolRef],
       ['grade', gradeRef],
-      ['stream', streamRef],
-      ['medium', mediumRef],
       ['guardianName', guardianNameRef],
       ['guardianContact', guardianContactRef],
       ['address', addressRef],
@@ -395,34 +366,37 @@ export default function StudentRegisterPage() {
     setSignUpErrors({});
 
     try {
+      console.log('[DEBUG Frontend Registration] courseIdFromUrl:', courseIdFromUrl);
+      const requestBody = {
+        firstName: signUpData.firstName.trim(),
+        lastName: signUpData.lastName.trim(),
+        contactNumber: signUpData.contactNumber.trim(),
+        email: signUpData.email.trim(),
+        birthday: signUpData.birthday,
+        gender: signUpData.gender,
+        whatsappNumber: signUpData.whatsappNumber.trim(),
+        school: signUpData.school.trim(),
+        grade: signUpData.grade,
+        guardianName: signUpData.guardianName.trim(),
+        guardianContact: signUpData.guardianContact.trim(),
+        address: signUpData.address.trim(),
+        city: signUpData.city.trim(),
+        district: signUpData.district,
+        selectedTeachers: signUpData.selectedTeachers,
+        selectedSubjects: signUpData.selectedSubjects,
+        selectedClasses: signUpData.selectedClasses,
+        courseId: courseIdFromUrl || null,
+      };
+      console.log('[DEBUG Frontend Registration] Request body courseId:', requestBody.courseId);
+
       const response = await fetch(`${API_CONFIG.API_URL}/students/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName: signUpData.firstName.trim(),
-          lastName: signUpData.lastName.trim(),
-          contactNumber: signUpData.contactNumber.trim(),
-          email: signUpData.email.trim(),
-          birthday: signUpData.birthday,
-          gender: signUpData.gender,
-          nic: signUpData.nic.trim(),
-          whatsappNumber: signUpData.whatsappNumber.trim(),
-          school: signUpData.school.trim(),
-          grade: signUpData.grade,
-          stream: signUpData.stream,
-          medium: signUpData.medium,
-          guardianName: signUpData.guardianName.trim(),
-          guardianContact: signUpData.guardianContact.trim(),
-          address: signUpData.address.trim(),
-          city: signUpData.city.trim(),
-          district: signUpData.district,
-          selectedTeachers: signUpData.selectedTeachers,
-          selectedSubjects: signUpData.selectedSubjects,
-          selectedClasses: signUpData.selectedClasses,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const resData = await response.json();
+      console.log('[DEBUG Frontend Registration] Response:', resData);
 
       if (response.ok && resData.success && resData.data) {
         const student = resData.data;
@@ -437,7 +411,7 @@ export default function StudentRegisterPage() {
           totalPrice: student.totalPrice || 0,
         };
 
-        localStorage.setItem('studentToken', resData.token || '');
+        // Don't set token - student can't login until approved
         localStorage.setItem('studentUser', JSON.stringify(user));
         setLinkedStudent(user);
         setSignUpFeedback(resData.message || 'Account created successfully.');
@@ -579,6 +553,13 @@ export default function StudentRegisterPage() {
                 {linkedStudent && (
                   <p className="edu-linked-id">Student ID: {linkedStudent.studentId || 'Assigned'}</p>
                 )}
+                <p className="text-xs text-slate-500 mt-2">
+                  <Clock size={14} className="inline mr-1" />
+                  Your account is pending approval. The administrator will review your enrollment and send you login credentials.
+                </p>
+                <Link to="/" className="mt-4 inline-block px-4 py-2 bg-white text-violet-700 rounded-lg font-semibold hover:bg-violet-50">
+                  Back to Home
+                </Link>
               </div>
             ) : (
               <form className="edu-form" onSubmit={handleSignUpSubmit} noValidate>
@@ -716,26 +697,6 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>NIC
-                      </label>
-                      <div className={`edu-input-wrap ${signUpErrors.nic ? 'has-error' : ''}`}>
-                        <IdCard size={16} className="edu-input-icon" />
-                        <input
-                          ref={nicRef}
-                          type="text"
-                          name="nic"
-                          value={signUpData.nic}
-                          onChange={handleSignUpChange}
-                          placeholder="NIC"
-                        />
-                      </div>
-                      {signUpErrors.nic && (
-                        <span className="edu-field-error">{signUpErrors.nic}</span>
-                      )}
-                    </div>
-
-                    <div className="edu-input-group">
-                      <label className="edu-field-label">
                         <span className="edu-required-star">*</span>WhatsApp Number
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.whatsappNumber ? 'has-error' : ''}`}>
@@ -807,87 +768,38 @@ export default function StudentRegisterPage() {
                     </div>
                   </div>
 
-                  <div className="edu-row-2">
-                    <div className="edu-input-group">
-                      <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>Stream
-                      </label>
-                      <div className={`edu-input-wrap ${signUpErrors.stream ? 'has-error' : ''}`}>
-                        <BookMarked size={16} className="edu-input-icon" />
-                        <select
-                          ref={streamRef}
-                          name="stream"
-                          value={signUpData.stream}
-                          onChange={handleSignUpChange}
-                        >
-                          <option value="">All Streams</option>
-                          {STREAM_OPTIONS.map((stream) => (
-                            <option key={stream} value={stream}>
-                              {stream}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      {signUpErrors.stream && (
-                        <span className="edu-field-error">{signUpErrors.stream}</span>
+                  <div className="edu-grade-preview">
+                    <div className="edu-preview-header">
+                      <h5 className="edu-preview-title">
+                        <Sparkles size={15} className="edu-input-icon" />
+                        <span>Teachers &amp; Classes for {signUpData.grade || 'Select a Grade'}</span>
+                      </h5>
+                      {(signUpData.selectedTeachers.length > 0 ||
+                        signUpData.selectedSubjects.length > 0 ||
+                        signUpData.selectedClasses.length > 0) && (
+                        <span className="edu-preview-count">
+                          {signUpData.selectedTeachers.length} Teachers •{' '}
+                          {Math.max(
+                            signUpData.selectedSubjects.length,
+                            signUpData.selectedClasses.length
+                          )}{' '}
+                          Classes selected
+                        </span>
                       )}
                     </div>
 
-                    <div className="edu-input-group">
-                      <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>Medium
-                      </label>
-                      <div className={`edu-input-wrap ${signUpErrors.medium ? 'has-error' : ''}`}>
-                        <Globe size={16} className="edu-input-icon" />
-                        <select
-                          ref={mediumRef}
-                          name="medium"
-                          value={signUpData.medium}
-                          onChange={handleSignUpChange}
-                        >
-                          <option value="">Select Medium</option>
-                          {MEDIUM_OPTIONS.map((medium) => (
-                            <option key={medium} value={medium}>
-                              {medium}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      {signUpErrors.medium && (
-                        <span className="edu-field-error">{signUpErrors.medium}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {signUpData.grade && (
-                    <div className="edu-grade-preview">
-                      <div className="edu-preview-header">
-                        <h5 className="edu-preview-title">
-                          <Sparkles size={15} className="edu-input-icon" />
-                          <span>Teachers &amp; Classes for {signUpData.grade}</span>
-                        </h5>
-                        {(signUpData.selectedTeachers.length > 0 ||
-                          signUpData.selectedSubjects.length > 0 ||
-                          signUpData.selectedClasses.length > 0) && (
-                          <span className="edu-preview-count">
-                            {signUpData.selectedTeachers.length} Teachers •{' '}
-                            {Math.max(
-                              signUpData.selectedSubjects.length,
-                              signUpData.selectedClasses.length
-                            )}{' '}
-                            Classes selected
-                          </span>
-                        )}
-                      </div>
-
-                      {loadingCatalog ? (
-                        <p className="edu-preview-empty">Loading teachers and classes...</p>
-                      ) : gradeTeachers.length === 0 && gradeClassOptions.length === 0 ? (
-                        <p className="edu-preview-empty">
-                          No teachers or classes scheduled for {signUpData.grade} yet. You can still
-                          complete your registration.
-                        </p>
-                      ) : (
+                    {!signUpData.grade ? (
+                      <p className="edu-preview-empty">
+                        Please select a grade to view available teachers and classes.
+                      </p>
+                    ) : loadingCatalog ? (
+                      <p className="edu-preview-empty">Loading teachers and classes...</p>
+                    ) : gradeTeachers.length === 0 && gradeClassOptions.length === 0 ? (
+                      <p className="edu-preview-empty">
+                        No teachers or classes scheduled for {signUpData.grade} yet. You can still
+                        complete your registration.
+                      </p>
+                    ) : (
                         <>
                           {gradeTeachers.length > 0 && (
                             <div>
@@ -963,7 +875,6 @@ export default function StudentRegisterPage() {
                         </>
                       )}
                     </div>
-                  )}
                 </div>
 
                 {/* Guardian Information */}

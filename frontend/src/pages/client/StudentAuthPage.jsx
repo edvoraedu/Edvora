@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
+  UserPlus,
+  User,
 } from 'lucide-react';
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';

@@ -1,0 +1,927 @@
+import Course from '../models/Course.js';
+import Lesson from '../models/Lesson.js';
+import Assignment from '../models/Assignment.js';
+import AssignmentSubmission from '../models/AssignmentSubmission.js';
+import Quiz from '../models/Quiz.js';
+import QuizSubmission from '../models/QuizSubmission.js';
+import LessonProgress from '../models/LessonProgress.js';
+import CourseEnrollment from '../models/CourseEnrollment.js';
+import Student from '../models/Student.js';
+import Subject from '../models/Subject.js';
+import Employee from '../models/Employee.js';
+
+// ==================== COURSE MANAGEMENT ====================
+
+// @desc    Get all courses for a teacher
+// @route   GET /api/teacher/courses
+// @access  Private (Teacher)
+export const getTeacherCourses = async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+
+    const courses = await Course.find({ teacherId })
+      .populate('subjectId', 'name grade')
+      .populate('enrolledStudents', 'name studentId email grade')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: courses.length,
+      data: courses
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get single course
+// @route   GET /api/teacher/courses/:id
+// @access  Private (Teacher)
+export const getTeacherCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id)
+      .populate('subjectId', 'name grade description')
+      .populate('teacherId', 'name email')
+      .populate('enrolledStudents', 'name studentId email grade');
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Verify teacher owns this course
+    if (String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: course
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Create new course
+// @route   POST /api/teacher/courses
+// @access  Private (Teacher)
+export const createCourse = async (req, res) => {
+  try {
+    const { title, description, subjectId, grade, medium, classType, thumbnail, duration, syllabus, enrollmentLimit, price } = req.body;
+
+    if (!title || !description || !subjectId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Title, description, and subject are required'
+      });
+    }
+
+    const course = await Course.create({
+      title,
+      description,
+      subjectId,
+      teacherId: req.user._id,
+      grade: grade || '',
+      medium: medium || 'English',
+      classType: classType || 'Online',
+      thumbnail: thumbnail || '',
+      duration: duration || '',
+      totalLessons: 0,
+      status: 'draft',
+      enrolledStudents: [],
+      enrollmentLimit: enrollmentLimit || null,
+      price: price || 0,
+      syllabus: syllabus || ''
+    });
+
+    res.status(201).json({
+      success: true,
+      data: course
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Update course
+// @route   PUT /api/teacher/courses/:id
+// @access  Private (Teacher)
+export const updateCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Verify teacher owns this course
+    if (String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const { title, description, grade, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
+
+    if (title) course.title = title;
+    if (description) course.description = description;
+    if (grade !== undefined) course.grade = grade;
+    if (medium) course.medium = medium;
+    if (classType) course.classType = classType;
+    if (thumbnail !== undefined) course.thumbnail = thumbnail;
+    if (duration !== undefined) course.duration = duration;
+    if (status) course.status = status;
+    if (enrollmentLimit !== undefined) course.enrollmentLimit = enrollmentLimit;
+    if (price !== undefined) course.price = price;
+    if (syllabus !== undefined) course.syllabus = syllabus;
+
+    await course.save();
+
+    res.status(200).json({
+      success: true,
+      data: course
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Delete course
+// @route   DELETE /api/teacher/courses/:id
+// @access  Private (Teacher)
+export const deleteCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Verify teacher owns this course
+    if (String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    await course.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: 'Course deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// ==================== LESSON MANAGEMENT ====================
+
+// @desc    Get lessons for a course
+// @route   GET /api/teacher/courses/:courseId/lessons
+// @access  Private (Teacher)
+export const getCourseLessons = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Verify teacher owns this course
+    if (String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const lessons = await Lesson.find({ courseId })
+      .sort({ order: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: lessons.length,
+      data: lessons
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Create new lesson
+// @route   POST /api/teacher/courses/:courseId/lessons
+// @access  Private (Teacher)
+export const createLesson = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const { title, description, content, videoUrl, videoType, videoThumbnail, duration, materials, isPreview } = req.body;
+
+    if (!title) {
+      return res.status(400).json({
+        success: false,
+        message: 'Lesson title is required'
+      });
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Verify teacher owns this course
+    if (String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    // Get the next order number
+    const lastLesson = await Lesson.findOne({ courseId }).sort({ order: -1 });
+    const order = lastLesson ? lastLesson.order + 1 : 1;
+
+    const lesson = await Lesson.create({
+      courseId,
+      title,
+      description: description || '',
+      content: content || '',
+      videoUrl: videoUrl || '',
+      videoType: videoType || 'none',
+      videoThumbnail: videoThumbnail || '',
+      duration: duration || 0,
+      order,
+      materials: materials || [],
+      isPreview: isPreview || false,
+      status: 'published'
+    });
+
+    // Update course total lessons
+    course.totalLessons = await Lesson.countDocuments({ courseId });
+    await course.save();
+
+    res.status(201).json({
+      success: true,
+      data: lesson
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Update lesson
+// @route   PUT /api/teacher/lessons/:id
+// @access  Private (Teacher)
+export const updateLesson = async (req, res) => {
+  try {
+    const lesson = await Lesson.findById(req.params.id);
+
+    if (!lesson) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lesson not found'
+      });
+    }
+
+    const course = await Course.findById(lesson.courseId);
+    if (!course || String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const { title, description, content, videoUrl, videoType, videoThumbnail, duration, materials, isPreview, status, order } = req.body;
+
+    if (title) lesson.title = title;
+    if (description !== undefined) lesson.description = description;
+    if (content !== undefined) lesson.content = content;
+    if (videoUrl !== undefined) lesson.videoUrl = videoUrl;
+    if (videoType) lesson.videoType = videoType;
+    if (videoThumbnail !== undefined) lesson.videoThumbnail = videoThumbnail;
+    if (duration !== undefined) lesson.duration = duration;
+    if (materials !== undefined) lesson.materials = materials;
+    if (isPreview !== undefined) lesson.isPreview = isPreview;
+    if (status) lesson.status = status;
+    if (order !== undefined) lesson.order = order;
+
+    await lesson.save();
+
+    res.status(200).json({
+      success: true,
+      data: lesson
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Delete lesson
+// @route   DELETE /api/teacher/lessons/:id
+// @access  Private (Teacher)
+export const deleteLesson = async (req, res) => {
+  try {
+    const lesson = await Lesson.findById(req.params.id);
+
+    if (!lesson) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lesson not found'
+      });
+    }
+
+    const course = await Course.findById(lesson.courseId);
+    if (!course || String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    await lesson.deleteOne();
+
+    // Update course total lessons
+    course.totalLessons = await Lesson.countDocuments({ courseId: course._id });
+    await course.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Lesson deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// ==================== ASSIGNMENT MANAGEMENT ====================
+
+// @desc    Get assignments for a teacher
+// @route   GET /api/teacher/assignments
+// @access  Private (Teacher)
+export const getTeacherAssignments = async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+    const { courseId } = req.query;
+
+    const query = { teacherId };
+    if (courseId) query.courseId = courseId;
+
+    const assignments = await Assignment.find(query)
+      .populate('courseId', 'title')
+      .populate('lessonId', 'title')
+      .sort({ dueDate: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: assignments.length,
+      data: assignments
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Create new assignment
+// @route   POST /api/teacher/assignments
+// @access  Private (Teacher)
+export const createAssignment = async (req, res) => {
+  try {
+    const { courseId, lessonId, title, description, instructions, attachments, dueDate, maxMarks, submissionType, allowLateSubmission, latePenalty } = req.body;
+
+    if (!courseId || !title || !dueDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course, title, and due date are required'
+      });
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course || String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied or course not found'
+      });
+    }
+
+    const assignment = await Assignment.create({
+      courseId,
+      lessonId: lessonId || null,
+      teacherId: req.user._id,
+      title,
+      description: description || '',
+      instructions: instructions || '',
+      attachments: attachments || [],
+      dueDate: new Date(dueDate),
+      maxMarks: maxMarks || 100,
+      submissionType: submissionType || 'file',
+      allowLateSubmission: allowLateSubmission || false,
+      latePenalty: latePenalty || 0,
+      status: 'published'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: assignment
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Update assignment
+// @route   PUT /api/teacher/assignments/:id
+// @access  Private (Teacher)
+export const updateAssignment = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assignment not found'
+      });
+    }
+
+    if (String(assignment.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const { title, description, instructions, attachments, dueDate, maxMarks, submissionType, allowLateSubmission, latePenalty, status } = req.body;
+
+    if (title) assignment.title = title;
+    if (description !== undefined) assignment.description = description;
+    if (instructions !== undefined) assignment.instructions = instructions;
+    if (attachments !== undefined) assignment.attachments = attachments;
+    if (dueDate) assignment.dueDate = new Date(dueDate);
+    if (maxMarks !== undefined) assignment.maxMarks = maxMarks;
+    if (submissionType) assignment.submissionType = submissionType;
+    if (allowLateSubmission !== undefined) assignment.allowLateSubmission = allowLateSubmission;
+    if (latePenalty !== undefined) assignment.latePenalty = latePenalty;
+    if (status) assignment.status = status;
+
+    await assignment.save();
+
+    res.status(200).json({
+      success: true,
+      data: assignment
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Delete assignment
+// @route   DELETE /api/teacher/assignments/:id
+// @access  Private (Teacher)
+export const deleteAssignment = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assignment not found'
+      });
+    }
+
+    if (String(assignment.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    await assignment.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: 'Assignment deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get assignment submissions
+// @route   GET /api/teacher/assignments/:id/submissions
+// @access  Private (Teacher)
+export const getAssignmentSubmissions = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assignment not found'
+      });
+    }
+
+    if (String(assignment.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const submissions = await AssignmentSubmission.find({ assignmentId: req.params.id })
+      .populate('studentId', 'name studentId email grade')
+      .sort({ submittedAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: submissions.length,
+      data: submissions
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Grade assignment submission
+// @route   PUT /api/teacher/assignment-submissions/:id/grade
+// @access  Private (Teacher)
+export const gradeAssignmentSubmission = async (req, res) => {
+  try {
+    const { marks, grade, feedback, feedbackAttachments } = req.body;
+
+    const submission = await AssignmentSubmission.findById(req.params.id)
+      .populate('assignmentId');
+
+    if (!submission) {
+      return res.status(404).json({
+        success: false,
+        message: 'Submission not found'
+      });
+    }
+
+    if (String(submission.assignmentId.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    submission.marks = marks !== undefined ? marks : null;
+    submission.grade = grade || '';
+    submission.feedback = feedback || '';
+    submission.feedbackAttachments = feedbackAttachments || [];
+    submission.status = 'graded';
+    submission.gradedAt = new Date();
+    submission.gradedBy = req.user._id;
+
+    await submission.save();
+
+    res.status(200).json({
+      success: true,
+      data: submission
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// ==================== QUIZ MANAGEMENT ====================
+
+// @desc    Get quizzes for a teacher
+// @route   GET /api/teacher/quizzes
+// @access  Private (Teacher)
+export const getTeacherQuizzes = async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+    const { courseId } = req.query;
+
+    const query = { teacherId };
+    if (courseId) query.courseId = courseId;
+
+    const quizzes = await Quiz.find(query)
+      .populate('courseId', 'title')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: quizzes.length,
+      data: quizzes
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Create new quiz
+// @route   POST /api/teacher/quizzes
+// @access  Private (Teacher)
+export const createQuiz = async (req, res) => {
+  try {
+    const { courseId, lessonId, title, description, instructions, questions, timeLimit, maxAttempts, passingScore, shuffleQuestions, showResults, allowReview, startDate, endDate } = req.body;
+
+    if (!courseId || !title || !questions || !Array.isArray(questions) || questions.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course, title, and at least one question are required'
+      });
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course || String(course.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied or course not found'
+      });
+    }
+
+    const quiz = await Quiz.create({
+      courseId,
+      lessonId: lessonId || null,
+      teacherId: req.user._id,
+      title,
+      description: description || '',
+      instructions: instructions || '',
+      questions,
+      timeLimit: timeLimit || 0,
+      maxAttempts: maxAttempts || 1,
+      passingScore: passingScore || 50,
+      shuffleQuestions: shuffleQuestions || false,
+      showResults: showResults || 'immediately',
+      allowReview: allowReview !== undefined ? allowReview : true,
+      startDate: startDate ? new Date(startDate) : null,
+      endDate: endDate ? new Date(endDate) : null,
+      status: 'published'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: quiz
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Update quiz
+// @route   PUT /api/teacher/quizzes/:id
+// @access  Private (Teacher)
+export const updateQuiz = async (req, res) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+
+    if (!quiz) {
+      return res.status(404).json({
+        success: false,
+        message: 'Quiz not found'
+      });
+    }
+
+    if (String(quiz.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const { title, description, instructions, questions, timeLimit, maxAttempts, passingScore, shuffleQuestions, showResults, allowReview, startDate, endDate, status } = req.body;
+
+    if (title) quiz.title = title;
+    if (description !== undefined) quiz.description = description;
+    if (instructions !== undefined) quiz.instructions = instructions;
+    if (questions) quiz.questions = questions;
+    if (timeLimit !== undefined) quiz.timeLimit = timeLimit;
+    if (maxAttempts !== undefined) quiz.maxAttempts = maxAttempts;
+    if (passingScore !== undefined) quiz.passingScore = passingScore;
+    if (shuffleQuestions !== undefined) quiz.shuffleQuestions = shuffleQuestions;
+    if (showResults) quiz.showResults = showResults;
+    if (allowReview !== undefined) quiz.allowReview = allowReview;
+    if (startDate !== undefined) quiz.startDate = startDate ? new Date(startDate) : null;
+    if (endDate !== undefined) quiz.endDate = endDate ? new Date(endDate) : null;
+    if (status) quiz.status = status;
+
+    await quiz.save();
+
+    res.status(200).json({
+      success: true,
+      data: quiz
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Delete quiz
+// @route   DELETE /api/teacher/quizzes/:id
+// @access  Private (Teacher)
+export const deleteQuiz = async (req, res) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+
+    if (!quiz) {
+      return res.status(404).json({
+        success: false,
+        message: 'Quiz not found'
+      });
+    }
+
+    if (String(quiz.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    await quiz.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: 'Quiz deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get quiz submissions
+// @route   GET /api/teacher/quizzes/:id/submissions
+// @access  Private (Teacher)
+export const getQuizSubmissions = async (req, res) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+
+    if (!quiz) {
+      return res.status(404).json({
+        success: false,
+        message: 'Quiz not found'
+      });
+    }
+
+    if (String(quiz.teacherId) !== String(req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const submissions = await QuizSubmission.find({ quizId: req.params.id })
+      .populate('studentId', 'name studentId email grade')
+      .sort({ submitTime: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: submissions.length,
+      data: submissions
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// ==================== STUDENT MANAGEMENT FOR TEACHER ====================
+
+// @desc    Get students enrolled in teacher's courses
+// @route   GET /api/teacher/students
+// @access  Private (Teacher)
+export const getTeacherStudents = async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+
+    // Get all courses taught by this teacher
+    const courses = await Course.find({ teacherId }).select('_id');
+
+    const courseIds = courses.map(c => c._id);
+
+    // Get all enrollments in these courses
+    const enrollments = await CourseEnrollment.find({ courseId: { $in: courseIds }, status: 'active' })
+      .populate('studentId', 'name studentId email grade mobile')
+      .populate('courseId', 'title');
+
+    res.status(200).json({
+      success: true,
+      count: enrollments.length,
+      data: enrollments
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get teacher dashboard data
+// @route   GET /api/teacher/dashboard
+// @access  Private (Teacher)
+export const getTeacherDashboard = async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+
+    const [courses, assignments, quizzes, enrollments] = await Promise.all([
+      Course.find({ teacherId }).countDocuments(),
+      Assignment.find({ teacherId }).countDocuments(),
+      Quiz.find({ teacherId }).countDocuments(),
+      CourseEnrollment.find({ courseId: { $in: (await Course.find({ teacherId }).select('_id')).map(c => c._id) } }).countDocuments()
+    ]);
+
+    const coursesList = await Course.find({ teacherId })
+      .populate('subjectId', 'name')
+      .limit(5);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        stats: {
+          totalCourses: courses,
+          totalAssignments: assignments,
+          totalQuizzes: quizzes,
+          totalStudents: enrollments
+        },
+        recentCourses: coursesList
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};

@@ -17,7 +17,12 @@ import {
   Plus,
   AlertCircle,
   FileCheck,
+  GraduationCap,
+  Edit,
+  Trash2,
+  X,
 } from 'lucide-react';
+import { useTeacherContext } from '../../context/TeacherContext';
 import {
   TEACHER_CLASSES,
   TODAY_CLASSES,
@@ -27,6 +32,7 @@ import {
 
 export default function TeacherDashboardPage() {
   const { subtab = 'overview' } = useParams();
+  const { state: teacherState, createCourse, updateCourse, deleteCourse } = useTeacherContext();
   const [tasks, setTasks] = useState(INITIAL_TASKS);
   const [taskFilter, setTaskFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -34,12 +40,102 @@ export default function TeacherDashboardPage() {
   const [statsClass, setStatsClass] = useState('All');
   const [period, setPeriod] = useState('Today');
 
+  // Course management state
+  const [showCourseModal, setShowCourseModal] = useState(false);
+  const [editingCourse, setEditingCourse] = useState(null);
+  const [courseForm, setCourseForm] = useState({
+    title: '',
+    description: '',
+    subjectId: '',
+    grade: '',
+    medium: 'English',
+    classType: 'Online',
+    thumbnail: '',
+    duration: '',
+    enrollmentLimit: null,
+    price: 0,
+    syllabus: '',
+    status: 'draft'
+  });
+
   const toggleTask = (id) => {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
 
   const markAllDone = () => {
     setTasks((prev) => prev.map((t) => ({ ...t, done: true })));
+  };
+
+  // Course management handlers
+  const handleCreateCourse = () => {
+    setEditingCourse(null);
+    setCourseForm({
+      title: '',
+      description: '',
+      subjectId: '',
+      grade: '',
+      medium: 'English',
+      classType: 'Online',
+      thumbnail: '',
+      duration: '',
+      enrollmentLimit: null,
+      price: 0,
+      syllabus: '',
+      status: 'draft'
+    });
+    setShowCourseModal(true);
+  };
+
+  const handleEditCourse = (course) => {
+    setEditingCourse(course);
+    setCourseForm({
+      title: course.title || '',
+      description: course.description || '',
+      subjectId: course.subjectId?._id || '',
+      grade: course.grade || '',
+      medium: course.medium || 'English',
+      classType: course.classType || 'Online',
+      thumbnail: course.thumbnail || '',
+      duration: course.duration || '',
+      enrollmentLimit: course.enrollmentLimit || null,
+      price: course.price || 0,
+      syllabus: course.syllabus || '',
+      status: course.status || 'draft'
+    });
+    setShowCourseModal(true);
+  };
+
+  const handleSaveCourse = async (e) => {
+    e.preventDefault();
+    const result = editingCourse
+      ? await updateCourse(editingCourse._id, courseForm)
+      : await createCourse(courseForm);
+
+    if (result.success) {
+      setShowCourseModal(false);
+      setEditingCourse(null);
+    } else {
+      alert(result.message || 'Failed to save course');
+    }
+  };
+
+  const handleDeleteCourse = async (courseId) => {
+    if (window.confirm('Are you sure you want to delete this course? This action cannot be undone.')) {
+      const result = await deleteCourse(courseId);
+      if (!result.success) {
+        alert(result.message || 'Failed to delete course');
+      }
+    }
+  };
+
+  const handleTogglePublish = async (course) => {
+    const newStatus = course.status === 'published' ? 'draft' : 'published';
+    const result = await updateCourse(course._id, { status: newStatus });
+    if (result.success) {
+      // Success - context already updated
+    } else {
+      alert(result.message || 'Failed to update course status');
+    }
   };
 
   // 1.2 Today's Classes
@@ -310,8 +406,295 @@ export default function TeacherDashboardPage() {
     );
   }
 
+  // 1.5 My Courses (Teacher Course Management)
+  if (subtab === 'courses') {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">My Academic Workspace</h1>
+            <p className="text-xs text-slate-500">Create and manage your courses, lessons, and learning materials</p>
+          </div>
+          <button
+            onClick={handleCreateCourse}
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-bold shadow-md shadow-violet-950/20 transition-all inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Create New Course</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {teacherState.courses.length === 0 ? (
+            <div className="col-span-full bg-white p-10 rounded-xl border border-slate-200 text-center">
+              <GraduationCap className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+              <p className="font-semibold text-slate-600 mb-2">No courses created yet</p>
+              <p className="text-xs text-slate-400 mb-4">Start by creating your first course to begin teaching online</p>
+              <button
+                onClick={handleCreateCourse}
+                className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Create Your First Course
+              </button>
+            </div>
+          ) : (
+            teacherState.courses.map((course) => (
+              <div key={course._id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+                {course.thumbnail ? (
+                  <img src={course.thumbnail} alt={course.title} className="w-full h-32 object-cover" />
+                ) : (
+                  <div className="w-full h-32 bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center">
+                    <GraduationCap className="w-12 h-12 text-violet-300" />
+                  </div>
+                )}
+                <div className="p-4 space-y-3">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm">{course.title}</h3>
+                    <p className="text-xs text-slate-500 line-clamp-2 mt-1">{course.description}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {course.grade && (
+                      <span className="px-2 py-0.5 bg-violet-50 text-violet-700 text-xs rounded-full font-medium">
+                        {course.grade}
+                      </span>
+                    )}
+                    {course.classType && (
+                      <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs rounded-full font-medium">
+                        {course.classType}
+                      </span>
+                    )}
+                    {course.subjectId && (
+                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-xs rounded-full font-medium">
+                        {course.subjectId.name}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>{course.enrolledStudents?.length || 0} students enrolled</span>
+                    <span className={`px-2 py-0.5 rounded-full font-medium ${
+                      course.status === 'published' ? 'bg-emerald-50 text-emerald-700' :
+                      course.status === 'draft' ? 'bg-amber-50 text-amber-700' :
+                      'bg-slate-100 text-slate-600'
+                    }`}>
+                      {course.status}
+                    </span>
+                  </div>
+                  <div className="flex gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      onClick={() => handleTogglePublish(course)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 ${
+                        course.status === 'published'
+                          ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      }`}
+                    >
+                      {course.status === 'published' ? 'Unpublish' : 'Publish'}
+                    </button>
+                    <button
+                      onClick={() => handleEditCourse(course)}
+                      className="flex-1 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1"
+                    >
+                      <Edit className="w-3 h-3" /> Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteCourse(course._id)}
+                      className="flex-1 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" /> Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Course Modal */}
+        {showCourseModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-900">
+                  {editingCourse ? 'Edit Course' : 'Create New Course'}
+                </h2>
+                <button
+                  onClick={() => setShowCourseModal(false)}
+                  className="p-1 hover:bg-slate-100 rounded-lg"
+                >
+                  <X className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveCourse} className="p-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Course Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={courseForm.title}
+                    onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    placeholder="e.g., Advanced Mathematics - Grade 10"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
+                  <textarea
+                    required
+                    value={courseForm.description}
+                    onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    rows={3}
+                    placeholder="Describe what students will learn in this course"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+                    <select
+                      required
+                      value={courseForm.subjectId}
+                      onChange={(e) => setCourseForm({ ...courseForm, subjectId: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    >
+                      <option value="">Select a subject</option>
+                      {teacherState.subjects.map((subject) => (
+                        <option key={subject._id} value={subject._id}>{subject.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Grade</label>
+                    <input
+                      type="text"
+                      value={courseForm.grade}
+                      onChange={(e) => setCourseForm({ ...courseForm, grade: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                      placeholder="e.g., Grade 10, A/L"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Medium</label>
+                    <select
+                      value={courseForm.medium}
+                      onChange={(e) => setCourseForm({ ...courseForm, medium: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    >
+                      <option value="English">English</option>
+                      <option value="Sinhala">Sinhala</option>
+                      <option value="Tamil">Tamil</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Class Type</label>
+                    <select
+                      value={courseForm.classType}
+                      onChange={(e) => setCourseForm({ ...courseForm, classType: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    >
+                      <option value="Online">Online</option>
+                      <option value="Physical">Physical</option>
+                      <option value="Hybrid">Hybrid</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Status *</label>
+                  <select
+                    required
+                    value={courseForm.status}
+                    onChange={(e) => setCourseForm({ ...courseForm, status: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  >
+                    <option value="draft">Draft (Not visible to students)</option>
+                    <option value="published">Published (Visible on landing page)</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {courseForm.status === 'draft' && 'Course is hidden from students. Publish when ready.'}
+                    {courseForm.status === 'published' && 'Course will be visible on the landing page for enrollment.'}
+                    {courseForm.status === 'archived' && 'Course is archived and not visible.'}
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Thumbnail URL</label>
+                  <input
+                    type="text"
+                    value={courseForm.thumbnail}
+                    onChange={(e) => setCourseForm({ ...courseForm, thumbnail: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    placeholder="https://example.com/image.jpg"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Duration</label>
+                    <input
+                      type="text"
+                      value={courseForm.duration}
+                      onChange={(e) => setCourseForm({ ...courseForm, duration: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                      placeholder="e.g., 3 months, 6 months"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Enrollment Limit</label>
+                    <input
+                      type="number"
+                      value={courseForm.enrollmentLimit || ''}
+                      onChange={(e) => setCourseForm({ ...courseForm, enrollmentLimit: e.target.value ? parseInt(e.target.value) : null })}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                      placeholder="Leave empty for unlimited"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Price (LKR)</label>
+                  <input
+                    type="number"
+                    value={courseForm.price}
+                    onChange={(e) => setCourseForm({ ...courseForm, price: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    placeholder="0 for free"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Syllabus</label>
+                  <textarea
+                    value={courseForm.syllabus}
+                    onChange={(e) => setCourseForm({ ...courseForm, syllabus: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    rows={3}
+                    placeholder="Course syllabus and learning objectives"
+                  />
+                </div>
+                <div className="flex gap-3 pt-4 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowCourseModal(false)}
+                    className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm font-semibold"
+                  >
+                    {editingCourse ? 'Update Course' : 'Create Course'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   // 1.1 My Overview (default)
-  const pendingCount = tasks.filter((t) => !t.done).length;
+  const pendingCount = teacherState.assignments.filter(a => a.status === 'published').length;
 
   return (
     <div className="space-y-6">
@@ -324,10 +707,10 @@ export default function TeacherDashboardPage() {
               <span>Faculty Portal · Mathematics Department</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Good morning, Mr. Perera 👋
+              Good morning, {teacherState.teacherUser?.name?.split(' ')[1] || teacherState.teacherUser?.name || 'Teacher'} 👋
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
-              You have <strong className="text-white">4 scheduled classes today</strong>, and <strong className="text-white underline decoration-amber-400">{pendingCount} pending grading tasks</strong> across 6 sections.
+              You have <strong className="text-white">{teacherState.todayClasses.length} scheduled classes today</strong>, and <strong className="text-white underline decoration-amber-400">{pendingCount} pending grading tasks</strong> across {teacherState.classes.length} sections.
             </p>
           </div>
 
@@ -366,10 +749,10 @@ export default function TeacherDashboardPage() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-3xl font-black text-slate-900 tracking-tight">06</div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.classes.length).padStart(2, '0')}</div>
             <div className="text-[11px] font-semibold text-violet-700 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5" />
-              <span>Grades 10 &amp; 11 Sections</span>
+              <span>Assigned sections</span>
             </div>
           </div>
         </Link>
@@ -388,9 +771,9 @@ export default function TeacherDashboardPage() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-3xl font-black text-slate-900 tracking-tight">148</div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.students.length).padStart(3, '0')}</div>
             <div className="text-[11px] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
-              <span>96.2% Active Rate</span>
+              <span>Enrolled students</span>
             </div>
           </div>
         </Link>
@@ -433,9 +816,9 @@ export default function TeacherDashboardPage() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-3xl font-black text-slate-900 tracking-tight">04</div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.todayClasses.length).padStart(2, '0')}</div>
             <div className="text-[11px] font-semibold text-slate-500 mt-1">
-              2 Physical · 2 Zoom Live
+              Scheduled for today
             </div>
           </div>
         </Link>

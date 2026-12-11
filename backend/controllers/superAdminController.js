@@ -10,6 +10,10 @@ import LeaveRequest from '../models/LeaveRequest.js';
 import Advance from '../models/Advance.js';
 import Settings from '../models/Settings.js';
 import AuditLog from '../models/AuditLog.js';
+import Course from '../models/Course.js';
+import CourseEnrollment from '../models/CourseEnrollment.js';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -297,7 +301,9 @@ export const updateAdminAccount = async (req, res) => {
     if (role && ['admin', 'super_admin'].includes(role)) admin.role = role;
     if (status && ['active', 'inactive'].includes(status)) admin.status = status;
     if (phone !== undefined) admin.phone = phone.trim();
-    if (password && password.length >= 6) admin.password = password;
+    if (password && password.length >= 6) {
+      admin.password = await bcrypt.hash(password, 10);
+    }
 
     await admin.save();
 
@@ -469,6 +475,307 @@ export const updateInstitutePolicies = async (req, res) => {
     });
 
     res.status(200).json({ success: true, message: 'Institute settings updated.', data: settings });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ==================== ENROLLMENT MANAGEMENT ====================
+
+// @desc    Get all pending enrollments
+// @route   GET /api/super-admin/enrollments/pending
+// @access  Private (Admin)
+export const getPendingEnrollments = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const query = status ? { status } : { status: 'pending' };
+
+    const enrollments = await CourseEnrollment.find(query)
+      .populate('studentId', 'name studentId email grade mobile')
+      .populate('courseId', 'title grade')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: enrollments.length,
+      data: enrollments
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Approve enrollment
+// @route   PUT /api/super-admin/enrollments/:id/approve
+// @access  Private (Admin)
+export const approveEnrollment = async (req, res) => {
+  try {
+    const { studentId: overrideStudentId, password: overridePassword } = req.body;
+
+    const enrollment = await CourseEnrollment.findById(req.params.id)
+      .populate('studentId', 'name studentId email grade mobile registrationStatus isRegistered password')
+      .populate('courseId', 'title grade');
+
+    if (!enrollment) {
+      return res.status(404).json({ success: false, message: 'Enrollment not found' });
+    }
+
+    if (enrollment.status !== 'pending') {
+      return res.status(400).json({ success: false, message: 'Enrollment is not in pending status' });
+    }
+
+    const student = await Student.findById(enrollment.studentId._id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    // Generate or use provided Student ID
+    let finalStudentId = student.studentId;
+    if (overrideStudentId && overrideStudentId.trim()) {
+      // Check if the provided student ID is unique
+      const existingStudent = await Student.findOne({ studentId: overrideStudentId.trim() });
+      if (existingStudent && String(existingStudent._id) !== String(student._id)) {
+        return res.status(400).json({ success: false, message: 'Student ID already in use' });
+      }
+      finalStudentId = overrideStudentId.trim();
+    }
+
+    // Generate or use provided password
+    let generatedPassword = null;
+    if (overridePassword && overridePassword.trim()) {
+      student.password = overridePassword.trim();
+      generatedPassword = overridePassword.trim();
+    } else if (!student.password) {
+      // Generate a secure random password if none exists
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+      generatedPassword = Array.from(crypto.randomBytes(12), (byte) => chars[byte % chars.length]).join('');
+      student.password = generatedPassword;
+    } else {
+      // Password already exists, will return it in response for admin to copy
+      generatedPassword = 'TEMP-PASSWORD-SET-DURING-REGISTRATION';
+    }
+
+    // Update student
+    student.studentId = finalStudentId;
+    student.registrationStatus = 'Active';
+    student.isRegistered = true;
+    await student.save();
+
+    // Update enrollment
+    enrollment.status = 'approved';
+    enrollment.approvedBy = req.user._id;
+    enrollment.approvedAt = new Date();
+    await enrollment.save();
+
+    // Add student to course
+    const course = await Course.findById(enrollment.courseId._id);
+    if (course && !course.enrolledStudents.includes(enrollment.studentId._id)) {
+      course.enrolledStudents.push(enrollment.studentId._id);
+      await course.save();
+    }
+
+    await logAudit(req, {
+      action: 'Approved course enrollment',
+      category: 'approval',
+      targetType: 'CourseEnrollment',
+      targetId: enrollment._id,
+      details: `${enrollment.studentId.name} (${finalStudentId}) enrolled in ${enrollment.courseId.title}`
+    });
+
+    // Return credentials for display
+    res.status(200).json({
+      success: true,
+      message: 'Enrollment approved successfully',
+      data: {
+        enrollment,
+        credentials: {
+          studentId: finalStudentId,
+          password: generatedPassword,
+          studentName: student.name,
+          courseName: enrollment.courseId.title,
+          loginUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/student/login`
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error approving enrollment:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Reject enrollment
+// @route   PUT /api/super-admin/enrollments/:id/reject
+// @access  Private (Admin)
+export const rejectEnrollment = async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const enrollment = await CourseEnrollment.findById(req.params.id)
+      .populate('studentId', 'name studentId')
+      .populate('courseId', 'title');
+
+    if (!enrollment) {
+      return res.status(404).json({ success: false, message: 'Enrollment not found' });
+    }
+
+    if (enrollment.status !== 'pending') {
+      return res.status(400).json({ success: false, message: 'Enrollment is not in pending status' });
+    }
+
+    enrollment.status = 'rejected';
+    enrollment.rejectionReason = reason || 'Enrollment rejected by admin';
+    enrollment.approvedBy = req.user._id;
+    enrollment.approvedAt = new Date();
+
+    await enrollment.save();
+
+    await logAudit(req, {
+      action: 'Rejected course enrollment',
+      category: 'approval',
+      targetType: 'CourseEnrollment',
+      targetId: enrollment._id,
+      details: `${enrollment.studentId.name} (${enrollment.studentId.studentId}) rejected from ${enrollment.courseId.title}. Reason: ${reason || 'Not specified'}`
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Enrollment rejected',
+      data: enrollment
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ==================== COURSE MANAGEMENT ====================
+
+// @desc    Get all courses (Admin view)
+// @route   GET /api/super-admin/courses
+// @access  Private (Admin)
+export const getAllCourses = async (req, res) => {
+  try {
+    const courses = await Course.find()
+      .populate('subjectId', 'name grade')
+      .populate('teacherId', 'name email')
+      .populate('enrolledStudents', 'name studentId email')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: courses.length,
+      data: courses
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get single course (Admin view)
+// @route   GET /api/super-admin/courses/:id
+// @access  Private (Admin)
+export const getCourseById = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id)
+      .populate('subjectId', 'name grade description')
+      .populate('teacherId', 'name email role')
+      .populate('enrolledStudents', 'name studentId email grade');
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: course
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update course (Admin)
+// @route   PUT /api/super-admin/courses/:id
+// @access  Private (Admin)
+export const updateCourseAdmin = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    const { title, description, grade, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
+
+    if (title) course.title = title;
+    if (description) course.description = description;
+    if (grade !== undefined) course.grade = grade;
+    if (medium) course.medium = medium;
+    if (classType) course.classType = classType;
+    if (thumbnail !== undefined) course.thumbnail = thumbnail;
+    if (duration !== undefined) course.duration = duration;
+    if (status) course.status = status;
+    if (enrollmentLimit !== undefined) course.enrollmentLimit = enrollmentLimit;
+    if (price !== undefined) course.price = price;
+    if (syllabus !== undefined) course.syllabus = syllabus;
+
+    await course.save();
+
+    await logAudit(req, {
+      action: 'Updated course',
+      category: 'course',
+      targetType: 'Course',
+      targetId: course._id,
+      details: `Updated course: ${course.title}`
+    });
+
+    res.status(200).json({
+      success: true,
+      data: course
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Delete course (Admin)
+// @route   DELETE /api/super-admin/courses/:id
+// @access  Private (Admin)
+export const deleteCourseAdmin = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    const courseTitle = course.title;
+
+    // Delete associated enrollments
+    await CourseEnrollment.deleteMany({ courseId: course._id });
+
+    // Delete course
+    await Course.findByIdAndDelete(req.params.id);
+
+    await logAudit(req, {
+      action: 'Deleted course',
+      category: 'course',
+      targetType: 'Course',
+      targetId: course._id,
+      details: `Deleted course: ${courseTitle}`
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Course deleted successfully'
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

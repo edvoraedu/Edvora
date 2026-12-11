@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Outlet, useLocation, NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Outlet, useLocation, NavLink, useNavigate } from 'react-router-dom';
 import { Home, BookOpen, FileText, CreditCard } from 'lucide-react';
 import StudentSidebar from './StudentSidebar';
 import StudentTopbar from './StudentTopbar';
@@ -10,6 +10,16 @@ export default function StudentLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Auth check: redirect to student login if not authenticated
+  useEffect(() => {
+    const token = localStorage.getItem('studentToken');
+    const userStr = localStorage.getItem('studentUser');
+    if (!token || !userStr) {
+      navigate('/student/login', { replace: true });
+    }
+  }, [navigate]);
 
   let currentTitle = 'Dashboard / Learning Overview';
   for (const group of STUDENT_NAV) {

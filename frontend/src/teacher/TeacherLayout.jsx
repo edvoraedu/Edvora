@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import TeacherSidebar from './TeacherSidebar';
 import TeacherTopbar from './TeacherTopbar';
 import { TEACHER_NAV } from './navConfig';
@@ -8,6 +8,16 @@ import '../styles/edvoraTheme.css';
 export default function TeacherLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Auth check: redirect to admin login if no admin token
+  useEffect(() => {
+    const token = localStorage.getItem('adminToken');
+    const userStr = localStorage.getItem('user');
+    if (!token || !userStr) {
+      navigate('/admin/login', { replace: true });
+    }
+  }, [navigate]);
 
   let currentTitle = 'Dashboard / My Overview';
   for (const group of TEACHER_NAV) {

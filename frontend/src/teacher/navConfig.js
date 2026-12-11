@@ -21,6 +21,10 @@ export const TEACHER_NAV = [
     basePath: '/teacher/dashboard',
     tabs: [
       { id: 'overview', title: 'My Overview', path: '/teacher/dashboard/overview' },
+      { id: 'today', title: 'Today\'s Classes', path: '/teacher/dashboard/today' },
+      { id: 'tasks', title: 'Pending Tasks', path: '/teacher/dashboard/tasks' },
+      { id: 'statistics', title: 'Student Statistics', path: '/teacher/dashboard/statistics' },
+      { id: 'courses', title: 'My Courses', path: '/teacher/dashboard/courses' },
     ],
   },
   {
@@ -31,7 +35,6 @@ export const TEACHER_NAV = [
     tabs: [
       { id: 'classes', title: 'My Classes', path: '/teacher/workspace/classes' },
       { id: 'subjects', title: 'My Subjects', path: '/teacher/workspace/subjects' },
-      { id: 'courses', title: 'Assigned Courses', path: '/teacher/workspace/courses' },
       { id: 'class-details', title: 'Class Details', path: '/teacher/workspace/class-details' },
       { id: 'student-lists', title: 'Student Lists', path: '/teacher/workspace/student-lists' },
     ],

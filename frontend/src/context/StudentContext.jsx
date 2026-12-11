@@ -134,6 +134,8 @@ const initialState = {
   })(),
   toast: null,
   studentUser: getInitialStudentUser(),
+  assignments: [],
+  quizzes: [],
 };
 
 function studentReducer(state, action) {
@@ -205,6 +207,15 @@ function studentReducer(state, action) {
 
     case 'SET_PAYMENTS':
       return { ...state, payments: action.payload };
+
+    case 'SET_COURSES':
+      return { ...state, courses: action.payload };
+
+    case 'SET_ASSIGNMENTS':
+      return { ...state, assignments: action.payload };
+
+    case 'SET_QUIZZES':
+      return { ...state, quizzes: action.payload };
 
     case 'SET_ATTENDED_CLASSES':
       return { ...state, attendedClassIds: action.payload };
@@ -691,7 +702,7 @@ export function StudentProvider({ children }) {
 
         let profileRes;
         if (token) {
-          profileRes = await fetch(`${API_CONFIG.API_URL}/students/profile`, {
+          profileRes = await fetch(`${API_CONFIG.API_URL}/students/me`, {
             headers: { Authorization: `Bearer ${token}` },
           })
             .then((r) => r.json())
@@ -801,7 +812,74 @@ export function StudentProvider({ children }) {
           dispatch({ type: 'SET_PAYMENTS', payload: mappedPayments });
         }
 
-        // 4. Fetch live attendance attempts for this student
+        // 4. Fetch enrolled courses (LMS)
+        if (token) {
+          const coursesRes = await fetch(`${API_CONFIG.API_URL}/students/courses`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then((r) => r.json())
+            .catch(() => null);
+
+          if (coursesRes?.success && Array.isArray(coursesRes.data)) {
+            const mappedCourses = coursesRes.data.map(c => ({
+              id: c._id?.toString(),
+              title: c.title,
+              description: c.description,
+              subject: c.subjectId?.name || '',
+              teacher: c.teacherId?.name || '',
+              progress: c.progress || 0,
+              enrolledAt: c.enrolledAt,
+              thumbnail: c.thumbnail || ''
+            }));
+            dispatch({ type: 'SET_COURSES', payload: mappedCourses });
+          }
+        }
+
+        // 5. Fetch assignments (LMS)
+        if (token) {
+          const assignmentsRes = await fetch(`${API_CONFIG.API_URL}/students/assignments`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then((r) => r.json())
+            .catch(() => null);
+
+          if (assignmentsRes?.success && Array.isArray(assignmentsRes.data)) {
+            const mappedAssignments = assignmentsRes.data.map(a => ({
+              id: a._id?.toString(),
+              title: a.title,
+              courseId: a.courseId?._id?.toString(),
+              courseTitle: a.courseId?.title || '',
+              dueDate: a.dueDate,
+              maxMarks: a.maxMarks,
+              submission: a.submission
+            }));
+            dispatch({ type: 'SET_ASSIGNMENTS', payload: mappedAssignments });
+          }
+        }
+
+        // 6. Fetch quizzes (LMS)
+        if (token) {
+          const quizzesRes = await fetch(`${API_CONFIG.API_URL}/students/quizzes`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then((r) => r.json())
+            .catch(() => null);
+
+          if (quizzesRes?.success && Array.isArray(quizzesRes.data)) {
+            const mappedQuizzes = quizzesRes.data.map(q => ({
+              id: q._id?.toString(),
+              title: q.title,
+              courseId: q.courseId?._id?.toString(),
+              courseTitle: q.courseId?.title || '',
+              timeLimit: q.timeLimit,
+              passingScore: q.passingScore,
+              submission: q.submission
+            }));
+            dispatch({ type: 'SET_QUIZZES', payload: mappedQuizzes });
+          }
+        }
+
+        // 7. Fetch live attendance attempts for this student
         const lookupAttemptParam = studentUser.studentId || studentUser.email || studentUser._id;
         if (lookupAttemptParam) {
           const attemptsRes = await fetch(

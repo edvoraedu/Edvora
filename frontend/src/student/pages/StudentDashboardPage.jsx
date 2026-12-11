@@ -14,14 +14,11 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
-import {
-  STUDENT_COURSES,
-  STUDENT_UPCOMING_CLASSES,
-  STUDENT_ASSIGNMENTS,
-} from '../studentData';
+import { useStudent } from '../../context/StudentContext';
 
 export default function StudentDashboardPage() {
   const { subtab = 'overview' } = useParams();
+  const { courses, assignments, studentUser } = useStudent();
   const [period, setPeriod] = useState('This week');
   const [paidCards, setPaidCards] = useState([]);
 
@@ -72,22 +69,31 @@ export default function StudentDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EDE5F5]">
-                {STUDENT_COURSES.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#FAF8FE] transition-colors">
-                    <td className="p-4 font-bold text-slate-900">{c.name}</td>
-                    <td className="p-4 text-slate-600">{c.modulesDone}/{c.modulesTotal}</td>
-                    <td className="p-4 text-slate-600">{c.lessonsDone}/{c.lessonsTotal}</td>
-                    <td className="p-4 font-bold text-violet-700">{c.avgScore}%</td>
-                    <td className="p-4 w-48">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full progress-dual-violet rounded-full" style={{ width: `${c.progress}%` }} />
-                        </div>
-                        <span className="font-bold text-slate-800">{c.progress}%</span>
-                      </div>
+                {courses.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-10 text-center text-slate-400">
+                      <p className="font-semibold text-slate-600">No courses enrolled yet</p>
+                      <p className="text-xs text-slate-400">Enroll in courses to track your progress</p>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  courses.map((c) => (
+                    <tr key={c.id} className="hover:bg-[#FAF8FE] transition-colors">
+                      <td className="p-4 font-bold text-slate-900">{c.title}</td>
+                      <td className="p-4 text-slate-600">0/0</td>
+                      <td className="p-4 text-slate-600">0/0</td>
+                      <td className="p-4 font-bold text-violet-700">-</td>
+                      <td className="p-4 w-48">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="h-full progress-dual-violet rounded-full" style={{ width: `${c.progress}%` }} />
+                          </div>
+                          <span className="font-bold text-slate-800">{c.progress}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -200,10 +206,10 @@ export default function StudentDashboardPage() {
               <span>Academic Year 2026 · Term 1 Active</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Welcome back, Nimal 👋
+              Welcome back, {studentUser?.name?.split(' ')[0] || 'Student'} 👋
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
-              Grade 10-A · Batch 2026-A · You have <strong className="text-white underline decoration-emerald-400">3 assignments due</strong> and <strong className="text-white">Maths class Today at 10:00 AM</strong>.
+              {studentUser?.grade || 'Grade'} · {studentUser?.batch || 'Batch'} · You have <strong className="text-white underline decoration-emerald-400">{assignments.filter(a => !a.submission).length} assignments due</strong>.
             </p>
           </div>
 
@@ -244,7 +250,7 @@ export default function StudentDashboardPage() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-3xl font-black text-slate-900 tracking-tight">06</div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{String(courses.length).padStart(2, '0')}</div>
             <div className="text-[11px] font-semibold text-violet-700 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Active Curriculum Subjects</span>
@@ -266,10 +272,10 @@ export default function StudentDashboardPage() {
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-3xl font-black text-slate-900 tracking-tight">03</div>
+            <div className="text-3xl font-black text-slate-900 tracking-tight">{String(assignments.filter(a => !a.submission).length).padStart(2, '0')}</div>
             <div className="text-[11px] font-semibold text-rose-600 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>1 assignment due tomorrow</span>
+              <span>Pending submissions</span>
             </div>
           </div>
         </Link>
@@ -340,21 +346,28 @@ export default function StudentDashboardPage() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {STUDENT_COURSES.map((c) => (
-                  <div key={c.id} className="p-3.5 rounded-xl border border-[#EDE5F5] bg-white hover:border-violet-200 transition-colors space-y-2">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="font-bold text-slate-900">{c.name}</span>
-                      <span className="font-extrabold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md border border-violet-100">
-                        {c.progress}%
-                      </span>
+              {courses.length === 0 ? (
+                <div className="text-center py-8 text-slate-400">
+                  <p className="font-semibold text-slate-600">No courses enrolled yet</p>
+                  <p className="text-xs text-slate-400">Enroll in courses to track your progress</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {courses.map((c) => (
+                    <div key={c.id} className="p-3.5 rounded-xl border border-[#EDE5F5] bg-white hover:border-violet-200 transition-colors space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-bold text-slate-900">{c.title}</span>
+                        <span className="font-extrabold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md border border-violet-100">
+                          {c.progress}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full progress-dual-violet rounded-full transition-all duration-500" style={{ width: `${c.progress}%` }} />
+                      </div>
                     </div>
-                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full progress-dual-violet rounded-full transition-all duration-500" style={{ width: `${c.progress}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -372,40 +385,10 @@ export default function StudentDashboardPage() {
             </div>
 
             <div className="divide-y divide-[#EDE5F5] text-xs">
-              {STUDENT_UPCOMING_CLASSES.map((c) => (
-                <div key={c.id} className="p-4 flex items-center justify-between hover:bg-[#FAF8FE] transition-colors">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 flex flex-col items-center justify-center font-bold text-[10px] leading-tight shrink-0">
-                      <span>CLS</span>
-                      <span className="text-xs font-black">10</span>
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900 text-sm">{c.subject} · {c.teacher}</div>
-                      <div className="text-slate-500 text-xs mt-0.5 flex items-center gap-2">
-                        <span className="font-semibold text-slate-700">{c.when}</span>
-                        <span>•</span>
-                        <span>{c.location}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    {c.mode === 'Online' ? (
-                      <Link
-                        to="/student/timetable/upcoming"
-                        className="px-3.5 py-1.5 bg-[#6D28D9] hover:bg-[#5B21B6] text-white rounded-lg font-semibold inline-flex items-center gap-1.5 shadow-xs transition-colors"
-                      >
-                        <Video className="w-3.5 h-3.5" />
-                        <span>Join Live</span>
-                      </Link>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg font-semibold">
-                        <MapPin className="w-3 h-3 text-slate-500" /> Physical
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
+              <div className="p-4 text-center text-slate-400">
+                <p className="font-semibold text-slate-600">No upcoming classes scheduled</p>
+                <p className="text-xs text-slate-400">Check your timetable for class schedules</p>
+              </div>
             </div>
           </div>
         </div>
@@ -425,26 +408,38 @@ export default function StudentDashboardPage() {
             </div>
 
             <div className="divide-y divide-[#EDE5F5] text-xs">
-              {STUDENT_ASSIGNMENTS.map((a) => (
-                <div key={a.id} className="p-4 space-y-2 hover:bg-[#FAF8FE] transition-colors">
-                  <div className="flex justify-between items-start">
-                    <span className="font-bold text-slate-900 leading-snug">{a.title}</span>
-                    <span className="text-[10px] font-semibold text-slate-500 shrink-0 ml-2">{a.subject}</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-                      <span>{a.urgency === 'red' ? '🔴' : a.urgency === 'yellow' ? '🟡' : '🟢'}</span>
-                      <span>Due: {a.due}</span>
-                    </span>
-                    <Link
-                      to="/student/assignments/pending"
-                      className="px-2.5 py-1 text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg font-bold text-[11px] transition-colors"
-                    >
-                      Submit
-                    </Link>
-                  </div>
+              {assignments.length === 0 ? (
+                <div className="p-4 text-center text-slate-400">
+                  <p className="font-semibold text-slate-600">No pending assignments</p>
+                  <p className="text-xs text-slate-400">All caught up!</p>
                 </div>
-              ))}
+              ) : (
+                assignments.slice(0, 5).map((a) => {
+                  const dueDate = new Date(a.dueDate);
+                  const now = new Date();
+                  const daysLeft = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+                  const urgency = daysLeft <= 1 ? 'red' : daysLeft <= 3 ? 'yellow' : 'green';
+                  const status = a.submission ? a.submission.status : 'Not started';
+
+                  return (
+                    <div key={a.id} className="p-4 space-y-2 hover:bg-[#FAF8FE] transition-colors">
+                      <div className="flex justify-between items-start">
+                        <span className="font-bold text-slate-900 leading-snug">{a.title}</span>
+                        <span className="text-[10px] font-semibold text-slate-500 shrink-0 ml-2">{a.courseTitle}</span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                          <span>{urgency === 'red' ? '🔴' : urgency === 'yellow' ? '🟡' : '🟢'}</span>
+                          <span>Due: {dueDate.toLocaleDateString()}</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
+                          {status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
@@ -458,12 +453,18 @@ export default function StudentDashboardPage() {
             </div>
             <div>
               <div className="text-xs text-purple-200">Enrolled Student</div>
-              <div className="text-base font-black tracking-tight text-white mt-0.5">Nimal Perera · Grade 10-A</div>
-              <div className="text-[11px] text-purple-200/80 font-mono mt-0.5">ID: EDV-STU-00001 · 2026 Batch</div>
+              <div className="text-base font-black tracking-tight text-white mt-0.5">
+                {studentUser?.name || 'Student'} · {studentUser?.grade || 'Grade'}
+              </div>
+              <div className="text-[11px] text-purple-200/80 font-mono mt-0.5">
+                ID: {studentUser?.studentId || 'N/A'} · {studentUser?.batch || 'Batch'}
+              </div>
             </div>
             <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
               <span className="text-purple-200">Term 2 Fee Status</span>
-              <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">🟢 Paid in Full</span>
+              <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">
+                {studentUser?.paymentStatus === 'Paid' ? '🟢 Paid in Full' : '🟡 Pending'}
+              </span>
             </div>
             <Link
               to="/student/payments/fees"

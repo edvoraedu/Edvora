@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import SuperAdminSidebar from './SuperAdminSidebar';
 import SuperAdminTopbar from './SuperAdminTopbar';
 import { SUPER_ADMIN_NAV } from './navConfig';
@@ -8,6 +8,16 @@ import './superAdminTheme.css';
 export default function SuperAdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Auth check: redirect to super-admin login if not authenticated
+  useEffect(() => {
+    const token = localStorage.getItem('adminToken');
+    const userStr = localStorage.getItem('user');
+    if (!token || !userStr) {
+      navigate('/super-admin/login', { replace: true });
+    }
+  }, [navigate]);
 
   // Find active tab title for breadcrumbs
   let currentTitle = 'Dashboard';

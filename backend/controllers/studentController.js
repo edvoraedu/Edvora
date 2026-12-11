@@ -9,6 +9,8 @@ import Payment from '../models/Payment.js';
 import Expense from '../models/Expense.js';
 import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
+import Course from '../models/Course.js';
+import CourseEnrollment from '../models/CourseEnrollment.js';
 import { syncTeacherCommissions } from '../services/commissionService.js';
 import { recordStudentIdCardIncome } from '../services/idCardIncomeSync.js';
 import { getTeacherScope, getTeacherSubjectIds, getTeacherSubjectNames } from '../utils/teacherPermission.js';
@@ -451,7 +453,7 @@ export const createStudent = async (req, res) => {
     }
 
     const finalCardType = ['Full Card', 'Half Card', 'Free Card'].includes(cardType) ? cardType : 'Full Card';
-    const admFee = parseFloat(admissionFee) || 0;
+    const admFee = 0; // Admission fee is now disabled
     let monFee = parseFloat(monthlyClassFee) || 0;
     if (finalCardType === 'Free Card') {
       monFee = 0;
@@ -479,7 +481,7 @@ export const createStudent = async (req, res) => {
         // 3. Class Details
         subject: subject ? subject.trim() : undefined,
         teacherName: teacherName ? teacherName.trim() : undefined,
-        classType: classType || 'Physical',
+        classType: classType || 'Online',
         classDay: classDay ? classDay.trim() : undefined,
         classTime: classTime ? classTime.trim() : undefined,
         classLocation: classLocation ? classLocation.trim() : undefined,
@@ -519,7 +521,7 @@ export const createStudent = async (req, res) => {
           subjectId: finalSubjects[0] || null,
           subjectName: subject ? subject.trim() : '',
           teacherName: teacherName ? teacherName.trim() : '',
-          classType: classType || 'Physical',
+          classType: classType || 'Online',
           classDay: classDay ? classDay.trim() : 'Saturday',
           classTime: classTime ? classTime.trim() : '',
           classLocation: classLocation ? classLocation.trim() : '',
@@ -583,6 +585,7 @@ export const createStudent = async (req, res) => {
     // Auto-create Payment record for ID card fee if paid (e.g. pickup paid or upfront paid)
     if (idCardOption === 'no_card' && idCardPaymentStatus === 'Paid') {
       try {
+        const idPayAmount = Number(student.idCardTotalPaid) || ((Number(student.idCardFee) || 500) + (Number(student.idCardDeliveryFee) || 150));
         const currentMonth = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][new Date().getMonth()];
         await Payment.create({
           studentId: student._id,
@@ -1100,7 +1103,8 @@ export const studentAuthSignup = async (req, res) => {
       district,
       selectedTeachers,
       selectedSubjects,
-      selectedClasses
+      selectedClasses,
+      courseId // New: Course ID for enrollment request
     } = req.body;
 
     if (!firstName?.trim() || !lastName?.trim()) {
@@ -1182,9 +1186,7 @@ export const studentAuthSignup = async (req, res) => {
 
     if (student) {
       // Existing student enrolled by Admin! Link their account and update registration details
-      if (password) {
-        student.password = password;
-      }
+      // Don't set password - will be set during approval
       student.isRegistered = true;
       student.firstName = firstName.trim();
       student.lastName = lastName.trim();
@@ -1254,7 +1256,7 @@ export const studentAuthSignup = async (req, res) => {
       studentId: generatedStudentId,
       registrationStatus: 'Pending',
       ...(cleanEmail ? { email: cleanEmail } : {}),
-      ...(password ? { password } : {}),
+      // Password will be set during approval - don't set it here
       birthday: !isNaN(parsedBirthday.getTime()) ? parsedBirthday : new Date('2005-01-01'),
       gender: validGender,
       nic: nic?.trim() || '',
@@ -1282,12 +1284,46 @@ export const studentAuthSignup = async (req, res) => {
       .populate('subjects', 'name category price description duration image')
       .populate('subjectPrices.subjectId', 'name price');
 
+    // Create pending enrollment if courseId is provided
+    let enrollmentData = null;
+    if (courseId) {
+      try {
+        const course = await Course.findById(courseId);
+        if (course && course.status === 'published') {
+          // Check if enrollment already exists
+          const existingEnrollment = await CourseEnrollment.findOne({
+            studentId: newStudent._id,
+            courseId
+          });
+
+          if (!existingEnrollment) {
+            const enrollment = await CourseEnrollment.create({
+              studentId: newStudent._id,
+              courseId,
+              enrollmentType: 'self',
+              status: 'pending',
+              progress: 0,
+              completedLessons: [],
+              totalLessons: course.totalLessons
+            });
+            enrollmentData = enrollment;
+          }
+        }
+      } catch (enrollError) {
+        console.error('Error creating enrollment:', enrollError);
+        // Don't fail registration if enrollment fails
+      }
+    }
+
     res.status(201).json({
       success: true,
-      message: 'Account created successfully! Admin will assign your courses.',
+      message: enrollmentData 
+        ? 'Account created successfully! Your enrollment request has been submitted for approval. You will receive login credentials after approval.'
+        : 'Account created successfully! Admin will assign your courses.',
       isLinkedToAdminRecord: false,
-      token: generateStudentToken(newStudent._id),
-      data: populatedNew
+      // Don't return token - student can't login until approved
+      data: populatedNew,
+      enrollment: enrollmentData
     });
   } catch (error) {
     console.error('Error in studentAuthSignup:', error);
@@ -1360,28 +1396,29 @@ export const studentAuthSignin = async (req, res) => {
     }
 
     // Check if student registration is still pending Super Admin approval
-    if (student.registrationStatus === 'Pending') {
+    if (student.registrationStatus !== 'Active') {
       return res.status(403).json({
         success: false,
         isPendingApproval: true,
-        message: 'ඔබගේ ලියාපදිංචිය තවමත් ආයතන පරිපාලනය (Super Admin) විසින් අනුමත කර නැත. අප ආයතනයෙන් ඉක්මනින් ඔබව සම්බන්ධ කරගනු ඇත. (Your account is pending Super Admin approval. Institute management will contact you shortly.)'
+        message: 'Your account is pending approval. Please contact the administrator.'
       });
     }
 
-    // If student already has a password, verify it
-    if (student.password) {
-      const isMatch = await student.comparePassword(password);
-      if (!isMatch) {
-        return res.status(401).json({
-          success: false,
-          message: 'Incorrect password. Please verify your credentials.'
-        });
-      }
-    } else {
-      // First time logging in after Admin created student! Save the chosen password
-      student.password = password;
-      student.isRegistered = true;
-      await student.save();
+    // Check if student has a password set
+    if (!student.password) {
+      return res.status(401).json({
+        success: false,
+        message: 'No password set. Please contact the administrator to set your login credentials.'
+      });
+    }
+
+    // Verify password
+    const isMatch = await student.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect password. Please verify your credentials.'
+      });
     }
 
     const safeStudent = student.toObject();
@@ -1543,7 +1580,7 @@ export const addSubjectToStudent = async (req, res) => {
         subjectId: firstSub ? firstSub._id : (student.subjects?.[0] || null),
         subjectName: student.subject,
         teacherName: student.teacherName || '',
-        classType: student.classType || 'Physical',
+        classType: student.classType || 'Online',
         classDay: student.classDay || 'Saturday',
         classTime: student.classTime || '',
         classLocation: student.classLocation || '',
@@ -1699,7 +1736,7 @@ export const removeSubjectFromStudent = async (req, res) => {
         subjectId: firstSub ? firstSub._id : (student.subjects?.[0] || null),
         subjectName: student.subject,
         teacherName: student.teacherName || '',
-        classType: student.classType || 'Physical',
+        classType: student.classType || 'Online',
         classDay: student.classDay || 'Saturday',
         classTime: student.classTime || '',
         classLocation: student.classLocation || '',
@@ -1768,7 +1805,7 @@ export const removeSubjectFromStudent = async (req, res) => {
       student.subject = student.enrolledSubjects.map((es) => es.subjectName).filter(Boolean).join(', ');
       const primary = student.enrolledSubjects[0];
       student.teacherName = primary.teacherName || '';
-      student.classType = primary.classType || 'Physical';
+      student.classType = primary.classType || 'Online';
       student.classDay = primary.classDay || 'Saturday';
       student.classTime = primary.classTime || '';
       student.classLocation = primary.classLocation || '';
@@ -1881,7 +1918,7 @@ export const studentSelfEnrollSubject = async (req, res) => {
     const fee = typeof subject.price === 'number' && subject.price > 0 ? subject.price : 2000;
     const teacherName = subject.conductedBy?.name || 'Educo Teacher';
 
-    const chosenClassType = reqClassType || paymentDetails?.classType || student.classType || 'Physical';
+    const chosenClassType = reqClassType || paymentDetails?.classType || student.classType || 'Online';
     const chosenClassDay = reqClassDay || paymentDetails?.classDay || 'Saturday';
     const chosenClassTime = reqClassTime || paymentDetails?.classTime || '';
     const chosenClassLocation = reqClassLocation || paymentDetails?.classLocation || (chosenClassType === 'Online' ? 'Online Portal' : 'Main Class Room');
@@ -2749,6 +2786,522 @@ export const deleteExpenseAdmin = async (req, res) => {
     return res.status(200).json({ success: true, message: 'Expense deleted.' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ==================== STUDENT LMS FUNCTIONS ====================
+
+import Lesson from '../models/Lesson.js';
+import Assignment from '../models/Assignment.js';
+import AssignmentSubmission from '../models/AssignmentSubmission.js';
+import Quiz from '../models/Quiz.js';
+import QuizSubmission from '../models/QuizSubmission.js';
+import LessonProgress from '../models/LessonProgress.js';
+
+// @desc    Get enrolled courses for student
+// @route   GET /api/students/courses
+// @access  Private (Student)
+export const getStudentCourses = async (req, res) => {
+  try {
+    const studentId = req.student._id;
+
+    // Only return approved/active enrollments
+    const enrollments = await CourseEnrollment.find({ 
+      studentId,
+      status: { $in: ['approved', 'active'] }
+    })
+      .populate('courseId')
+      .sort({ enrolledAt: -1 });
+
+    const courses = enrollments.map(e => ({
+      ...e.courseId.toObject(),
+      enrollmentId: e._id,
+      enrollmentStatus: e.status,
+      progress: e.progress,
+      enrolledAt: e.enrolledAt,
+      completedLessons: e.completedLessons,
+      rejectionReason: e.rejectionReason || null
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: courses.length,
+      data: courses
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get lessons for a course
+// @route   GET /api/students/courses/:courseId/lessons
+// @access  Private (Student)
+export const getStudentCourseLessons = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const studentId = req.student._id;
+
+    // Verify student is enrolled and enrollment is approved
+    const enrollment = await CourseEnrollment.findOne({ studentId, courseId });
+    if (!enrollment) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not enrolled in this course'
+      });
+    }
+
+    if (enrollment.status !== 'approved' && enrollment.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your enrollment is ${enrollment.status}. ${enrollment.status === 'pending' ? 'Please wait for admin approval.' : enrollment.status === 'rejected' ? 'Your enrollment was rejected.' : ''}`
+      });
+    }
+
+    const lessons = await Lesson.find({ courseId, status: 'published' })
+      .sort({ order: 1 });
+
+    // Get progress for each lesson
+    const lessonIds = lessons.map(l => l._id);
+    const progressMap = new Map();
+    const progressRecords = await LessonProgress.find({ studentId, lessonId: { $in: lessonIds } });
+    progressRecords.forEach(p => {
+      progressMap.set(String(p.lessonId), p);
+    });
+
+    const lessonsWithProgress = lessons.map(lesson => ({
+      ...lesson.toObject(),
+      progress: progressMap.get(String(lesson._id)) || null
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: lessonsWithProgress.length,
+      data: lessonsWithProgress
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Mark lesson as completed
+// @route   POST /api/students/lessons/:lessonId/complete
+// @access  Private (Student)
+export const markLessonComplete = async (req, res) => {
+  try {
+    const { lessonId } = req.params;
+    const studentId = req.student._id;
+    const { timeSpent, videoProgress } = req.body;
+
+    const lesson = await Lesson.findById(lessonId);
+    if (!lesson) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lesson not found'
+      });
+    }
+
+    // Verify enrollment and check approval status
+    const enrollment = await CourseEnrollment.findOne({ studentId, courseId: lesson.courseId });
+    if (!enrollment) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not enrolled in this course'
+      });
+    }
+
+    if (enrollment.status !== 'approved' && enrollment.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        message: `Your enrollment is ${enrollment.status}. ${enrollment.status === 'pending' ? 'Please wait for admin approval.' : enrollment.status === 'rejected' ? 'Your enrollment was rejected.' : ''}`
+      });
+    }
+
+    // Create or update progress
+    let progress = await LessonProgress.findOne({ studentId, lessonId });
+    if (!progress) {
+      progress = await LessonProgress.create({
+        studentId,
+        courseId: lesson.courseId,
+        lessonId,
+        completed: true,
+        completedAt: new Date(),
+        timeSpent: timeSpent || 0,
+        videoProgress: videoProgress || 100,
+        lastAccessedAt: new Date()
+      });
+    } else {
+      progress.completed = true;
+      progress.completedAt = new Date();
+      progress.timeSpent = (progress.timeSpent || 0) + (timeSpent || 0);
+      progress.videoProgress = videoProgress || 100;
+      progress.lastAccessedAt = new Date();
+      await progress.save();
+    }
+
+    // Update enrollment
+    if (!enrollment.completedLessons.includes(lessonId)) {
+      enrollment.completedLessons.push(lessonId);
+    }
+    const totalLessons = await Lesson.countDocuments({ courseId: lesson.courseId, status: 'published' });
+    enrollment.progress = Math.round((enrollment.completedLessons.length / totalLessons) * 100);
+    await enrollment.save();
+
+    res.status(200).json({
+      success: true,
+      data: progress
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get student assignments
+// @route   GET /api/students/assignments
+// @access  Private (Student)
+export const getStudentAssignments = async (req, res) => {
+  try {
+    const studentId = req.student._id;
+
+    // Get enrolled course IDs
+    const enrollments = await CourseEnrollment.find({ studentId, status: 'active' });
+    const courseIds = enrollments.map(e => e.courseId);
+
+    // Get assignments for these courses
+    const assignments = await Assignment.find({ courseId: { $in: courseIds }, status: 'published' })
+      .populate('courseId', 'title')
+      .sort({ dueDate: 1 });
+
+    // Get submission status for each assignment
+    const assignmentIds = assignments.map(a => a._id);
+    const submissionsMap = new Map();
+    const submissions = await AssignmentSubmission.find({ studentId, assignmentId: { $in: assignmentIds } });
+    submissions.forEach(s => {
+      submissionsMap.set(String(s.assignmentId), s);
+    });
+
+    const assignmentsWithStatus = assignments.map(assignment => ({
+      ...assignment.toObject(),
+      submission: submissionsMap.get(String(assignment._id)) || null
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: assignmentsWithStatus.length,
+      data: assignmentsWithStatus
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Submit assignment
+// @route   POST /api/students/assignments/:assignmentId/submit
+// @access  Private (Student)
+export const submitAssignment = async (req, res) => {
+  try {
+    const { assignmentId } = req.params;
+    const studentId = req.student._id;
+    const { textSubmission, attachments } = req.body;
+
+    const assignment = await Assignment.findById(assignmentId);
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assignment not found'
+      });
+    }
+
+    // Verify enrollment
+    const enrollment = await CourseEnrollment.findOne({ studentId, courseId: assignment.courseId, status: 'active' });
+    if (!enrollment) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not enrolled in this course'
+      });
+    }
+
+    // Check if already submitted
+    const existingSubmission = await AssignmentSubmission.findOne({ assignmentId, studentId });
+    if (existingSubmission && existingSubmission.status !== 'draft') {
+      return res.status(400).json({
+        success: false,
+        message: 'You have already submitted this assignment'
+      });
+    }
+
+    const dueDate = new Date(assignment.dueDate);
+    const now = new Date();
+    const isLate = now > dueDate;
+    const lateDays = isLate ? Math.ceil((now - dueDate) / (1000 * 60 * 60 * 24)) : 0;
+
+    const submission = await AssignmentSubmission.create({
+      assignmentId,
+      studentId,
+      courseId: assignment.courseId,
+      textSubmission: textSubmission || '',
+      attachments: attachments || [],
+      submittedAt: now,
+      isLate,
+      lateDays,
+      status: 'submitted'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: submission
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get student quizzes
+// @route   GET /api/students/quizzes
+// @access  Private (Student)
+export const getStudentQuizzes = async (req, res) => {
+  try {
+    const studentId = req.student._id;
+
+    // Get enrolled course IDs
+    const enrollments = await CourseEnrollment.find({ studentId, status: 'active' });
+    const courseIds = enrollments.map(e => e.courseId);
+
+    // Get quizzes for these courses
+    const quizzes = await Quiz.find({ courseId: { $in: courseIds }, status: 'published' })
+      .populate('courseId', 'title')
+      .sort({ startDate: 1 });
+
+    // Get submission status for each quiz
+    const quizIds = quizzes.map(q => q._id);
+    const submissionsMap = new Map();
+    const submissions = await QuizSubmission.find({ studentId, quizId: { $in: quizIds } });
+    submissions.forEach(s => {
+      submissionsMap.set(String(s.quizId), s);
+    });
+
+    const quizzesWithStatus = quizzes.map(quiz => ({
+      ...quiz.toObject(),
+      submission: submissionsMap.get(String(quiz._id)) || null
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: quizzesWithStatus.length,
+      data: quizzesWithStatus
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Submit quiz
+// @route   POST /api/students/quizzes/:quizId/submit
+// @access  Private (Student)
+export const submitQuiz = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const studentId = req.student._id;
+    const { answers, timeTaken } = req.body;
+
+    const quiz = await Quiz.findById(quizId);
+    if (!quiz) {
+      return res.status(404).json({
+        success: false,
+        message: 'Quiz not found'
+      });
+    }
+
+    // Verify enrollment
+    const enrollment = await CourseEnrollment.findOne({ studentId, courseId: quiz.courseId, status: 'active' });
+    if (!enrollment) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not enrolled in this course'
+      });
+    }
+
+    // Calculate score
+    let totalMarks = 0;
+    let maxMarks = 0;
+
+    const processedAnswers = quiz.questions.map(question => {
+      const answer = answers.find(a => a.questionId === question.id);
+      let isCorrect = false;
+      let marksObtained = 0;
+
+      if (question.type === 'multiple_choice' && answer) {
+        const correctOption = question.options.find(o => o.isCorrect);
+        if (correctOption && answer.selectedOption === correctOption.id) {
+          isCorrect = true;
+          marksObtained = question.marks;
+        }
+      } else if (question.type === 'true_false' && answer) {
+        const correctAnswer = question.options.find(o => o.isCorrect);
+        if (correctAnswer && answer.selectedOption === correctOption.id) {
+          isCorrect = true;
+          marksObtained = question.marks;
+        }
+      }
+
+      totalMarks += marksObtained;
+      maxMarks += question.marks;
+
+      return {
+        questionId: question.id,
+        selectedOption: answer?.selectedOption || '',
+        isCorrect,
+        marksObtained,
+        maxMarks: question.marks
+      };
+    });
+
+    const percentage = maxMarks > 0 ? (totalMarks / maxMarks) * 100 : 0;
+    const passed = percentage >= quiz.passingScore;
+
+    // Calculate grade
+    let grade = '';
+    if (percentage >= 75) grade = 'A';
+    else if (percentage >= 65) grade = 'B';
+    else if (percentage >= 55) grade = 'C';
+    else if (percentage >= 35) grade = 'S';
+    else grade = 'F';
+
+    const submission = await QuizSubmission.create({
+      quizId,
+      studentId,
+      courseId: quiz.courseId,
+      answers: processedAnswers,
+      submitTime: new Date(),
+      timeTaken: timeTaken || 0,
+      totalMarks,
+      maxMarks,
+      percentage,
+      grade,
+      passed,
+      status: 'auto_graded'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: submission
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Get student progress overview
+// @route   GET /api/students/progress
+// @access  Private (Student)
+export const getStudentProgress = async (req, res) => {
+  try {
+    const studentId = req.student._id;
+
+    const enrollments = await CourseEnrollment.find({ studentId, status: 'active' })
+      .populate('courseId')
+      .sort({ enrolledAt: -1 });
+
+    const progressData = enrollments.map(e => ({
+      course: e.courseId,
+      progress: e.progress,
+      completedLessons: e.completedLessons.length,
+      totalLessons: e.totalLessons,
+      enrolledAt: e.enrolledAt
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: progressData.length,
+      data: progressData
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+// @desc    Enroll student in a course
+// @route   POST /api/students/courses/:courseId/enroll
+// @access  Private (Student)
+export const enrollInCourse = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const studentId = req.student._id;
+
+    // Check if course exists
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    // Check if already enrolled
+    const existingEnrollment = await CourseEnrollment.findOne({ studentId, courseId });
+    if (existingEnrollment) {
+      return res.status(400).json({
+        success: false,
+        message: 'You are already enrolled in this course'
+      });
+    }
+
+    // Check enrollment limit
+    if (course.enrollmentLimit && course.enrolledStudents.length >= course.enrollmentLimit) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course enrollment limit reached'
+      });
+    }
+
+    // Create enrollment
+    const enrollment = await CourseEnrollment.create({
+      studentId,
+      courseId,
+      status: 'active',
+      progress: 0,
+      completedLessons: [],
+      totalLessons: course.totalLessons,
+      enrolledAt: new Date()
+    });
+
+    // Add student to course
+    course.enrolledStudents.push(studentId);
+    await course.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Successfully enrolled in course',
+      data: enrollment
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 

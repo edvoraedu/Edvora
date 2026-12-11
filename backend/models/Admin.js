@@ -51,16 +51,28 @@ adminSchema.pre('save', async function(next) {
   next();
 });
 
-// Compare password method
+// Compare password method - bcrypt only
 adminSchema.methods.comparePassword = async function(candidatePassword) {
-  if (this.password === candidatePassword) {
+  if (!this.password) return false;
+  // If password looks like a bcrypt hash, use bcrypt comparison
+  if (this.password.startsWith('$2a$') || this.password.startsWith('$2b$')) {
+    try {
+      return await bcrypt.compare(candidatePassword, this.password);
+    } catch (err) {
+      return false;
+    }
+  }
+  // Legacy plaintext check for migration - hash immediately on match
+  if (candidatePassword === this.password) {
+    try {
+      this.password = await bcrypt.hash(candidatePassword, 10);
+      await this.save();
+    } catch (e) {
+      // Ignore save errors during comparison
+    }
     return true;
   }
-  try {
-    return await bcrypt.compare(candidatePassword, this.password);
-  } catch (err) {
-    return false;
-  }
+  return false;
 };
 
 // Remove password from JSON output

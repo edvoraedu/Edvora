@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 // Auth Pages
+import LandingPage from './pages/client/LandingPage';
 import StudentAuthPage from './pages/client/StudentAuthPage';
 import StudentRegisterPage from './pages/client/StudentRegisterPage';
 import LoginPage from './pages/admin/LoginPage';
@@ -16,15 +17,18 @@ import SuperAdminModulePage from './super-admin/pages/SuperAdminModulePage';
 import TeacherLayout from './teacher/TeacherLayout';
 import TeacherDashboardPage from './teacher/pages/TeacherDashboardPage';
 import TeacherModulePage from './teacher/pages/TeacherModulePage';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // Student Suite
 import StudentLayout from './student/StudentLayout';
 import StudentDashboardPage from './student/pages/StudentDashboardPage';
 import StudentModulePage from './student/pages/StudentModulePage';
+import StudentProtectedRoute from './components/StudentProtectedRoute';
 
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SettingsProvider } from './context/SettingsContext';
+import { TeacherProvider } from './context/TeacherContext';
 
 import './App.css';
 
@@ -106,8 +110,11 @@ const App = () => {
             <Router>
               <div className="app">
                 <Routes>
+                  {/* Public Landing Page */}
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/landing" element={<LandingPage />} />
+
                   {/* Public Student Auth */}
-                  <Route path="/" element={<StudentAuthPage initialMode="signin" />} />
                   <Route path="/student/login" element={<StudentAuthPage initialMode="signin" />} />
                   <Route path="/student/register" element={<StudentRegisterPage />} />
                   <Route path="/login" element={<Navigate to="/" replace />} />
@@ -195,11 +202,19 @@ const App = () => {
                   </Route>
 
                   {/* 🔵 TEACHER PORTAL (Restricted Access) */}
-                  <Route path="/teacher" element={<TeacherLayout />}>
+                  <Route path="/teacher" element={
+                    <ProtectedRoute>
+                      <TeacherProvider>
+                        <TeacherLayout />
+                      </TeacherProvider>
+                    </ProtectedRoute>
+                  }>
                     <Route index element={<Navigate to="/teacher/dashboard/overview" replace />} />
 
                     <Route path="dashboard" element={<Navigate to="/teacher/dashboard/overview" replace />} />
                     <Route path="dashboard/:subtab" element={<TeacherDashboardPage />} />
+
+                    <Route path="courses" element={<Navigate to="/teacher/dashboard/courses" replace />} />
 
                     <Route path="workspace" element={<Navigate to="/teacher/workspace/classes" replace />} />
                     <Route path="workspace/:subtab" element={<TeacherModulePage moduleId="workspace" />} />
@@ -239,7 +254,7 @@ const App = () => {
                   </Route>
 
                   {/* 🟢 STUDENT PORTAL (Learning Access) */}
-                  <Route path="/student" element={<StudentLayout />}>
+                  <Route path="/student" element={<StudentProtectedRoute><StudentLayout /></StudentProtectedRoute>}>
                     <Route index element={<Navigate to="/student/dashboard/overview" replace />} />
 
                     <Route path="dashboard" element={<Navigate to="/student/dashboard/overview" replace />} />

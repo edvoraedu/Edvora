@@ -1,0 +1,75 @@
+import express from 'express';
+import { protect } from '../middleware/authMiddleware.js';
+import {
+  getTeacherCourses,
+  getTeacherCourse,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+  getCourseLessons,
+  createLesson,
+  updateLesson,
+  deleteLesson,
+  getTeacherAssignments,
+  createAssignment,
+  updateAssignment,
+  deleteAssignment,
+  getAssignmentSubmissions,
+  gradeAssignmentSubmission,
+  getTeacherQuizzes,
+  createQuiz,
+  updateQuiz,
+  deleteQuiz,
+  getQuizSubmissions,
+  getTeacherStudents,
+  getTeacherDashboard
+} from '../controllers/teacherController.js';
+import {
+  getTeacherVideoTracking,
+  getTeacherVideoStatistics
+} from '../controllers/videoController.js';
+
+const router = express.Router();
+
+// Apply protection to all teacher routes
+router.use(protect);
+
+// ==================== DASHBOARD ====================
+router.get('/dashboard', getTeacherDashboard);
+
+// ==================== COURSES ====================
+router.get('/courses', getTeacherCourses);
+router.get('/courses/:id', getTeacherCourse);
+router.post('/courses', createCourse);
+router.put('/courses/:id', updateCourse);
+router.delete('/courses/:id', deleteCourse);
+
+// ==================== LESSONS ====================
+router.get('/courses/:courseId/lessons', getCourseLessons);
+router.post('/courses/:courseId/lessons', createLesson);
+router.put('/lessons/:id', updateLesson);
+router.delete('/lessons/:id', deleteLesson);
+
+// ==================== ASSIGNMENTS ====================
+router.get('/assignments', getTeacherAssignments);
+router.post('/assignments', createAssignment);
+router.put('/assignments/:id', updateAssignment);
+router.delete('/assignments/:id', deleteAssignment);
+router.get('/assignments/:id/submissions', getAssignmentSubmissions);
+router.put('/assignment-submissions/:id/grade', gradeAssignmentSubmission);
+
+// ==================== QUIZZES ====================
+router.get('/quizzes', getTeacherQuizzes);
+router.post('/quizzes', createQuiz);
+router.put('/quizzes/:id', updateQuiz);
+router.delete('/quizzes/:id', deleteQuiz);
+router.get('/quizzes/:id/submissions', getQuizSubmissions);
+
+// ==================== STUDENTS ====================
+router.get('/students', getTeacherStudents);
+
+// ==================== VIDEO MONITORING ====================
+router.get('/videos/tracking', getTeacherVideoTracking);
+router.get('/videos/statistics', getTeacherVideoStatistics);
+
+export default router;
