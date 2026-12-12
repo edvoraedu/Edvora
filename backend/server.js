@@ -24,6 +24,7 @@ import studyMaterialRoutes from './routes/studyMaterialRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
+import { redirectLiveTicket } from './controllers/liveClassController.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -82,6 +83,9 @@ app.use('/api/admin/auth', authRoutes);
 app.use('/api/students/videos', videoRoutes);
 app.use('/api/students', studentAuthRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+
+// Single-use Zoom join tickets (opened by the browser, the ticket is the auth)
+app.get('/api/live/go/:ticket', redirectLiveTicket);
 
 // Public Routes (No authentication required)
 app.use('/api/public', publicRoutes);

@@ -82,6 +82,29 @@ const lessonSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  // Topic / unit label used by students to filter videos
+  topic: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  // Teacher-set viewing window. Outside it the video is locked.
+  // null = no limit on that side.
+  accessStartAt: {
+    type: Date,
+    default: null
+  },
+  accessEndAt: {
+    type: Date,
+    default: null
+  },
+  // Maximum number of times one student may start this video (Play clicks).
+  // 0 = unlimited.
+  maxViewsPerStudent: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
   watermarkEnabled: {
     type: Boolean,
     default: true

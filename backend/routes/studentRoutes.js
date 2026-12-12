@@ -41,6 +41,7 @@ import {
   enrollInCourse,
 } from '../controllers/studentController.js';
 import { protect, protectStudent, protectStudentOptional } from '../middleware/authMiddleware.js';
+import { getStudentLiveClasses, joinLiveClass } from '../controllers/liveClassController.js';
 
 const router = express.Router();
 
@@ -93,6 +94,8 @@ router.post('/assignments/:assignmentId/submit', protectStudent, submitAssignmen
 router.get('/quizzes', protectStudent, getStudentQuizzes);
 router.post('/quizzes/:quizId/submit', protectStudent, submitQuiz);
 router.get('/progress', protectStudent, getStudentProgress);
+router.get('/live-classes', protectStudent, getStudentLiveClasses);
+router.post('/live-classes/:id/join', protectStudent, joinLiveClass);
 
 // General student routes (admin access)
 router.get('/', protect, getStudents);

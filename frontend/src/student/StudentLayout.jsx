@@ -21,7 +21,7 @@ export default function StudentLayout() {
     }
   }, [navigate]);
 
-  let currentTitle = 'Dashboard / Learning Overview';
+  let currentTitle = 'මුල් පිටුව / ඉගෙනුම් සාරාංශය';
   for (const group of STUDENT_NAV) {
     const found = group.tabs.find((t) => location.pathname === t.path);
     if (found) {

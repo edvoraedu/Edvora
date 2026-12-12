@@ -32,6 +32,12 @@ import {
   getTeacherVideoTracking,
   getTeacherVideoStatistics
 } from '../controllers/videoController.js';
+import {
+  getTeacherLiveClasses,
+  createLiveClass,
+  updateLiveClass,
+  deleteLiveClass
+} from '../controllers/liveClassController.js';
 
 const router = express.Router();
 
@@ -79,5 +85,11 @@ router.get('/videos/tracking', getTeacherVideoTracking);
 router.get('/videos/statistics', getTeacherVideoStatistics);
 router.put('/videos/:lessonId', updateTeacherVideo);
 router.delete('/videos/:lessonId', removeTeacherVideo);
+
+// Live (Zoom) classes
+router.get('/live-classes', getTeacherLiveClasses);
+router.post('/live-classes', createLiveClass);
+router.put('/live-classes/:id', updateLiveClass);
+router.delete('/live-classes/:id', deleteLiveClass);
 
 export default router;

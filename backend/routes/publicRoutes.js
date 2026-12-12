@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import Employee from '../models/Employee.js';
 import Course from '../models/Course.js';
 import Subject from '../models/Subject.js';
@@ -38,10 +39,14 @@ export const getPublicSettings = async (req, res) => {
 // @access  Public
 export const getPublicTeachers = async (req, res) => {
   try {
+    // Teachers with a public profile, or with at least one published course
+    const teachersWithCourses = await Course.distinct('teacherId', { status: 'published' });
     const teachers = await Employee.find({
-      role: 'Teacher',
-      isPublicProfile: true,
-      status: 'active'
+      status: 'active',
+      $or: [
+        { role: 'Teacher', isPublicProfile: true },
+        { _id: { $in: teachersWithCourses } }
+      ]
     })
       .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream role status')
       .sort({ name: 1 });
@@ -63,9 +68,15 @@ export const getPublicTeachers = async (req, res) => {
     });
 
     // Add subjects to each teacher
+    const courseCounts = await Course.aggregate([
+      { $match: { status: 'published', teacherId: { $in: teacherIds } } },
+      { $group: { _id: '$teacherId', count: { $sum: 1 } } }
+    ]);
+    const courseCountMap = new Map(courseCounts.map((c) => [String(c._id), c.count]));
     const teachersWithSubjects = teachers.map(teacher => ({
       ...teacher.toObject(),
-      subjects: teacherSubjects.get(String(teacher._id)) || []
+      subjects: teacherSubjects.get(String(teacher._id)) || [],
+      courseCount: courseCountMap.get(String(teacher._id)) || 0
     }));
 
     res.status(200).json({
@@ -78,6 +89,34 @@ export const getPublicTeachers = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// @desc    One teacher's public profile with subjects and published courses
+// @route   GET /api/public/teachers/:id
+// @access  Public
+export const getPublicTeacher = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Teacher not found' });
+    }
+    const teacher = await Employee.findOne({ _id: req.params.id, status: 'active' })
+      .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream isPublicProfile');
+    if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
+    const hasCourses = await Course.exists({ teacherId: teacher._id, status: 'published' });
+    if (!teacher.isPublicProfile && !hasCourses) {
+      return res.status(404).json({ success: false, message: 'Teacher not found' });
+    }
+    const [subjects, courses] = await Promise.all([
+      Subject.find({ conductedBy: teacher._id }).select('name grade code').lean(),
+      Course.find({ teacherId: teacher._id, status: 'published' })
+        .populate('subjectId', 'name grade')
+        .select('title description grade medium classType thumbnail duration totalLessons price subjectId createdAt')
+        .sort({ createdAt: -1 })
+    ]);
+    res.json({ success: true, data: { ...teacher.toObject(), subjects, courses } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -207,6 +246,7 @@ export const getPublicFilters = async (req, res) => {
 // Set up routes
 router.get('/settings', getPublicSettings);
 router.get('/teachers', getPublicTeachers);
+router.get('/teachers/:id', getPublicTeacher);
 router.get('/courses', getPublicCourses);
 router.get('/courses/:id', getPublicCourse);
 router.get('/filters', getPublicFilters);

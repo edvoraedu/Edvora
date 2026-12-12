@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 
 // Auth Pages
 import LandingPage from './pages/client/LandingPage';
@@ -22,6 +22,15 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Student Suite
 import StudentLayout from './student/StudentLayout';
 import StudentDashboardPage from './student/pages/StudentDashboardPage';
+import StudentHomeView from './student/pages/StudentHomeView';
+import TeachersDirectoryPage from './pages/client/TeachersDirectoryPage';
+import TeacherProfilePage from './pages/client/TeacherProfilePage';
+
+// Student dashboard: the overview is the Sinhala home on real data
+function StudentDashboardRoute() {
+  const { subtab } = useParams();
+  return !subtab || subtab === 'overview' ? <StudentHomeView /> : <StudentDashboardPage />;
+}
 import StudentModulePage from './student/pages/StudentModulePage';
 import StudentProtectedRoute from './components/StudentProtectedRoute';
 
@@ -117,6 +126,8 @@ const App = () => {
                   {/* Public Student Auth */}
                   <Route path="/student/login" element={<StudentAuthPage initialMode="signin" />} />
                   <Route path="/student/register" element={<StudentRegisterPage />} />
+                  <Route path="/teachers" element={<TeachersDirectoryPage />} />
+                  <Route path="/teachers/:id" element={<TeacherProfilePage />} />
                   <Route path="/login" element={<Navigate to="/" replace />} />
                   <Route path="/register" element={<Navigate to="/student/register" replace />} />
 
@@ -157,7 +168,7 @@ const App = () => {
                     <Route path="classes/:subtab" element={<SuperAdminModulePage moduleId="classes" />} />
 
                     {/* 7. Admissions & Enrollment */}
-                    <Route path="admissions" element={<Navigate to="/super-admin/admissions/applications" replace />} />
+                    <Route path="admissions" element={<Navigate to="/super-admin/admissions/registrations" replace />} />
                     <Route path="admissions/:subtab" element={<SuperAdminModulePage moduleId="admissions" />} />
 
                     {/* 8. Attendance Management */}
@@ -252,7 +263,7 @@ const App = () => {
                     <Route index element={<Navigate to="/student/dashboard/overview" replace />} />
 
                     <Route path="dashboard" element={<Navigate to="/student/dashboard/overview" replace />} />
-                    <Route path="dashboard/:subtab" element={<StudentDashboardPage />} />
+                    <Route path="dashboard/:subtab" element={<StudentDashboardRoute />} />
 
                     <Route path="learning" element={<Navigate to="/student/learning/courses" replace />} />
                     <Route path="learning/:subtab" element={<StudentModulePage moduleId="learning" />} />

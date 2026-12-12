@@ -6,6 +6,7 @@ import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
 import VideoSession from '../models/VideoSession.js';
 import VideoAccessTracking from '../models/VideoAccessTracking.js';
+import VideoAccessGrant from '../models/VideoAccessGrant.js';
 import { extractYouTubeId, youTubeThumbnailUrl } from '../utils/youtube.js';
 
 // ============================================================================
@@ -94,8 +95,96 @@ const maskReference = (ref, sessionId) => {
   return buf.toString('base64');
 };
 
+
+// ==================== ACCESS RULES (time window, view limit, special grants) ====================
+
+// The newest grant that is active right now for this student + lesson, if any
+const findActiveGrant = (studentId, lessonId, now = new Date()) =>
+  VideoAccessGrant.findOne({
+    studentId,
+    lessonId,
+    revokedAt: null,
+    startsAt: { $lte: now },
+    endsAt: { $gte: now }
+  }).sort({ endsAt: -1 });
+
+// Pure function: works out whether a lesson video is open for a student.
+// viewsUsed = Play clicks so far; grantViewsUsed = Play clicks since the grant started.
+export const evaluateVideoAccess = ({ lesson, viewsUsed = 0, grant = null, grantViewsUsed = 0, now = new Date() }) => {
+  const maxViews = Number(lesson.maxViewsPerStudent || 0);
+  const state = {
+    locked: false,
+    code: 'OPEN',
+    accessStartAt: lesson.accessStartAt || null,
+    accessEndAt: lesson.accessEndAt || null,
+    maxViews,
+    viewsUsed,
+    viewsLeft: maxViews > 0 ? Math.max(0, maxViews - viewsUsed) : null,
+    specialAccess: null
+  };
+
+  if (grant) {
+    const extra = Number(grant.extraViews || 0);
+    state.specialAccess = {
+      endsAt: grant.endsAt,
+      extraViews: extra,
+      viewsLeft: extra > 0 ? Math.max(0, extra - grantViewsUsed) : null
+    };
+    if (extra > 0 && grantViewsUsed >= extra) {
+      return { ...state, locked: true, code: 'VIEW_LIMIT_REACHED' };
+    }
+    return state;
+  }
+
+  if (lesson.accessStartAt && now < new Date(lesson.accessStartAt)) {
+    return { ...state, locked: true, code: 'NOT_YET_OPEN' };
+  }
+  if (lesson.accessEndAt && now > new Date(lesson.accessEndAt)) {
+    return { ...state, locked: true, code: 'ACCESS_EXPIRED' };
+  }
+  if (maxViews > 0 && viewsUsed >= maxViews) {
+    return { ...state, locked: true, code: 'VIEW_LIMIT_REACHED' };
+  }
+  return state;
+};
+
+const LOCK_MESSAGES = {
+  NOT_YET_OPEN: 'මෙම වීඩියෝව තවම නැරඹීමට විවෘත කර නැත.',
+  ACCESS_EXPIRED: 'මෙම වීඩියෝව නැරඹිය හැකි කාල සීමාව අවසන් වී ඇත.',
+  VIEW_LIMIT_REACHED: 'මෙම වීඩියෝව නැරඹිය හැකි උපරිම වාර ගණන අවසන් වී ඇත.'
+};
+
+// Loads counts + grant and evaluates access for one student and lesson
+const loadVideoAccess = async (studentId, lesson) => {
+  const now = new Date();
+  const [tracking, grant] = await Promise.all([
+    VideoAccessTracking.findOne({ studentId, lessonId: lesson._id }).select('userInitiatedAttempts'),
+    findActiveGrant(studentId, lesson._id, now)
+  ]);
+  let grantViewsUsed = 0;
+  if (grant && grant.extraViews > 0) {
+    grantViewsUsed = await VideoSession.countDocuments({
+      studentId, lessonId: lesson._id, createdAt: { $gte: grant.createdAt > grant.startsAt ? grant.createdAt : grant.startsAt }
+    });
+  }
+  return evaluateVideoAccess({
+    lesson,
+    viewsUsed: tracking?.userInitiatedAttempts || 0,
+    grant,
+    grantViewsUsed,
+    now
+  });
+};
+
+const assertVideoOpen = (access, { forNewView = false } = {}) => {
+  if (!access.locked) return;
+  // An already running playback is not stopped by the view limit, only by time
+  if (access.code === 'VIEW_LIMIT_REACHED' && !forNewView) return;
+  throw httpError(403, access.code, LOCK_MESSAGES[access.code] || 'This video is locked');
+};
+
 // Verifies the student may watch this lesson right now. Throws httpError.
-const authorizeStudentLesson = async (student, lessonId) => {
+const authorizeStudentLesson = async (student, lessonId, { skipAccessRules = false } = {}) => {
   if (!isObjectId(lessonId)) throw httpError(400, 'BAD_REQUEST', 'Invalid lesson');
 
   const lesson = await Lesson.findById(lessonId);
@@ -124,7 +213,12 @@ const authorizeStudentLesson = async (student, lessonId) => {
     throw httpError(409, 'VIDEO_PROCESSING', 'This video is still being prepared. Please check again later.');
   }
 
-  return { lesson, course };
+  // Time window / special grant (view limit is checked when a new view starts)
+  if (skipAccessRules) return { lesson, course, access: null };
+  const access = await loadVideoAccess(student._id, lesson);
+  assertVideoOpen(access);
+
+  return { lesson, course, access };
 };
 
 const sessionPayload = (session, lesson, tracking, student) => {
@@ -162,7 +256,9 @@ export const getStudentVideoLibrary = async (req, res) => {
     const courseIds = enrollments.map((e) => e.courseId);
 
     const courses = await Course.find({ _id: { $in: courseIds }, status: { $ne: 'archived' } })
-      .select('title description thumbnail grade medium');
+      .select('title description thumbnail grade medium subjectId teacherId')
+      .populate('subjectId', 'name')
+      .populate('teacherId', 'name nameSinhala profileImage');
 
     const lessons = await Lesson.find({
       courseId: { $in: courses.map((c) => c._id) },
@@ -170,14 +266,30 @@ export const getStudentVideoLibrary = async (req, res) => {
       videoProvider: 'youtube',
       videoProviderId: { $ne: '' }
     })
-      .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail')
+      .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail topic accessStartAt accessEndAt maxViewsPerStudent createdAt')
       .sort({ order: 1 });
 
     const tracking = await VideoAccessTracking.find({
       studentId,
       lessonId: { $in: lessons.map((l) => l._id) }
-    }).select('lessonId lastWatchPosition completionPercentage isCompleted lastAccessAt');
+    }).select('lessonId lastWatchPosition completionPercentage isCompleted lastAccessAt userInitiatedAttempts');
     const trackMap = new Map(tracking.map((t) => [String(t.lessonId), t]));
+
+    const now = new Date();
+    const grants = await VideoAccessGrant.find({
+      studentId,
+      lessonId: { $in: lessons.map((l) => l._id) },
+      revokedAt: null,
+      startsAt: { $lte: now },
+      endsAt: { $gte: now }
+    }).sort({ endsAt: -1 });
+    const grantMap = new Map();
+    grants.forEach((g) => { if (!grantMap.has(String(g.lessonId))) grantMap.set(String(g.lessonId), g); });
+    const grantViewCounts = new Map();
+    await Promise.all(Array.from(grantMap.values()).filter((g) => g.extraViews > 0).map(async (g) => {
+      const since = g.createdAt > g.startsAt ? g.createdAt : g.startsAt;
+      grantViewCounts.set(String(g.lessonId), await VideoSession.countDocuments({ studentId, lessonId: g.lessonId, createdAt: { $gte: since } }));
+    }));
 
     const data = courses.map((c) => ({
       _id: c._id,
@@ -185,6 +297,10 @@ export const getStudentVideoLibrary = async (req, res) => {
       description: c.description,
       grade: c.grade,
       medium: c.medium,
+      subject: c.subjectId?.name || '',
+      teacher: c.teacherId
+        ? { _id: c.teacherId._id, name: c.teacherId.name, nameSinhala: c.teacherId.nameSinhala || '', profileImage: c.teacherId.profileImage || '' }
+        : null,
       lessons: lessons
         .filter((l) => String(l.courseId) === String(c._id))
         .map((l) => {
@@ -196,6 +312,15 @@ export const getStudentVideoLibrary = async (req, res) => {
             order: l.order,
             durationSeconds: lessonDurationSeconds(l),
             videoStatus: l.videoStatus,
+            topic: l.topic || '',
+            createdAt: l.createdAt,
+            access: evaluateVideoAccess({
+              lesson: l,
+              viewsUsed: t?.userInitiatedAttempts || 0,
+              grant: grantMap.get(String(l._id)) || null,
+              grantViewsUsed: grantViewCounts.get(String(l._id)) || 0,
+              now
+            }),
             // Custom thumbnails are fine to share; YouTube thumbnails would reveal
             // the video id, so those are served through the thumbnail endpoint.
             customThumbnail: l.videoThumbnail && !/ytimg\.com|youtube\.com/.test(l.videoThumbnail)
@@ -224,7 +349,7 @@ export const getStudentVideoLibrary = async (req, res) => {
 // @access  Private (Student)
 export const getLessonThumbnail = async (req, res) => {
   try {
-    const { lesson } = await authorizeStudentLesson(req.student, req.params.lessonId);
+    const { lesson } = await authorizeStudentLesson(req.student, req.params.lessonId, { skipAccessRules: true });
     const upstream = await fetch(youTubeThumbnailUrl(lesson.videoProviderId));
     if (!upstream.ok) throw httpError(404, 'NO_THUMBNAIL', 'Thumbnail not available');
     res.set('Content-Type', upstream.headers.get('content-type') || 'image/jpeg');
@@ -252,10 +377,13 @@ export const startPlaybackSession = async (req, res) => {
     }
     if (!['user', 'retry'].includes(kind)) throw httpError(400, 'BAD_REQUEST', 'Invalid kind');
 
-    const { lesson, course } = await authorizeStudentLesson(student, lessonId);
+    const { lesson, course, access } = await authorizeStudentLesson(student, lessonId);
     const now = new Date();
 
     let session = await VideoSession.findOne({ studentId: student._id, lessonId, attemptId });
+
+    // A new Play click counts as one view: enforce the teacher's view limit
+    if (kind === 'user' && !session) assertVideoOpen(access, { forNewView: true });
 
     if (kind === 'retry') {
       if (!session) throw httpError(404, 'SESSION_NOT_FOUND', 'Playback session not found. Press Play to start again.');
@@ -556,6 +684,21 @@ const applyVideoFields = (lesson, body) => {
     lesson.videoDurationSeconds = Math.round(mins * 60);
   }
   if (thumbnail !== undefined) lesson.videoThumbnail = String(thumbnail || '').trim();
+  if (body.topic !== undefined) lesson.topic = String(body.topic || '').trim().slice(0, 120);
+  const parseDate = (v, label) => {
+    if (v === null || v === '' ) return null;
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) throw httpError(400, 'BAD_REQUEST', `Invalid ${label}`);
+    return d;
+  };
+  if (body.accessStartAt !== undefined) lesson.accessStartAt = parseDate(body.accessStartAt, 'start time');
+  if (body.accessEndAt !== undefined) lesson.accessEndAt = parseDate(body.accessEndAt, 'end time');
+  if (lesson.accessStartAt && lesson.accessEndAt && lesson.accessEndAt <= lesson.accessStartAt) {
+    throw httpError(400, 'BAD_REQUEST', 'The end time must be after the start time');
+  }
+  if (body.maxViewsPerStudent !== undefined && body.maxViewsPerStudent !== '') {
+    lesson.maxViewsPerStudent = Math.round(clampNumber(body.maxViewsPerStudent, 0, 1000));
+  }
   lesson.watermarkEnabled = true;
   lesson.downloadProtected = true;
 };
@@ -573,6 +716,10 @@ const teacherVideoView = (lesson, courseTitle, stats) => ({
   videoId: lesson.videoProviderId,
   thumbnail: lesson.videoThumbnail || (lesson.videoProviderId ? youTubeThumbnailUrl(lesson.videoProviderId) : ''),
   durationSeconds: lessonDurationSeconds(lesson),
+  topic: lesson.topic || '',
+  accessStartAt: lesson.accessStartAt || null,
+  accessEndAt: lesson.accessEndAt || null,
+  maxViewsPerStudent: lesson.maxViewsPerStudent || 0,
   stats: stats || null,
   updatedAt: lesson.updatedAt
 });

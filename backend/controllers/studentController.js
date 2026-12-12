@@ -1172,8 +1172,11 @@ export const studentAuthSignup = async (req, res) => {
       selectedTeachers,
       selectedSubjects,
       selectedClasses,
-      courseId // New: Course ID for enrollment request
+      courseId, // New: Course ID for enrollment request
+      promoCode
     } = req.body;
+    // Optional promo code: letters, digits, dash and underscore, max 30 chars
+    const cleanPromo = String(promoCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
 
     enrollDebug('registration request received; courseId =', courseId || '(none)');
 
@@ -1296,6 +1299,7 @@ export const studentAuthSignup = async (req, res) => {
       }
       if (city?.trim()) student.city = city.trim();
       if (district?.trim()) student.district = district.trim();
+      if (cleanPromo && !student.promoCode) student.promoCode = cleanPromo;
       if (resolvedSubjectIds.length > 0) {
         student.subjects = Array.from(
           new Set([...(student.subjects || []).map(String), ...resolvedSubjectIds])
@@ -1362,6 +1366,7 @@ export const studentAuthSignup = async (req, res) => {
       address: address?.trim() || '',
       city: city?.trim() || '',
       district: district?.trim() || '',
+      promoCode: cleanPromo,
       isRegistered: true,
       subject: resolvedSubjectNames.join(', '),
       teacherName: resolvedTeacherNames.join(', '),
@@ -1427,10 +1432,35 @@ export const studentAuthSignin = async (req, res) => {
       ]
     };
 
-    const student = await Student.findOne(query)
+    let student = await Student.findOne(query)
       .select('+password')
       .populate('subjects', 'name category price description duration image')
       .populate('subjectPrices.subjectId', 'name price');
+
+    // Email login: siblings may share an email, so pick the active account
+    // whose password matches.
+    if (!student && clean.includes('@')) {
+      const candidates = await Student.find({ email: clean.toLowerCase() })
+        .select('+password')
+        .populate('subjects', 'name category price description duration image')
+        .populate('subjectPrices.subjectId', 'name price');
+      for (const c of candidates) {
+        if (c.registrationStatus === 'Active' && c.password && await c.comparePassword(password)) {
+          student = c;
+          break;
+        }
+      }
+      if (!student && candidates.length > 0) {
+        const anyActive = candidates.some((c) => c.registrationStatus === 'Active');
+        return res.status(anyActive ? 401 : 403).json({
+          success: false,
+          isPendingApproval: !anyActive,
+          message: anyActive
+            ? 'මුරපදය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.'
+            : 'ඔබගේ ලියාපදිංචිය තවම අනුමත කර නැත. අනුමත වූ පසු SMS මගින් දැනුම් දෙනු ලැබේ.'
+        });
+      }
+    }
 
     if (!student) {
       // Check if this belongs to an Administrator or Staff member
@@ -1449,9 +1479,9 @@ export const studentAuthSignin = async (req, res) => {
       }
 
       if (clean.includes('@')) {
-        return res.status(400).json({
+        return res.status(404).json({
           success: false,
-          message: 'Please sign in using your Student ID (e.g. EDV-STU-00001) and password, not your email.'
+          message: 'මෙම ඊමේල් ලිපිනයට ගිණුමක් හමු නොවීය. ඔබගේ Student ID එක භාවිතා කර බලන්න.'
         });
       }
 
@@ -1466,7 +1496,7 @@ export const studentAuthSignin = async (req, res) => {
       return res.status(403).json({
         success: false,
         isPendingApproval: true,
-        message: 'Your account is pending approval. Please contact the administrator.'
+        message: 'ඔබගේ ලියාපදිංචිය තවම අනුමත කර නැත. අනුමත වූ පසු SMS මගින් දැනුම් දෙනු ලැබේ.'
       });
     }
 
@@ -1483,7 +1513,7 @@ export const studentAuthSignin = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Incorrect password. Please verify your credentials.'
+        message: 'මුරපදය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.'
       });
     }
 

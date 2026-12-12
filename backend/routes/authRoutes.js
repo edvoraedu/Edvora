@@ -1,16 +1,25 @@
 import express from 'express';
-import { register, registerTeacher, login, oauthLogin, getMe } from '../controllers/authController.js';
+import { register, registerTeacher, login, oauthLogin, getMe, changePassword } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // Public routes
 router.post('/register', register);
-router.post('/register-teacher', registerTeacher);
 router.post('/login', login);
 router.post('/oauth', oauthLogin);
 
 // Protected routes
 router.get('/me', protect, getMe);
+router.put('/change-password', protect, changePassword);
+
+// Teacher logins are created by the super admin only (was public before)
+const requireAdmin = (req, res, next) => {
+  if (req.userType !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Only the super admin can create teacher logins' });
+  }
+  next();
+};
+router.post('/register-teacher', protect, requireAdmin, registerTeacher);
 
 export default router;

@@ -9,6 +9,7 @@ import SubjectsView from '../components/SubjectsView';
 import AllUsersView from '../components/AllUsersView';
 import StudentManagementView from '../components/StudentManagementView';
 import RoleDirectoryView from '../components/RoleDirectoryView';
+import TeacherAccountsView from '../components/TeacherAccountsView';
 import UserInvitationsView from '../components/UserInvitationsView';
 import ParentManagementView from '../components/ParentManagementView';
 import RolesPermissionsView from '../components/RolesPermissionsView';
@@ -38,10 +39,26 @@ import FailedLoginAttemptsView from '../components/FailedLoginAttemptsView';
 import GeneralSettingsView from '../components/GeneralSettingsView';
 import BackupRestoreView from '../components/BackupRestoreView';
 import VideoMonitoringView from '../components/VideoMonitoringView';
+import RegisteredStudentsView from '../components/RegisteredStudentsView';
+import PromoCodesView from '../components/PromoCodesView';
+import TeacherInsightsView from '../components/TeacherInsightsView';
+import VideoUnlockView from '../components/VideoUnlockView';
 
 export default function SuperAdminModulePage({ moduleId }) {
   const { subtab } = useParams();
 
+  if (moduleId === 'admissions' && subtab === 'registrations') {
+    return <RegisteredStudentsView />;
+  }
+  if (moduleId === 'admissions' && subtab === 'promo-codes') {
+    return <PromoCodesView />;
+  }
+  if (moduleId === 'reports' && subtab === 'teacher-insights') {
+    return <TeacherInsightsView />;
+  }
+  if (moduleId === 'reports' && subtab === 'video-unlocks') {
+    return <VideoUnlockView />;
+  }
   if (moduleId === 'institute' && (!subtab || subtab === 'profile')) {
     return <InstituteProfileView />;
   }
@@ -60,6 +77,10 @@ export default function SuperAdminModulePage({ moduleId }) {
   if (moduleId === 'users' && subtab === 'students') {
     return <StudentManagementView />;
   }
+  if (moduleId === 'users' && subtab === 'teachers') {
+    return <TeacherAccountsView />;
+  }
+
   if (moduleId === 'users' && (subtab === 'teachers' || subtab === 'staff')) {
     return <RoleDirectoryView key={subtab} roleType={subtab} />;
   }

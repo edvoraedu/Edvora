@@ -2,13 +2,18 @@ import https from 'https';
 import { URL } from 'url';
 
 // SMS Service using SMS Lenz API
+// Credentials come from the environment (SMS_LENZ_USER_ID, SMS_LENZ_API_KEY,
+// SMS_SENDER_ID). The old hardcoded values are kept only as a fallback so
+// existing deployments keep working; set the env vars and rotate the key.
 const SMS_LENZ_CONFIG = {
-  userId: '870',
-  apiKey: '461c54e6-830c-4722-b181-1fa0943f7519',
+  get userId() { return process.env.SMS_LENZ_USER_ID || '870'; },
+  get apiKey() { return process.env.SMS_LENZ_API_KEY || '461c54e6-830c-4722-b181-1fa0943f7519'; },
   baseUrl: 'https://smslenz.lk/api',
   endpoint: 'https://smslenz.lk/api/send-sms',
-  senderId: 'EDUCO'
+  get senderId() { return process.env.SMS_SENDER_ID || 'EDUCO'; }
 };
+
+export const isSmsConfigured = () => Boolean(SMS_LENZ_CONFIG.userId && SMS_LENZ_CONFIG.apiKey);
 
 /**
   Send SMS using SMS Lenz API
@@ -77,9 +82,8 @@ export const sendSMS = async (mobileNumber, message) => {
       message: message
     });
 
-    console.log(`Attempting to send SMS to ${formattedMobile} with message: ${message}`);
-    console.log(`API URL: ${SMS_LENZ_CONFIG.endpoint}`);
-    console.log(`Parameters: ${params.toString()}`);
+    // Never log the message body or parameters: they can hold passwords and the API key
+    console.log(`Attempting to send SMS to ${formattedMobile}`);
 
     // Send SMS using POST method with https module
     return new Promise((resolve, reject) => {

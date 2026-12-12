@@ -26,6 +26,29 @@ const employeeSchema = new mongoose.Schema({
     required: [true, 'Role is required'],
     trim: true
   },
+  // Teacher login code shown to the super admin (EDV-TCH-001)
+  teacherCode: {
+    type: String,
+    trim: true,
+    unique: true,
+    sparse: true
+  },
+  subjects: [{
+    type: String,
+    trim: true
+  }],
+  createdByAdmin: {
+    type: Boolean,
+    default: false
+  },
+  credentialsSmsSentAt: {
+    type: Date,
+    default: null
+  },
+  lastLoginAt: {
+    type: Date,
+    default: null
+  },
   profileImage: {
     type: String,
     default: ''

@@ -38,10 +38,10 @@ export default function StudentModulePage({ moduleId }) {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          {group?.title} › {currentTab?.title || 'Overview'}
+          {group?.title} › {currentTab?.title || 'සාරාංශය'}
         </h1>
         <p className="text-xs text-slate-500">
-          Student Learning Portal — your personal courses, results, attendance, and fees.
+          ශිෂ්‍ය ඉගෙනුම් ද්වාරය: ඔබගේ පාඨමාලා, වීඩියෝ, සජීවී පන්ති සහ ගාස්තු.
         </p>
       </div>
 

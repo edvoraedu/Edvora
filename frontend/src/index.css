@@ -25,7 +25,7 @@
   --primary-navy-hover: #8B5CF6;
   --accent-blue: #8B5CF6;
   --soft-tint: #EDE5F5;
-  --app-font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --app-font: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
 }
 
 /* Dark theme tokens */
@@ -61,16 +61,16 @@ html.dark {
   padding: 0;
   margin: 0;
   box-sizing: border-box;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
 }
 
 body, button, input, select, textarea, optgroup, option {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif !important;
 }
 
 body {
   min-height: 100vh;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-page);
   color: var(--text-main);
   transition: background-color 0.2s ease, color 0.2s ease;

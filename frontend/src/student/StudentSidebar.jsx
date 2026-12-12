@@ -143,7 +143,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
         </div>
 
         <div className="p-3 border-t border-[#352052] text-xs text-[#C4B5FD]/70 text-center shrink-0">
-          {!collapsed && <span>EDVORA • Learning Access</span>}
+          {!collapsed && <span>EDVORA • ශිෂ්‍ය ද්වාරය</span>}
         </div>
       </aside>
     </>

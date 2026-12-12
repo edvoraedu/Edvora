@@ -17,6 +17,29 @@ const EMPTY_FORM = {
   thumbnail: '',
   status: 'published',
   videoStatus: 'available',
+  topic: '',
+  accessStartAt: '', // datetime-local value, '' = no limit
+  accessEndAt: '',
+  maxViewsPerStudent: '', // '' or 0 = unlimited
+};
+
+// Date <-> <input type="datetime-local"> value in the teacher's local time
+const toLocalInput = (d) => {
+  if (!d) return '';
+  const x = new Date(d);
+  x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+  return x.toISOString().slice(0, 16);
+};
+const fromLocalInput = (v) => (v ? new Date(v).toISOString() : null);
+
+const lockSummary = (v) => {
+  const now = Date.now();
+  if (v.accessEndAt && new Date(v.accessEndAt).getTime() < now) return { text: 'Locked (time over)', cls: 'text-rose-600' };
+  if (v.accessStartAt && new Date(v.accessStartAt).getTime() > now) return { text: `Opens ${new Date(v.accessStartAt).toLocaleString()}`, cls: 'text-amber-600' };
+  const parts = [];
+  if (v.accessEndAt) parts.push(`Until ${new Date(v.accessEndAt).toLocaleString()}`);
+  if (v.maxViewsPerStudent) parts.push(`${v.maxViewsPerStudent} views / student`);
+  return { text: parts.join(' · ') || 'No limits', cls: parts.length ? 'text-slate-700' : 'text-slate-400' };
 };
 
 const AVAILABILITY = {
@@ -104,6 +127,10 @@ export function TeacherLessonVideosView() {
       thumbnail: v.thumbnail && !/ytimg\.com/.test(v.thumbnail) ? v.thumbnail : '',
       status: v.status,
       videoStatus: v.videoStatus,
+      topic: v.topic || '',
+      accessStartAt: toLocalInput(v.accessStartAt),
+      accessEndAt: toLocalInput(v.accessEndAt),
+      maxViewsPerStudent: v.maxViewsPerStudent ? String(v.maxViewsPerStudent) : '',
     });
     setFormError('');
     setPreview(false);
@@ -118,6 +145,9 @@ export function TeacherLessonVideosView() {
     if (!formCourse) return setFormError('Choose a course.');
     if (!extractYouTubeId(form.youtubeUrl)) return setFormError('Enter a valid YouTube link (youtube.com or youtu.be).');
     if (!form.lessonId && !form.title.trim()) return setFormError('Enter a video title.');
+    if (form.accessStartAt && form.accessEndAt && new Date(form.accessEndAt) <= new Date(form.accessStartAt)) {
+      return setFormError('The "watch until" time must be after the "open from" time.');
+    }
     setSaving(true);
     try {
       const body = {
@@ -128,6 +158,10 @@ export function TeacherLessonVideosView() {
         thumbnail: form.thumbnail,
         status: form.status,
         videoStatus: form.videoStatus,
+        topic: form.topic,
+        accessStartAt: fromLocalInput(form.accessStartAt),
+        accessEndAt: fromLocalInput(form.accessEndAt),
+        maxViewsPerStudent: form.maxViewsPerStudent === '' ? 0 : Number(form.maxViewsPerStudent),
       };
       if (editing) {
         if (form.youtubeUrl === editing.youtubeUrl) delete body.youtubeUrl;
@@ -252,6 +286,27 @@ export function TeacherLessonVideosView() {
               <div className="md:col-span-2"><ProtectedYouTubePlayer urlOrId={form.youtubeUrl} title={form.title || 'Preview'} /></div>
             )}
             <label className="block">
+              <span className="block font-semibold text-slate-600 mb-1">Topic / unit (students can filter by this)</span>
+              <input value={form.topic} onChange={set('topic')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" placeholder="e.g. Mechanics" />
+            </label>
+            <label className="block">
+              <span className="block font-semibold text-slate-600 mb-1">Max views per student</span>
+              <input type="number" min="0" max="1000" value={form.maxViewsPerStudent} onChange={set('maxViewsPerStudent')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" placeholder="Empty = unlimited (e.g. 2)" />
+              <span className="text-[11px] text-slate-500">Each press of Play counts as one view. After that the video locks for the student.</span>
+            </label>
+            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="md:col-span-2 font-semibold text-slate-700">Viewing time period (optional)</div>
+              <label className="block">
+                <span className="block text-slate-600 mb-1">Open from</span>
+                <input type="datetime-local" value={form.accessStartAt} onChange={set('accessStartAt')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white" />
+              </label>
+              <label className="block">
+                <span className="block text-slate-600 mb-1">Watch until (locks automatically after this)</span>
+                <input type="datetime-local" value={form.accessEndAt} onChange={set('accessEndAt')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white" />
+              </label>
+              <div className="md:col-span-2 text-[11px] text-slate-500">Leave empty for no limit. For a special request from one student, ask the institute admin to unlock it for that student.</div>
+            </div>
+            <label className="block">
               <span className="block font-semibold text-slate-600 mb-1">Duration (minutes)</span>
               <input type="number" min="0" step="0.1" value={form.durationMinutes} onChange={set('durationMinutes')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" placeholder="Filled in automatically after first play" />
             </label>
@@ -294,6 +349,7 @@ export function TeacherLessonVideosView() {
               <th className="p-3">Length</th>
               <th className="p-3">Status</th>
               <th className="p-3">Availability</th>
+              <th className="p-3">Access rules</th>
               <th className="p-3 text-center">Students</th>
               <th className="p-3 text-center">Play clicks</th>
               <th className="p-3 text-center">Failed</th>
@@ -303,9 +359,9 @@ export function TeacherLessonVideosView() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={10} className="p-6 text-center text-slate-500">Loading...</td></tr>
+              <tr><td colSpan={11} className="p-6 text-center text-slate-500">Loading...</td></tr>
             ) : videos.length === 0 ? (
-              <tr><td colSpan={10} className="p-6 text-center text-slate-500">No videos yet. Click "Add video" to add your first lesson video.</td></tr>
+              <tr><td colSpan={11} className="p-6 text-center text-slate-500">No videos yet. Click "Add video" to add your first lesson video.</td></tr>
             ) : videos.map((v) => (
               <tr key={v._id}>
                 <td className="p-3">
@@ -325,6 +381,7 @@ export function TeacherLessonVideosView() {
                     {Object.entries(AVAILABILITY).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}
                   </select>
                 </td>
+                <td className={`p-3 ${lockSummary(v).cls}`}>{v.topic && <div className="text-slate-500">{v.topic}</div>}{lockSummary(v).text}</td>
                 <td className="p-3 text-center">{v.stats?.students || 0}</td>
                 <td className="p-3 text-center">{v.stats?.userInitiatedAttempts || 0}</td>
                 <td className={`p-3 text-center ${v.stats?.failedPlaybacks ? 'text-rose-600 font-bold' : ''}`}>{v.stats?.failedPlaybacks || 0}</td>

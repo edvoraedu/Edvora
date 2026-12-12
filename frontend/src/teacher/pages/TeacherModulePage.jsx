@@ -4,6 +4,7 @@ import { TEACHER_NAV } from '../navConfig';
 import { WorkspaceView, ContentView } from './modules/WorkspaceAndContentViews';
 import { TeacherLessonVideosView, TeacherVideoMonitoringView } from './modules/TeacherVideoViews';
 import { TimetableView, StudentsView } from './modules/TimetableAndStudentViews';
+import TeacherLiveClassesView from './modules/TeacherLiveClassesView';
 import { AttendanceView, AssignmentsView } from './modules/AttendanceAndAssignmentViews';
 import { ExamsView, PerformanceView } from './modules/ExamsAndPerformanceViews';
 import { FeesView, CommsView, CertsView, AccountView } from './modules/FeesCommsCertsAccountViews';
@@ -32,6 +33,7 @@ export default function TeacherModulePage({ moduleId }) {
   let ViewComponent = VIEW_MAP[moduleId];
   if (moduleId === 'content' && activeSubtab === 'videos') ViewComponent = TeacherLessonVideosView;
   if (moduleId === 'content' && activeSubtab === 'video-monitoring') ViewComponent = TeacherVideoMonitoringView;
+  if (moduleId === 'timetable' && (activeSubtab === 'upcoming' || activeSubtab === 'create-live')) ViewComponent = TeacherLiveClassesView;
 
   return (
     <div className="space-y-5">

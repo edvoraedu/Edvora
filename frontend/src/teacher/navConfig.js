@@ -58,8 +58,7 @@ export const TEACHER_NAV = [
     basePath: '/teacher/timetable',
     tabs: [
       { id: 'my-timetable', title: 'My Timetable', path: '/teacher/timetable/my-timetable' },
-      { id: 'upcoming', title: 'Upcoming Classes', path: '/teacher/timetable/upcoming' },
-      { id: 'create-live', title: 'Create Live Sessions', path: '/teacher/timetable/create-live' },
+      { id: 'upcoming', title: 'Live Zoom Classes', path: '/teacher/timetable/upcoming' },
     ],
   },
   {

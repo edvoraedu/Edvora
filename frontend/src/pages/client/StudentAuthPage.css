@@ -18,7 +18,7 @@
   justify-content: center;
   padding: 2rem 1.5rem;
   overflow: hidden;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif;
 }
 
 .edu-auth-bg-glow {

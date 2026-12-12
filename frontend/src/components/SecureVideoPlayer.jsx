@@ -25,7 +25,11 @@ const HEARTBEAT_EVERY_S = 15;
 const NON_RETRYABLE = new Set([
   'NOT_ENROLLED', 'VIDEO_UNAVAILABLE', 'VIDEO_PROCESSING', 'NO_VIDEO', 'NOT_FOUND',
   'VIDEO_NOT_FOUND', 'EMBED_BLOCKED', 'INVALID_PARAM', 'SERVER_NOT_CONFIGURED', 'BAD_REQUEST',
+  'ACCESS_EXPIRED', 'NOT_YET_OPEN', 'VIEW_LIMIT_REACHED',
 ]);
+
+// Teacher-set locks (time period / view limit)
+const LOCK_CODES = ['ACCESS_EXPIRED', 'NOT_YET_OPEN', 'VIEW_LIMIT_REACHED'];
 
 const YT_ERRORS = {
   2: { code: 'INVALID_PARAM', message: 'The video reference is invalid.', retryable: false },
@@ -36,8 +40,14 @@ const YT_ERRORS = {
 };
 
 const UNAVAILABLE_MESSAGES = {
-  VIDEO_NOT_FOUND: 'This video is not available at the moment. Your teacher has been notified through the activity report.',
-  EMBED_BLOCKED: 'This video cannot be played right now. Your teacher needs to allow embedding for it.',
+  VIDEO_NOT_FOUND: 'මෙම වීඩියෝව දැනට ලබාගත නොහැක. ගුරුවරයාට මේ ගැන දැනුම් දී ඇත.',
+  EMBED_BLOCKED: 'මෙම වීඩියෝව දැන් නැරඹිය නොහැක. ගුරුවරයා විසින් embedding සක්‍රිය කළ යුතුය.',
+  VIDEO_UNAVAILABLE: 'ගුරුවරයා මෙම වීඩියෝව තාවකාලිකව අක්‍රිය කර ඇත. පසුව නැවත බලන්න.',
+  VIDEO_PROCESSING: 'මෙම වීඩියෝව තවම සකස් වෙමින් පවතී. පසුව නැවත බලන්න.',
+  NOT_ENROLLED: 'ඔබ මෙම පාඨමාලාවට ලියාපදිංචි වී නැත.',
+  ACCESS_EXPIRED: 'මෙම වීඩියෝව නැරඹිය හැකි කාල සීමාව අවසන් වී ඇත. විශේෂ ඉල්ලීමක් සඳහා ආයතනය අමතන්න.',
+  NOT_YET_OPEN: 'මෙම වීඩියෝව තවම නැරඹීමට විවෘත කර නැත.',
+  VIEW_LIMIT_REACHED: 'මෙම වීඩියෝව නැරඹිය හැකි උපරිම වාර ගණන අවසන් වී ඇත. විශේෂ ඉල්ලීමක් සඳහා ආයතනය අමතන්න.',
 };
 
 // ---------- YouTube IFrame API loader (singleton) ----------
@@ -92,7 +102,7 @@ const WATERMARK_SPOTS = [
 
 const posKey = (lessonId) => `edvora_video_pos_${lessonId}`;
 
-export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
+export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocked }) {
   const containerRef = useRef(null);
   const hostRef = useRef(null);
   const playerRef = useRef(null);
@@ -112,6 +122,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
 
   const [phase, setPhase] = useState('idle'); // idle|starting|loading|ready|playing|paused|retrying|error|unavailable|ended
   const [message, setMessage] = useState('');
+  const [errorCode, setErrorCode] = useState('');
   const [retryIn, setRetryIn] = useState(0);
   const [time, setTime] = useState({ current: 0, duration: 0 });
   const [muted, setMuted] = useState(false);
@@ -119,6 +130,13 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
   const [watermark, setWatermark] = useState(null);
   const [spot, setSpot] = useState(0);
   const [securityWarning, setSecurityWarning] = useState('');
+  // Privacy screen: the video area goes black while the page is not in focus
+  // (another app, snipping tool, screen recorder window, tab switch) and for a
+  // few seconds after a screenshot key. Best effort: browsers cannot detect
+  // every recorder, unlike banking apps on Android (FLAG_SECURE).
+  const [blackout, setBlackout] = useState(false);
+  const onLockedRef = useRef(onLocked);
+  onLockedRef.current = onLocked;
 
   const clearTimer = (name) => {
     const t = timersRef.current[name];
@@ -172,7 +190,9 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
         failureReportedRef.current = true;
         sendEvent('error', { code, message: msg, fatal: true });
       }
-      const unavailable = ['VIDEO_UNAVAILABLE', 'VIDEO_PROCESSING', 'VIDEO_NOT_FOUND', 'EMBED_BLOCKED', 'NO_VIDEO', 'NOT_FOUND'].includes(code);
+      const unavailable = ['VIDEO_UNAVAILABLE', 'VIDEO_PROCESSING', 'VIDEO_NOT_FOUND', 'EMBED_BLOCKED', 'NO_VIDEO', 'NOT_FOUND', ...LOCK_CODES].includes(code);
+      if (LOCK_CODES.includes(code)) onLockedRef.current?.(code);
+      setErrorCode(code);
       setPhase(unavailable ? 'unavailable' : 'error');
       setMessage(UNAVAILABLE_MESSAGES[code] || msg);
       return;
@@ -185,7 +205,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
         sendEvent('error', { code, message: `${msg} (gave up after ${MAX_AUTO_RETRIES} automatic retries)`, fatal: true });
       }
       setPhase('error');
-      setMessage(`${msg}. Please check your connection and press Retry.`);
+      setMessage(`${msg}. ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර "නැවත උත්සාහ කරන්න" ඔබන්න.`);
       return;
     }
 
@@ -354,6 +374,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
         sessionRef.current = null;
         kind = 'user';
         setPhase('starting');
+        setErrorCode('');
       } else if (!sessionRef.current) {
         // The first session request itself failed: same click, still not counted twice
         kind = 'user';
@@ -446,37 +467,78 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
       if (k === 'printscreen' && e.type !== 'keyup') return;
       if (e.type === 'keyup' && k !== 'printscreen') return;
       if (k === 'printscreen') {
-        flagSecurity('printscreen', 'Screenshots and screen recording of lessons are not allowed. This video is watermarked with your details.');
+        flagSecurity('printscreen', 'පාඩම් වීඩියෝ Screenshot හෝ Screen Record කිරීමට අවසර නැත. වීඩියෝවේ ඔබගේ නම සහ ID සටහන් වී ඇත.');
+        setBlackout(true);
+        clearTimer('blackout');
+        timersRef.current.blackout = setTimeout(() => setBlackout(!document.hasFocus() || document.hidden), 4000);
+        try {
+          navigator.clipboard?.writeText?.('');
+        } catch {
+          // ignore
+        }
         try {
           playerRef.current?.pauseVideo?.();
         } catch {
           // ignore
         }
       } else if (e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(k)) {
-        flagSecurity('screenshot_shortcut', 'Screen capture shortcuts are not allowed during lessons.');
+        flagSecurity('screenshot_shortcut', 'පාඩම් අතරතුර Screen capture කෙටිමං භාවිතා කිරීමට අවසර නැත.');
+        setBlackout(true);
       } else if (mod && (k === 's' || k === 'u' || k === 'p')) {
         e.preventDefault();
       } else if (k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k))) {
         e.preventDefault();
-        flagSecurity('devtools_shortcut', 'Developer tools are not allowed while a lesson is playing.');
+        flagSecurity('devtools_shortcut', 'පාඩමක් අතරතුර Developer tools භාවිතා කිරීමට අවසර නැත.');
+      }
+    };
+    const pause = () => {
+      try {
+        if (playerRef.current?.getPlayerState?.() === 1) playerRef.current.pauseVideo();
+      } catch {
+        // ignore
       }
     };
     const onVisibility = () => {
       if (document.hidden) {
-        try {
-          if (playerRef.current?.getPlayerState?.() === 1) playerRef.current.pauseVideo();
-        } catch {
-          // ignore
-        }
+        setBlackout(true);
+        pause();
       }
+    };
+    // Focus moved to another window (Snipping Tool, recorder, other app)
+    const onBlur = () => {
+      // The YouTube iframe itself takes focus when clicked; that is not leaving the page
+      setTimeout(() => {
+        const inside = document.activeElement && containerRef.current?.contains(document.activeElement);
+        if (!document.hasFocus() && !inside) {
+          setBlackout(true);
+          pause();
+        }
+      }, 0);
+    };
+    const onFocus = () => {
+      clearTimer('blackout');
+      timersRef.current.blackout = setTimeout(() => setBlackout(false), 600);
+    };
+    // Mac Cmd+Shift+3/4/5 and Windows Win+Shift+S often fire only keydown of Shift/Meta
+    const onKeyDownGuard = (e) => {
+      if ((e.key === 'Meta' || e.key === 'OS') && e.shiftKey) setBlackout(true);
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKey, true);
+    window.addEventListener('keydown', onKeyDownGuard, true);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
+    const onBeforePrint = () => setBlackout(true);
+    window.addEventListener('beforeprint', onBeforePrint);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keyup', onKey, true);
+      window.removeEventListener('keydown', onKeyDownGuard, true);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeprint', onBeforePrint);
     };
   }, [flagSecurity]);
 
@@ -570,7 +632,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
               <Play className="w-8 h-8 ml-1" />
             </span>
             <span className="text-sm font-semibold">{title}</span>
-            <span className="text-[11px] text-slate-400 flex items-center gap-1"><Lock className="w-3 h-3" /> Protected lesson video</span>
+            <span className="text-[11px] text-slate-400 flex items-center gap-1"><Lock className="w-3 h-3" /> ආරක්ෂිත පාඩම් වීඩියෝව</span>
           </button>
         )}
 
@@ -580,11 +642,11 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
             <RefreshCw className="w-10 h-10 text-violet-400 animate-spin" />
             {phase === 'retrying' ? (
               <>
-                <p className="text-sm font-semibold">Connection problem, trying again{retryIn ? ` in ${retryIn}s` : ''}...</p>
+                <p className="text-sm font-semibold">සම්බන්ධතා ගැටලුවක්, නැවත උත්සාහ කරමින්{retryIn ? ` (තත්පර ${retryIn})` : ''}...</p>
                 {message && <p className="text-xs text-slate-400">{message}</p>}
               </>
             ) : (
-              <p className="text-sm text-slate-300">Loading secure video...</p>
+              <p className="text-sm text-slate-300">ආරක්ෂිත වීඩියෝව පූරණය වෙමින්...</p>
             )}
           </div>
         )}
@@ -593,15 +655,15 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
         {['error', 'unavailable'].includes(phase) && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-slate-900 text-white text-center p-6">
             <AlertTriangle className={`w-10 h-10 ${phase === 'unavailable' ? 'text-amber-400' : 'text-rose-400'}`} />
-            <p className="text-sm font-semibold">{phase === 'unavailable' ? 'Video not available' : 'Video could not be loaded'}</p>
+            <p className="text-sm font-semibold">{phase === 'unavailable' ? 'වීඩියෝව නැරඹිය නොහැක' : 'වීඩියෝව පූරණය කළ නොහැකි විය'}</p>
             <p className="text-xs text-slate-300 max-w-md">{message}</p>
-            <button
+            {!LOCK_CODES.includes(errorCode) && <button
               type="button"
               onClick={() => runAttempt(true)}
               className="mt-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 rounded-lg text-sm font-semibold inline-flex items-center gap-2"
             >
-              <RefreshCw className="w-4 h-4" /> Retry
-            </button>
+              <RefreshCw className="w-4 h-4" /> නැවත උත්සාහ කරන්න
+            </button>}
           </div>
         )}
 
@@ -614,6 +676,15 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
           >
             <span className="w-16 h-16 rounded-full bg-violet-600 flex items-center justify-center"><Play className="w-8 h-8 ml-1 text-white" /></span>
           </button>
+        )}
+
+        {/* Privacy screen (black) */}
+        {blackout && showPlayer && (
+          <div className="absolute inset-0 z-[45] bg-black flex flex-col items-center justify-center gap-2 text-center p-6" onClick={() => setBlackout(false)}>
+            <ShieldAlert className="w-8 h-8 text-slate-500" />
+            <p className="text-sm text-slate-300 font-semibold">වීඩියෝව සඟවා ඇත</p>
+            <p className="text-xs text-slate-500 max-w-sm">ආරක්ෂාව සඳහා, ඔබ වෙනත් window එකකට ගිය විට හෝ screenshot ගැනීමට උත්සාහ කළ විට වීඩියෝව කළු වේ. නැවත නැරඹීමට මෙතන ක්ලික් කරන්න.</p>
+          </div>
         )}
 
         {/* Security warning */}
@@ -639,7 +710,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress }) {
                 {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
               <span className="text-xs tabular-nums">{formatClock(time.current)} / {formatClock(time.duration)}</span>
-              <span className="ml-auto text-[11px] text-white/70 flex items-center gap-1"><Lock className="w-3 h-3" /> Protected</span>
+              <span className="ml-auto text-[11px] text-white/70 flex items-center gap-1"><Lock className="w-3 h-3" /> ආරක්ෂිතයි</span>
               <button type="button" onClick={toggleFullscreen} className="hover:text-violet-300" aria-label="Fullscreen">
                 {fullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
               </button>

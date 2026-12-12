@@ -79,6 +79,8 @@ export const SUPER_ADMIN_NAV = [
     icon: UserCheck,
     basePath: '/super-admin/admissions',
     tabs: [
+      { id: 'registrations', title: 'Registered Students', path: '/super-admin/admissions/registrations' },
+      { id: 'promo-codes', title: 'Promo Codes', path: '/super-admin/admissions/promo-codes' },
       { id: 'applications', title: 'New Applications', path: '/super-admin/admissions/applications' },
       { id: 'registration', title: 'Student Registration', path: '/super-admin/admissions/registration' },
       { id: 'enrollment', title: 'Enrollment Management', path: '/super-admin/admissions/enrollment' },
@@ -122,7 +124,9 @@ export const SUPER_ADMIN_NAV = [
     tabs: [
       { id: 'students', title: 'Student Analytics', path: '/super-admin/reports/students' },
       { id: 'teachers', title: 'Teacher Analytics', path: '/super-admin/reports/teachers' },
-      { id: 'videos', title: 'Video Monitoring', path: '/super-admin/reports/videos' }
+      { id: 'videos', title: 'Video Monitoring', path: '/super-admin/reports/videos' },
+      { id: 'teacher-insights', title: 'All Teachers (Full View)', path: '/super-admin/reports/teacher-insights' },
+      { id: 'video-unlocks', title: 'Special Video Access', path: '/super-admin/reports/video-unlocks' }
     ]
   },
   {

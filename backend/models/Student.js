@@ -379,11 +379,39 @@ const studentSchema = new mongoose.Schema({
     },
     deliveredAt: { type: Date }
   },
+  // Optional promo / referral code entered at registration (stored uppercase)
+  promoCode: {
+    type: String,
+    trim: true,
+    uppercase: true,
+    default: ''
+  },
+  approvedAt: {
+    type: Date,
+    default: null
+  },
+  rejectedAt: {
+    type: Date,
+    default: null
+  },
+  rejectionReason: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  // When the "login details / registration confirmed" SMS was last sent
+  credentialsSmsSentAt: {
+    type: Date,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now
   }
 });
+
+studentSchema.index({ promoCode: 1 });
+studentSchema.index({ registrationStatus: 1, createdAt: -1 });
 
 // Hash password before saving if modified
 studentSchema.pre('save', async function(next) {

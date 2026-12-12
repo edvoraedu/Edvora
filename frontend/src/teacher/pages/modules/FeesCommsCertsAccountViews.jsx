@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2 } from 'lucide-react';
 import { TEACHER_STUDENTS } from '../../teacherData';
+import { staffApi } from '../../../utils/videoApi';
 
 export function FeesView({ subtab }) {
   const [feeClassFilter, setFeeClassFilter] = useState('All Classes');
@@ -1341,20 +1342,48 @@ export function CertsView({ subtab }) {
   );
 }
 
+function ChangePasswordForm() {
+  const [form, setForm] = useState({ current: '', next: '', confirm: '' });
+  const [msg, setMsg] = useState({ type: '', text: '' });
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMsg({ type: '', text: '' });
+    if (form.next.length < 6) return setMsg({ type: 'err', text: 'New password must be at least 6 characters.' });
+    if (form.next !== form.confirm) return setMsg({ type: 'err', text: 'New password and confirm password do not match.' });
+    setBusy(true);
+    try {
+      await staffApi('/admin/auth/change-password', { method: 'PUT', body: { currentPassword: form.current, newPassword: form.next } });
+      setForm({ current: '', next: '', confirm: '' });
+      setMsg({ type: 'ok', text: 'Password updated.' });
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 max-w-md text-xs">
+      <h2 className="text-sm font-bold text-slate-900">Change Password</h2>
+      {msg.text && (
+        <div className={`p-2.5 rounded-lg border ${msg.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>{msg.text}</div>
+      )}
+      <input type="password" autoComplete="current-password" value={form.current} onChange={set('current')} placeholder="Current password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+      <input type="password" autoComplete="new-password" value={form.next} onChange={set('next')} placeholder="New password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+      <input type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} placeholder="Confirm password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+      <button type="submit" disabled={busy || !form.current} className="px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold disabled:opacity-50">{busy ? 'Saving...' : 'Update Password'}</button>
+    </form>
+  );
+}
+
 export function AccountView({ subtab }) {
   const [saved, setSaved] = useState('');
 
   if (subtab === 'password') {
-    return (
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3 max-w-md text-xs">
-        <h2 className="text-sm font-bold text-slate-900">Change Password</h2>
-        {saved && <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg">{saved}</div>}
-        <input type="password" placeholder="Current password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
-        <input type="password" placeholder="New password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
-        <input type="password" placeholder="Confirm password" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
-        <button type="button" onClick={() => setSaved('Password updated!')} className="px-4 py-2 bg-violet- text-white rounded-lg font-semibold">Update Password</button>
-      </div>
-    );
+    return <ChangePasswordForm />;
   }
 
   if (subtab === 'qualifications' || subtab === 'experience') {

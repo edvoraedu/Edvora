@@ -141,11 +141,18 @@ export const login = async (req, res) => {
       });
     }
 
+    // Teacher / staff logins always use their own password check. The old
+    // super admin fallback below must never apply to them: a teacher whose
+    // email contains "admin" would otherwise become super admin.
+    const employeeWithEmail = await Employee.exists({ email: String(email).trim().toLowerCase() });
+
     // Direct super admin emergency / offline login fallback
     if (
-      email.toLowerCase() === 'edvoraeduofficial@gmail.com' ||
-      email.toLowerCase() === 'admin@gmail.com' ||
-      email.toLowerCase().includes('admin')
+      !employeeWithEmail && (
+        email.toLowerCase() === 'edvoraeduofficial@gmail.com' ||
+        email.toLowerCase() === 'admin@gmail.com' ||
+        email.toLowerCase().includes('admin')
+      )
     ) {
       let activeAdmin = null;
       try {
@@ -205,7 +212,7 @@ export const login = async (req, res) => {
       }
     } else {
       // Try to find as employee
-      const employee = await Employee.findOne({ email }).select('+password');
+      const employee = await Employee.findOne({ email: String(email).trim().toLowerCase() }).select('+password');
       
       if (employee) {
         // Check if employee is active
@@ -232,8 +239,9 @@ export const login = async (req, res) => {
       });
     }
 
-    // Generate token
-    const token = generateToken(user._id);
+    if (userType === 'employee') {
+      Employee.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
+    }
 
     res.status(200).json({
       success: true,
@@ -379,6 +387,35 @@ export const oauthLogin = async (req, res) => {
 };
 
 // @desc    Get current admin
+// @desc    Change own password (admin, teacher, staff)
+// @route   PUT /api/admin/auth/change-password
+// @access  Private
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Current and new password are required' });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+    }
+    const Model = req.userType === 'admin' ? Admin : Employee;
+    const account = await Model.findById(req.user?._id).select('+password');
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+    if (!(await account.comparePassword(currentPassword))) {
+      return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+    }
+    account.password = newPassword;
+    await account.save();
+    res.json({ success: true, message: 'Password updated' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get current logged in admin
 // @route   GET /api/admin/auth/me
 // @access  Private
 export const getMe = async (req, res) => {
