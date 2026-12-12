@@ -585,7 +585,7 @@ export default function LandingPage() {
                   <span className="ev-live-dot" /> සජීවී
                 </div>
                 <div className="absolute bottom-0 inset-x-0 h-1.5 bg-white/20">
-                  <div className="ev-progress h-full bg-gradient-to-r from-teal-300 to-white" />
+                  <div className="ev-progress w-full h-full bg-gradient-to-r from-teal-300 to-white" />
                 </div>
               </div>
               <div className="flex items-center justify-between mt-4 px-1">
@@ -939,14 +939,14 @@ export default function LandingPage() {
         html.ev-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         html.ev-no-scrollbar::-webkit-scrollbar, html.ev-no-scrollbar body::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .ev-landing { font-family: var(--app-font, 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, sans-serif); }
-        .ev-landing h1, .ev-landing h2, .ev-landing h3 { letter-spacing: -0.02em; }
+        .ev-landing h1, .ev-landing h2, .ev-landing h3 { letter-spacing: normal; }
 
         /* Header */
         .ev-header-clear { background: transparent; border-bottom: 1px solid transparent; }
         .ev-header-solid {
           background: rgba(11,6,32,0.92);
-          backdrop-filter: saturate(160%) blur(18px);
-          -webkit-backdrop-filter: saturate(160%) blur(18px);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
           border-bottom: 1px solid rgba(255,255,255,0.08);
           box-shadow: 0 12px 32px -16px rgba(0,0,0,0.6);
         }
@@ -968,7 +968,7 @@ export default function LandingPage() {
         .ev-btn-glass {
           display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; border-radius: 0.9rem; color: #fff;
           background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22);
-          backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: all .25s ease;
+          transition: background .25s ease, transform .25s ease, border-color .25s ease;
         }
         .ev-btn-glass:hover { background: rgba(255,255,255,0.16); transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
         .ev-btn-white {
@@ -980,17 +980,16 @@ export default function LandingPage() {
         /* Gradient text */
         .ev-gradient-text {
           background: linear-gradient(90deg,#A78BFA 0%,#60A5FA 40%,#2DD4BF 70%,#A78BFA 100%);
-          background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
-          animation: ev-shine 6s linear infinite;
+          background-size: 100% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
         }
         section:not(.ev-hero) .ev-gradient-text { background-image: linear-gradient(90deg,#7C3AED 0%,#2563EB 45%,#0D9488 75%,#7C3AED 100%); }
         @keyframes ev-shine { to { background-position: 200% center; } }
 
-        .ev-rotator { display: inline-block; position: relative; vertical-align: bottom; }
-        .ev-rotator-word { display: inline-block; animation: ev-word-in .7s cubic-bezier(.2,.8,.2,1) both, ev-shine 6s linear infinite; }
+        .ev-rotator { display: inline-block; position: relative; vertical-align: baseline; max-width: 100%; }
+        .ev-rotator-word { display: inline-block; animation: ev-word-in .6s cubic-bezier(.2,.8,.2,1) both; }
         @keyframes ev-word-in {
-          from { opacity: 0; transform: translateY(0.45em) rotateX(-60deg); filter: blur(6px); }
-          to { opacity: 1; transform: none; filter: blur(0); }
+          from { opacity: 0; transform: translateY(0.35em); }
+          to { opacity: 1; transform: none; }
         }
 
         /* Hero */
@@ -1008,7 +1007,7 @@ export default function LandingPage() {
         .ev-glass-card {
           background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
           border: 1px solid rgba(255,255,255,0.18); border-radius: 1.75rem;
-          backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+          background-color: rgba(30,20,70,0.82);
           box-shadow: 0 30px 80px -20px rgba(0,0,0,0.6);
         }
         .ev-white-card { background: #fff; border-radius: 1.25rem; box-shadow: 0 25px 60px -15px rgba(15,10,50,0.55); }
@@ -1018,6 +1017,9 @@ export default function LandingPage() {
         @keyframes ev-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
         @keyframes ev-pop { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
 
+        @media (prefers-reduced-motion: reduce) {
+          .ev-landing *, .ev-landing *::before, .ev-landing *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        }
         .ev-orbit { position: absolute; border-radius: 50%; border: 1px dashed rgba(167,139,250,0.25); left: 50%; top: 50%; translate: -50% -50%; }
         .ev-orbit-1 { width: 560px; height: 560px; animation: ev-spin 60s linear infinite; }
         .ev-orbit-2 { width: 420px; height: 420px; border-color: rgba(96,165,250,0.2); animation: ev-spin 45s linear infinite reverse; }
@@ -1027,14 +1029,13 @@ export default function LandingPage() {
         @keyframes ev-ping { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,0.7); } 70% { box-shadow: 0 0 0 10px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
         .ev-play-pulse { animation: ev-play 2.4s ease-in-out infinite; }
         @keyframes ev-play { 0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.5); } 50% { box-shadow: 0 0 0 18px rgba(255,255,255,0); } }
-        .ev-progress { animation: ev-progress 6s ease-in-out infinite; }
-        @keyframes ev-progress { from { width: 8%; } to { width: 92%; } }
+        .ev-progress { transform-origin: left; animation: ev-progress 6s ease-in-out infinite; }
+        @keyframes ev-progress { from { transform: scaleX(.08); } to { transform: scaleX(.92); } }
         .ev-bar { transform-origin: bottom; animation: ev-bar 1s cubic-bezier(.2,.8,.2,1) both; }
         @keyframes ev-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
         .ev-stats {
           border-radius: 1.5rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
-          backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
         }
         .ev-stat { padding: 1.75rem 1rem; text-align: center; position: relative; }
         .ev-stat + .ev-stat::before { content: ''; position: absolute; left: 0; top: 25%; bottom: 25%; width: 1px; background: rgba(255,255,255,0.12); }

@@ -1,45 +1,54 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 
 // Auth Pages
 import LandingPage from './pages/client/LandingPage';
-import StudentAuthPage from './pages/client/StudentAuthPage';
-import StudentRegisterPage from './pages/client/StudentRegisterPage';
-import LoginPage from './pages/admin/LoginPage';
-import SuperAdminLoginPage from './pages/super-admin/SuperAdminLoginPage';
+const StudentAuthPage = lazy(() => import('./pages/client/StudentAuthPage'));
+const StudentRegisterPage = lazy(() => import('./pages/client/StudentRegisterPage'));
+const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
+const SuperAdminLoginPage = lazy(() => import('./pages/super-admin/SuperAdminLoginPage'));
 
 // Super Admin Suite
-import SuperAdminLayout from './super-admin/SuperAdminLayout';
-import SuperAdminDashboardPage from './super-admin/pages/SuperAdminDashboardPage';
-import SuperAdminModulePage from './super-admin/pages/SuperAdminModulePage';
+const SuperAdminLayout = lazy(() => import('./super-admin/SuperAdminLayout'));
+const SuperAdminDashboardPage = lazy(() => import('./super-admin/pages/SuperAdminDashboardPage'));
+const SuperAdminModulePage = lazy(() => import('./super-admin/pages/SuperAdminModulePage'));
 
 // Teacher Suite
-import TeacherLayout from './teacher/TeacherLayout';
-import TeacherDashboardPage from './teacher/pages/TeacherDashboardPage';
-import TeacherModulePage from './teacher/pages/TeacherModulePage';
+const TeacherLayout = lazy(() => import('./teacher/TeacherLayout'));
+const TeacherDashboardPage = lazy(() => import('./teacher/pages/TeacherDashboardPage'));
+const TeacherModulePage = lazy(() => import('./teacher/pages/TeacherModulePage'));
 import ProtectedRoute from './components/ProtectedRoute';
 
 // Student Suite
-import StudentLayout from './student/StudentLayout';
-import StudentDashboardPage from './student/pages/StudentDashboardPage';
-import StudentHomeView from './student/pages/StudentHomeView';
-import TeachersDirectoryPage from './pages/client/TeachersDirectoryPage';
-import TeacherProfilePage from './pages/client/TeacherProfilePage';
+const StudentLayout = lazy(() => import('./student/StudentLayout'));
+const StudentDashboardPage = lazy(() => import('./student/pages/StudentDashboardPage'));
+const StudentHomeView = lazy(() => import('./student/pages/StudentHomeView'));
+const TeachersDirectoryPage = lazy(() => import('./pages/client/TeachersDirectoryPage'));
+const TeacherProfilePage = lazy(() => import('./pages/client/TeacherProfilePage'));
 
 // Student dashboard: the overview is the Sinhala home on real data
 function StudentDashboardRoute() {
   const { subtab } = useParams();
   return !subtab || subtab === 'overview' ? <StudentHomeView /> : <StudentDashboardPage />;
 }
-import StudentModulePage from './student/pages/StudentModulePage';
+const StudentModulePage = lazy(() => import('./student/pages/StudentModulePage'));
 import StudentProtectedRoute from './components/StudentProtectedRoute';
 
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SettingsProvider } from './context/SettingsContext';
-import { TeacherProvider } from './context/TeacherContext';
 
 import './App.css';
+
+// Shown while a portal's code is downloading (each portal loads on demand)
+function PageLoader() {
+  return (
+    <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid #E9E5F7', borderTopColor: '#6D28D9', animation: 'ev-page-spin .8s linear infinite' }} />
+      <style>{'@keyframes ev-page-spin { to { transform: rotate(360deg); } }'}</style>
+    </div>
+  );
+}
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -118,6 +127,7 @@ const App = () => {
           <NotificationProvider>
             <Router>
               <div className="app">
+                <Suspense fallback={<PageLoader />}>
                 <Routes>
                   {/* Public Landing Page */}
                   <Route path="/" element={<LandingPage />} />
@@ -305,6 +315,7 @@ const App = () => {
                   {/* Fallback */}
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                </Suspense>
               </div>
             </Router>
           </NotificationProvider>
