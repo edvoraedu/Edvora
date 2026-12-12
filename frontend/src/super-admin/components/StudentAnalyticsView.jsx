@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, RefreshCw, Users, BarChart2, PieChart } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = ['All Grades', ...Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`)];
 const PERIOD_OPTIONS = ['All Time', 'This Month', 'Last 3 Months', 'This Year'];
@@ -19,8 +20,8 @@ export default function StudentAnalyticsView() {
     setLoading(true);
     try {
       const [stuRes, feeRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/students/manage`),
-        fetch(`${API_CONFIG.API_URL}/students/finance/student-fees`),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/student-fees`, { noRedirect: true }),
       ]);
       const [stuData, feeData] = await Promise.all([stuRes.json(), feeRes.json()]);
       if (stuRes.ok && stuData.success) {

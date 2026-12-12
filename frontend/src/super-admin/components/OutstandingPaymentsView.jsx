@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MessageCircle, BellRing, RefreshCw, CheckCircle2, X } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
 
@@ -23,8 +24,8 @@ export default function OutstandingPaymentsView() {
     setLoading(true);
     try {
       const [feesRes, stuRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/students/finance/student-fees`),
-        fetch(`${API_CONFIG.API_URL}/students/manage`),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/student-fees`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true }),
       ]);
       const feesData = await feesRes.json();
       const stuData = await stuRes.json();

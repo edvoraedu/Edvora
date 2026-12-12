@@ -9,6 +9,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -46,8 +47,8 @@ export default function PaymentCollectionView() {
     setLoading(true);
     try {
       const [payRes, stuRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/students/finance/payments`),
-        fetch(`${API_CONFIG.API_URL}/students/manage`),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/payments`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true }),
       ]);
       const payData = await payRes.json();
       const stuData = await stuRes.json();
@@ -81,7 +82,7 @@ export default function PaymentCollectionView() {
     e.preventDefault();
     if (!form.studentId || !form.amount) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/collect`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/collect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -89,6 +90,7 @@ export default function PaymentCollectionView() {
           amount: Number(form.amount),
           paymentType: 'Monthly Fee',
         }),
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {

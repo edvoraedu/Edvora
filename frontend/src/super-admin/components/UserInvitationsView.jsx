@@ -11,6 +11,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const generateRandomPassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -58,14 +59,17 @@ export default function UserInvitationsView() {
 
   const fetchInvitations = useCallback(async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/invitations?status=Pending`);
-      const data = await res.json();
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/invitations?status=Pending`, { noRedirect: true });
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setInvitations(data.data || []);
+      } else {
+        setErrorMsg(data.message || 'Unable to load pending student registrations.');
       }
     } catch {
-      // ignore offline
+      setErrorMsg('Connection error while loading pending student registrations.');
     } finally {
       setLoading(false);
     }
@@ -108,7 +112,7 @@ export default function UserInvitationsView() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch(
+      const res = await authenticatedFetch(
         `${API_CONFIG.API_URL}/students/invitations/${acceptTarget._id}/accept`,
         {
           method: 'POST',
@@ -119,6 +123,7 @@ export default function UserInvitationsView() {
             admissionPaid,
             paymentMethod,
           }),
+          noRedirect: true,
         }
       );
       const data = await res.json();
@@ -144,8 +149,9 @@ export default function UserInvitationsView() {
   const handleReject = async (student) => {
     if (!window.confirm(`Reject registration for ${student.name} (${student.studentId})?`)) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/invitations/${student._id}/reject`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/invitations/${student._id}/reject`, {
         method: 'POST',
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Trash2, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const CATEGORIES = ['All', 'Rent', 'Utilities', 'Salaries', 'Printing', 'Equipment', 'Maintenance', 'Other'];
 const MONTHS = ['All', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -24,7 +25,7 @@ export default function ExpensesView() {
   const fetchExpenses = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/expenses`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/expenses`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) setExpenses(data.data || []);
     } catch {
@@ -42,10 +43,11 @@ export default function ExpensesView() {
     e.preventDefault();
     if (!form.amount || Number(form.amount) <= 0) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/expenses`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/expenses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, amount: Number(form.amount) }),
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -69,8 +71,9 @@ export default function ExpensesView() {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this expense record?')) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/expenses/${id}`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/expenses/${id}`, {
         method: 'DELETE',
+        noRedirect: true,
       });
       if (res.ok) {
         setNotice('Expense deleted.');

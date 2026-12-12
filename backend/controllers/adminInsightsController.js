@@ -230,7 +230,7 @@ export const approveStudentRegistration = async (req, res) => {
     await student.save();
 
     // Approve this student's pending course enrollments
-    const pending = await CourseEnrollment.find({ studentId: student._id, status: 'pending' });
+    const pending = await CourseEnrollment.find({ studentId: student._id, status: { $regex: /^pending$/i } });
     for (const e of pending) {
       e.status = 'approved';
       e.approvedBy = req.user?._id || null;

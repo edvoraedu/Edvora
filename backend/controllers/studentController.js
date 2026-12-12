@@ -1316,14 +1316,34 @@ export const studentAuthSignup = async (req, res) => {
         student.teacherName = resolvedTeacherNames.join(', ');
       }
 
+      const wasActiveAdminRecord = student.registrationStatus === 'Active';
+      if (!wasActiveAdminRecord) {
+        student.registrationStatus = 'Pending';
+        student.rejectedAt = null;
+        student.rejectionReason = '';
+      }
+
       await student.save();
-      enrollDebug('existing student record updated', String(student._id));
+      enrollDebug('existing student record updated', String(student._id), 'registrationStatus =', student.registrationStatus);
 
       const linkedEnrollment = await createPendingCourseEnrollment(student._id, courseId);
 
       const populatedStudent = await Student.findById(student._id)
         .populate('subjects', 'name category price description duration image')
         .populate('subjectPrices.subjectId', 'name price');
+
+      if (!wasActiveAdminRecord) {
+        return res.status(200).json({
+          success: true,
+          message: linkedEnrollment.enrollment && !linkedEnrollment.warning
+            ? 'Your registration and course enrollment request have been submitted for approval. You will receive login credentials after approval.'
+            : 'Your registration details have been updated and submitted for Super Admin approval.',
+          isLinkedToAdminRecord: false,
+          data: populatedStudent,
+          enrollment: linkedEnrollment.enrollment,
+          enrollmentWarning: linkedEnrollment.warning
+        });
+      }
 
       return res.status(200).json({
         success: true,
@@ -2375,10 +2395,14 @@ export const getGradeStudentCounts = async (req, res) => {
 // @route   GET /api/students/manage
 export const getAllStudentsAdmin = async (req, res) => {
   try {
-    const students = await Student.find({ registrationStatus: { $ne: 'Pending' } })
-      .select('-password')
-      .sort({ createdAt: -1 })
-      .lean();
+    const includePending = req.query.includePending === 'true';
+    const [students, pending] = await Promise.all([
+      Student.find(includePending ? {} : { registrationStatus: { $ne: 'Pending' } })
+        .select('-password')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Student.countDocuments({ registrationStatus: 'Pending' }),
+    ]);
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -2392,7 +2416,7 @@ export const getAllStudentsAdmin = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      kpis: { total, active, inactive, newThisMonth },
+      kpis: { total, active, inactive, pending, newThisMonth },
       data: students,
     });
   } catch (error) {
@@ -2562,8 +2586,11 @@ export const deleteStudentAdmin = async (req, res) => {
 // @route   GET /api/students/invitations
 export const getStudentInvitations = async (req, res) => {
   try {
-    const statusFilter = req.query.status || 'Pending';
-    const query = statusFilter === 'All' ? {} : { registrationStatus: statusFilter };
+    const statusFilter = String(req.query.status || 'Pending').trim();
+    const escaped = statusFilter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const query = statusFilter.toLowerCase() === 'all'
+      ? {}
+      : { registrationStatus: { $regex: new RegExp(`^${escaped}$`, 'i') } };
     const invitations = await Student.find(query)
       .select('-password')
       .sort({ createdAt: -1 })
@@ -2594,11 +2621,28 @@ export const acceptStudentInvitation = async (req, res) => {
 
     const feeAmount = Math.max(0, Number(admissionFee) || 0);
     student.password = password.trim();
-    student.username = student.studentId.toLowerCase();
+    student.username = student.email || student.studentId.toLowerCase();
     student.registrationStatus = 'Active';
+    student.isRegistered = true;
+    student.approvedAt = new Date();
+    student.rejectedAt = null;
+    student.rejectionReason = '';
     student.admissionFee = feeAmount;
     student.paymentStatus = admissionPaid ? 'Paid' : 'Pending';
     await student.save();
+
+    // Also approve any pending course enrollment requests for this student
+    const pendingEnrollments = await CourseEnrollment.find({
+      studentId: student._id,
+      status: { $regex: /^pending$/i },
+    });
+    for (const enrollment of pendingEnrollments) {
+      enrollment.status = 'approved';
+      enrollment.approvedBy = req.user?._id || null;
+      enrollment.approvedAt = new Date();
+      await enrollment.save();
+      await Course.updateOne({ _id: enrollment.courseId }, { $addToSet: { enrolledStudents: student._id } });
+    }
 
     let paymentRecord = null;
     if (admissionPaid && feeAmount > 0) {
@@ -2641,8 +2685,24 @@ export const rejectStudentInvitation = async (req, res) => {
     if (!student) {
       return res.status(404).json({ success: false, message: 'Invitation not found.' });
     }
+    const reason = String(req.body?.reason || '').trim().slice(0, 500);
     student.registrationStatus = 'Inactive';
+    student.rejectedAt = new Date();
+    student.rejectionReason = reason;
     await student.save();
+
+    await CourseEnrollment.updateMany(
+      { studentId: student._id, status: { $regex: /^pending$/i } },
+      {
+        $set: {
+          status: 'rejected',
+          rejectionReason: reason || 'Registration rejected',
+          approvedAt: new Date(),
+          approvedBy: req.user?._id || null,
+        },
+      }
+    );
+
     return res.status(200).json({
       success: true,
       message: `${student.studentId} rejected.`,

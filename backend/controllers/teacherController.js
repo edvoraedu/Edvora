@@ -9,6 +9,27 @@ import CourseEnrollment from '../models/CourseEnrollment.js';
 import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
+import { uploadToS3 } from '../services/s3Service.js';
+
+const ALLOWED_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
+
+const normalizeTeacherGrades = (grades) => {
+  if (!Array.isArray(grades)) return [];
+  const clean = [];
+  for (const raw of grades) {
+    const g = String(raw || '').trim();
+    if (!g) continue;
+    const found = ALLOWED_GRADES.find((a) => a.toLowerCase() === g.toLowerCase());
+    const val = found || g;
+    if (!clean.includes(val)) clean.push(val);
+  }
+  return clean;
+};
+
+const normalizeStringList = (val) => {
+  const arr = Array.isArray(val) ? val : String(val || '').split(',');
+  return Array.from(new Set(arr.map((s) => String(s || '').trim()).filter(Boolean)));
+};
 
 // ==================== COURSE MANAGEMENT ====================
 
@@ -923,5 +944,117 @@ export const getTeacherDashboard = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// ==================== TEACHER OWN PROFILE ====================
+
+// @desc    Get logged-in teacher profile
+// @route   GET /api/teacher/profile
+// @access  Private (Teacher)
+export const getMyTeacherProfile = async (req, res) => {
+  try {
+    const teacher = await Employee.findById(req.user._id).select('-password');
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+    res.status(200).json({
+      success: true,
+      data: teacher
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update logged-in teacher public profile (qualifications, bio, subjects, grades, links)
+// @route   PUT /api/teacher/profile
+// @access  Private (Teacher)
+export const updateMyTeacherProfile = async (req, res) => {
+  try {
+    const teacher = await Employee.findById(req.user._id);
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+
+    const {
+      name,
+      nameSinhala,
+      nameWeb,
+      phone,
+      qualifications,
+      bio,
+      bioSinhala,
+      classDescription,
+      subjectIntroduction,
+      subjectStream,
+      subjects,
+      grades,
+      isPublicProfile,
+      facebookLink,
+      youtubeLink,
+      tiktokLink,
+      instagramLink,
+      websiteLink
+    } = req.body || {};
+
+    if (name !== undefined && String(name).trim()) teacher.name = String(name).trim();
+    if (nameSinhala !== undefined) teacher.nameSinhala = String(nameSinhala || '').trim();
+    if (nameWeb !== undefined) teacher.nameWeb = String(nameWeb || '').trim();
+    if (phone !== undefined) teacher.phone = String(phone || '').trim();
+    if (qualifications !== undefined) teacher.qualifications = String(qualifications || '').trim();
+    if (bio !== undefined) teacher.bio = String(bio || '').trim();
+    if (bioSinhala !== undefined) teacher.bioSinhala = String(bioSinhala || '').trim();
+    if (classDescription !== undefined) teacher.classDescription = String(classDescription || '').trim();
+    if (subjectIntroduction !== undefined) teacher.subjectIntroduction = String(subjectIntroduction || '').trim();
+    if (subjectStream !== undefined) teacher.subjectStream = String(subjectStream || '').trim();
+    if (subjects !== undefined) teacher.subjects = normalizeStringList(subjects);
+    if (grades !== undefined) teacher.grades = normalizeTeacherGrades(grades);
+    if (isPublicProfile !== undefined) teacher.isPublicProfile = Boolean(isPublicProfile);
+    if (facebookLink !== undefined) teacher.facebookLink = String(facebookLink || '').trim();
+    if (youtubeLink !== undefined) teacher.youtubeLink = String(youtubeLink || '').trim();
+    if (tiktokLink !== undefined) teacher.tiktokLink = String(tiktokLink || '').trim();
+    if (instagramLink !== undefined) teacher.instagramLink = String(instagramLink || '').trim();
+    if (websiteLink !== undefined) teacher.websiteLink = String(websiteLink || '').trim();
+
+    await teacher.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: teacher.toJSON()
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Upload profile picture for logged-in teacher
+// @route   POST /api/teacher/profile/image
+// @access  Private (Teacher)
+export const uploadMyTeacherProfileImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please select an image file' });
+    }
+    const teacher = await Employee.findById(req.user._id);
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+
+    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    teacher.profileImage = imageUrl;
+    await teacher.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile picture uploaded successfully',
+      data: {
+        profileImage: imageUrl,
+        teacher: teacher.toJSON()
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

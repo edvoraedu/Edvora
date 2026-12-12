@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Eye, Edit, MessageCircle, RefreshCw, X } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const formatWhatsAppUrl = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '');
@@ -20,7 +21,7 @@ export default function ParentManagementView() {
   const fetchParentsFromStudents = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         const list = (data.data || [])
@@ -53,13 +54,14 @@ export default function ParentManagementView() {
     e.preventDefault();
     if (!editRow) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage/${editRow.id}`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage/${editRow.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           guardianName: editRow.name,
           guardianContact: editRow.phone === '—' ? '' : editRow.phone,
         }),
+        noRedirect: true,
       });
       if (res.ok) {
         setEditRow(null);

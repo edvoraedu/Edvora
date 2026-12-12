@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, DollarSign, TrendingUp, AlertCircle, Wallet } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const MONTHS = [
   'All', 'January', 'February', 'March', 'April', 'May', 'June',
@@ -17,7 +18,7 @@ export default function FinanceDashboardView() {
   const fetchSummary = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/summary?month=${encodeURIComponent(month)}`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/summary?month=${encodeURIComponent(month)}`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         setKpis(data.kpis || { revenue: 0, collected: 0, outstanding: 0, expenses: 0 });

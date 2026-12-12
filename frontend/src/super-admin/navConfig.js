@@ -55,6 +55,7 @@ export const SUPER_ADMIN_NAV = [
     basePath: '/super-admin/users',
     tabs: [
       { id: 'all', title: 'All Users', path: '/super-admin/users/all' },
+      { id: 'invitations', title: 'Student Approvals', path: '/super-admin/users/invitations' },
       { id: 'students', title: 'Student Management', path: '/super-admin/users/students' },
       { id: 'teachers', title: 'Teacher Management', path: '/super-admin/users/teachers' },
       { id: 'staff', title: 'Staff Management', path: '/super-admin/users/staff' },

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 export default function IncomeRevenueView() {
   const [period, setPeriod] = useState('All Time');
@@ -10,7 +11,7 @@ export default function IncomeRevenueView() {
   const fetchPayments = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/payments`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/payments`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) setPayments(data.data || []);
     } catch {

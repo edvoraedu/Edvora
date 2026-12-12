@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
-import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2, Camera, User, CheckCircle2, GraduationCap, Globe } from 'lucide-react';
 import { TEACHER_STUDENTS } from '../../teacherData';
 import { staffApi } from '../../../utils/videoApi';
+import API_CONFIG from '../../../config/api';
+import { getImageUrl } from '../../../utils/imageUtils';
+
+const TEACHER_GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 
 export function FeesView({ subtab }) {
   const [feeClassFilter, setFeeClassFilter] = useState('All Classes');
@@ -1379,41 +1383,444 @@ function ChangePasswordForm() {
   );
 }
 
-export function AccountView({ subtab }) {
-  const [saved, setSaved] = useState('');
+function TeacherProfileEditor() {
+  const fileRef = useRef(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [msg, setMsg] = useState({ type: '', text: '' });
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  const [subjectInput, setSubjectInput] = useState('');
+  const [form, setForm] = useState({
+    name: '',
+    nameWeb: '',
+    nameSinhala: '',
+    email: '',
+    phone: '',
+    profileImage: '',
+    subjectStream: '',
+    subjects: [],
+    grades: [],
+    qualifications: '',
+    bio: '',
+    classDescription: '',
+    facebookLink: '',
+    youtubeLink: '',
+    websiteLink: '',
+    isPublicProfile: true,
+  });
 
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [profRes, subjRes] = await Promise.all([
+          staffApi('/teacher/profile'),
+          fetch(`${API_CONFIG.API_URL}/subjects`).then((r) => r.json()).catch(() => ({})),
+        ]);
+        if (!active) return;
+        const t = profRes.data || {};
+        setForm({
+          name: t.name || '',
+          nameWeb: t.nameWeb || '',
+          nameSinhala: t.nameSinhala || '',
+          email: t.email || '',
+          phone: t.phone || '',
+          profileImage: t.profileImage || '',
+          subjectStream: t.subjectStream || '',
+          subjects: Array.isArray(t.subjects) ? t.subjects : [],
+          grades: Array.isArray(t.grades) ? t.grades : [],
+          qualifications: t.qualifications || '',
+          bio: t.bio || '',
+          classDescription: t.classDescription || '',
+          facebookLink: t.facebookLink || '',
+          youtubeLink: t.youtubeLink || '',
+          websiteLink: t.websiteLink || '',
+          isPublicProfile: t.isPublicProfile !== false,
+        });
+        if (Array.isArray(subjRes?.data)) {
+          const names = Array.from(new Set(subjRes.data.map((s) => s.name).filter(Boolean)));
+          setAvailableSubjects(names);
+        }
+      } catch (err) {
+        if (active) setMsg({ type: 'err', text: err.message || 'Failed to load profile.' });
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, []);
+
+  const handleUploadImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setMsg({ type: '', text: '' });
+    try {
+      const token = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${API_CONFIG.API_URL}/teacher/profile/image`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Image upload failed');
+      }
+      const nextImg = data.data?.profileImage || '';
+      setForm((f) => ({ ...f, profileImage: nextImg }));
+      try {
+        const stored = JSON.parse(localStorage.getItem('user') || '{}');
+        localStorage.setItem('user', JSON.stringify({ ...stored, profileImage: nextImg }));
+      } catch {
+        // ignore
+      }
+      setMsg({ type: 'ok', text: 'Profile picture uploaded successfully!' });
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to upload image.' });
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const toggleGrade = (g) => {
+    setForm((f) => ({
+      ...f,
+      grades: f.grades.includes(g) ? f.grades.filter((x) => x !== g) : [...f.grades, g],
+    }));
+  };
+
+  const toggleSubject = (sub) => {
+    setForm((f) => ({
+      ...f,
+      subjects: f.subjects.includes(sub) ? f.subjects.filter((x) => x !== sub) : [...f.subjects, sub],
+    }));
+  };
+
+  const addCustomSubject = () => {
+    const clean = subjectInput.trim();
+    if (!clean) return;
+    if (!form.subjects.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      setForm((f) => ({ ...f, subjects: [...f.subjects, clean] }));
+    }
+    setSubjectInput('');
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg({ type: '', text: '' });
+    try {
+      const res = await staffApi('/teacher/profile', {
+        method: 'PUT',
+        body: {
+          name: form.name,
+          nameWeb: form.nameWeb,
+          nameSinhala: form.nameSinhala,
+          phone: form.phone,
+          subjectStream: form.subjectStream,
+          subjects: form.subjects,
+          grades: form.grades,
+          qualifications: form.qualifications,
+          bio: form.bio,
+          classDescription: form.classDescription,
+          facebookLink: form.facebookLink,
+          youtubeLink: form.youtubeLink,
+          websiteLink: form.websiteLink,
+          isPublicProfile: form.isPublicProfile,
+        },
+      });
+      try {
+        const stored = JSON.parse(localStorage.getItem('user') || '{}');
+        localStorage.setItem('user', JSON.stringify({ ...stored, name: res.data?.name || form.name }));
+      } catch {
+        // ignore
+      }
+      setMsg({ type: 'ok', text: 'Profile saved! Your changes now appear on the public Teachers page.' });
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to save profile.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="bg-white p-6 rounded-xl border border-slate-200 text-xs text-slate-500">Loading profile...</div>;
+  }
+
+  const avatarUrl = getImageUrl(form.profileImage);
+
+  return (
+    <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6 max-w-3xl text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">My Public Teacher Profile</h2>
+          <p className="text-slate-500 mt-0.5">
+            Upload your photo, qualifications, subjects, grades and description to appear on the main website under Teachers.
+          </p>
+        </div>
+        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+          <input
+            type="checkbox"
+            checked={form.isPublicProfile}
+            onChange={(e) => setForm((f) => ({ ...f, isPublicProfile: e.target.checked }))}
+            className="rounded border-slate-300 text-violet-600"
+          />
+          <span>Show on Website</span>
+        </label>
+      </div>
+
+      {msg.text && (
+        <div className={`p-3 rounded-xl border flex items-center gap-2 font-semibold ${
+          msg.type === 'ok'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+            : 'bg-rose-50 border-rose-200 text-rose-700'
+        }`}>
+          {msg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+          <span>{msg.text}</span>
+        </div>
+      )}
+
+      {/* Profile Photo Upload */}
+      <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="w-24 h-24 rounded-2xl overflow-hidden bg-violet-100 flex items-center justify-center shrink-0 ring-2 ring-white shadow-sm">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={form.name || 'Teacher'} className="w-full h-full object-cover" />
+          ) : (
+            <User className="w-10 h-10 text-violet-500" />
+          )}
+        </div>
+        <div className="space-y-2 text-center sm:text-left">
+          <div className="font-bold text-slate-900 text-sm">Profile Picture</div>
+          <p className="text-slate-500">JPG, PNG or WEBP (max 5 MB). Shown on the Teachers directory and your profile page.</p>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            onChange={handleUploadImage}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+            className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            {uploading ? 'Uploading...' : avatarUrl ? 'Change Photo' : 'Upload Photo'}
+          </button>
+        </div>
+      </div>
+
+      {/* Basic Details */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <label className="block">
+          <span className="block font-semibold text-slate-700 mb-1">Full Name *</span>
+          <input
+            type="text"
+            required
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="e.g. Mr. Kamal Perera"
+          />
+        </label>
+        <label className="block">
+          <span className="block font-semibold text-slate-700 mb-1">Display Name (Website)</span>
+          <input
+            type="text"
+            value={form.nameWeb}
+            onChange={(e) => setForm((f) => ({ ...f, nameWeb: e.target.value }))}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="Optional display name"
+          />
+        </label>
+        <label className="block">
+          <span className="block font-semibold text-slate-700 mb-1">Email (Login)</span>
+          <input
+            type="email"
+            value={form.email}
+            disabled
+            className="w-full border border-slate-200 bg-slate-50 text-slate-500 rounded-lg px-3 py-2"
+          />
+        </label>
+        <label className="block">
+          <span className="block font-semibold text-slate-700 mb-1">Phone Number</span>
+          <input
+            type="text"
+            value={form.phone}
+            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="07X XXX XXXX"
+          />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+            <GraduationCap className="w-3.5 h-3.5 text-violet-600" /> Qualifications
+          </span>
+          <input
+            type="text"
+            value={form.qualifications}
+            onChange={(e) => setForm((f) => ({ ...f, qualifications: e.target.value }))}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="e.g. B.Sc. (Hons) Mathematics, University of Colombo | PGDE"
+          />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="block font-semibold text-slate-700 mb-1">Subject Stream (Optional)</span>
+          <input
+            type="text"
+            value={form.subjectStream}
+            onChange={(e) => setForm((f) => ({ ...f, subjectStream: e.target.value }))}
+            className="w-full border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="e.g. Mathematics, Science, Commerce, Languages, ICT"
+          />
+        </label>
+      </div>
+
+      {/* Grades */}
+      <div className="space-y-2">
+        <div className="font-semibold text-slate-700">Grades You Teach</div>
+        <div className="flex flex-wrap gap-2">
+          {TEACHER_GRADE_OPTIONS.map((g) => {
+            const active = form.grades.includes(g);
+            return (
+              <button
+                key={g}
+                type="button"
+                onClick={() => toggleGrade(g)}
+                className={`px-3 py-1.5 rounded-lg border font-semibold transition ${
+                  active
+                    ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {g}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Subjects */}
+      <div className="space-y-2.5">
+        <div className="font-semibold text-slate-700">Subjects You Teach</div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={subjectInput}
+            onChange={(e) => setSubjectInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSubject(); } }}
+            className="flex-1 border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="Add a subject (e.g. Mathematics, Science, ICT) and press Add"
+          />
+          <button
+            type="button"
+            onClick={addCustomSubject}
+            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold inline-flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+        </div>
+        {availableSubjects.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {availableSubjects.map((sub) => {
+              const active = form.subjects.includes(sub);
+              return (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => toggleSubject(sub)}
+                  className={`px-2.5 py-1 rounded-full border font-medium transition ${
+                    active
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {sub}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {form.subjects.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {form.subjects.map((sub) => (
+              <span key={sub} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-700 font-semibold">
+                {sub}
+                <button type="button" onClick={() => toggleSubject(sub)} className="hover:text-rose-600">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Description / Bio */}
+      <label className="block">
+        <span className="block font-semibold text-slate-700 mb-1">Description / Bio</span>
+        <textarea
+          rows={4}
+          value={form.bio}
+          onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
+          className="w-full border border-slate-200 rounded-lg p-3"
+          placeholder="Write about your teaching experience, results, and class style..."
+        />
+      </label>
+
+      {/* Social Links */}
+      <div className="space-y-2.5 pt-2 border-t border-slate-100">
+        <div className="font-semibold text-slate-700 flex items-center gap-1.5">
+          <Globe className="w-3.5 h-3.5 text-slate-500" /> Social Links (Optional)
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="url"
+            value={form.facebookLink}
+            onChange={(e) => setForm((f) => ({ ...f, facebookLink: e.target.value }))}
+            className="border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="Facebook URL"
+          />
+          <input
+            type="url"
+            value={form.youtubeLink}
+            onChange={(e) => setForm((f) => ({ ...f, youtubeLink: e.target.value }))}
+            className="border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="YouTube URL"
+          />
+          <input
+            type="url"
+            value={form.websiteLink}
+            onChange={(e) => setForm((f) => ({ ...f, websiteLink: e.target.value }))}
+            className="border border-slate-200 rounded-lg px-3 py-2"
+            placeholder="Website URL"
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-2 border-t border-slate-100">
+        <button
+          type="submit"
+          disabled={saving}
+          className="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold disabled:opacity-50 shadow-sm"
+        >
+          {saving ? 'Saving...' : 'Save Profile'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function AccountView({ subtab }) {
   if (subtab === 'password') {
     return <ChangePasswordForm />;
   }
 
-  if (subtab === 'qualifications' || subtab === 'experience') {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
-            <tr><th className="p-3.5">{subtab === 'qualifications' ? 'Degree' : 'Role'}</th><th className="p-3.5">Institution</th><th className="p-3.5">Period / Year</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr><td className="p-3.5 font-semibold">{subtab === 'qualifications' ? 'B.Sc. in Mathematics' : 'Senior Maths Lecturer'}</td><td className="p-3.5">University of Colombo / EDVORA</td><td className="p-3.5">2018 – Present</td></tr>
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
-  // Profile / Settings
-  return (
-    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-2xl text-xs">
-      <h2 className="text-sm font-bold text-slate-900">{subtab === 'settings' ? 'Account Settings' : 'My Profile'}</h2>
-      {saved && <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg">{saved}</div>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input type="text" defaultValue="Mr. Perera" className="border border-slate-200 rounded-lg px-3 py-2" />
-        <input type="email" defaultValue="perera@edvora.lk" className="border border-slate-200 rounded-lg px-3 py-2" />
-        <input type="text" defaultValue="077 123 4567" className="border border-slate-200 rounded-lg px-3 py-2" />
-        <select className="border border-slate-200 rounded-lg px-3 py-2"><option>Language: English</option><option>Language: Sinhala</option></select>
-      </div>
-      <textarea rows={3} defaultValue="Senior Mathematics & Science Educator (Grades 9–11)." className="w-full border border-slate-200 rounded-lg p-3" />
-      <button type="button" onClick={() => setSaved('Changes saved!')} className="px-4 py-2 bg-violet- text-white rounded-lg font-semibold">Save Changes</button>
-    </div>
-  );
+  return <TeacherProfileEditor />;
 }

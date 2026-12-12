@@ -34,50 +34,118 @@ export const getPublicSettings = async (req, res) => {
   }
 };
 
+const STANDARD_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
+
+const normalizeGradeLabel = (raw) => {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^grade\s*([6-9]|10)$/i.test(s)) return `Grade ${s.match(/\d+/)[0]}`;
+  if (/^([6-9]|10)$/.test(s)) return `Grade ${s}`;
+  if (/^(o\/l|ol|grade\s*11|11)$/i.test(s)) return 'O/L';
+  if (/^(a\/l|al|grade\s*1[23]|1[23])$/i.test(s)) return 'A/L';
+  return s;
+};
+
 // @desc    Get all public teachers for landing page
 // @route   GET /api/public/teachers
 // @access  Public
 export const getPublicTeachers = async (req, res) => {
   try {
+    const { subject, grade, search } = req.query || {};
     // Teachers with a public profile, or with at least one published course
     const teachersWithCourses = await Course.distinct('teacherId', { status: 'published' });
     const teachers = await Employee.find({
       status: 'active',
       $or: [
-        { role: 'Teacher', isPublicProfile: true },
+        { role: { $regex: /^(teacher|lecturer|tutor)$/i }, isPublicProfile: { $ne: false } },
         { _id: { $in: teachersWithCourses } }
       ]
     })
-      .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream role status')
+      .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream subjects grades role status')
       .sort({ name: 1 });
 
-    // Fetch subjects conducted by each teacher
+    // Fetch subjects and published courses conducted by each teacher
     const teacherIds = teachers.map(t => t._id);
-    const subjects = await Subject.find({ conductedBy: { $in: teacherIds } })
-      .select('conductedBy name grade code')
-      .lean();
+    const [subjectsDocs, publishedCourses] = await Promise.all([
+      Subject.find({ conductedBy: { $in: teacherIds } }).select('conductedBy name grade code').lean(),
+      Course.find({ status: 'published', teacherId: { $in: teacherIds } }).select('teacherId grade subjectId title').lean()
+    ]);
 
-    // Group subjects by teacher
+    // Group subjects and courses by teacher
     const teacherSubjects = new Map();
-    subjects.forEach(subject => {
-      const teacherId = String(subject.conductedBy);
-      if (!teacherSubjects.has(teacherId)) {
-        teacherSubjects.set(teacherId, []);
-      }
-      teacherSubjects.get(teacherId).push(subject);
+    subjectsDocs.forEach(s => {
+      const teacherId = String(s.conductedBy);
+      if (!teacherSubjects.has(teacherId)) teacherSubjects.set(teacherId, []);
+      teacherSubjects.get(teacherId).push(s);
     });
 
-    // Add subjects to each teacher
-    const courseCounts = await Course.aggregate([
-      { $match: { status: 'published', teacherId: { $in: teacherIds } } },
-      { $group: { _id: '$teacherId', count: { $sum: 1 } } }
-    ]);
-    const courseCountMap = new Map(courseCounts.map((c) => [String(c._id), c.count]));
-    const teachersWithSubjects = teachers.map(teacher => ({
-      ...teacher.toObject(),
-      subjects: teacherSubjects.get(String(teacher._id)) || [],
-      courseCount: courseCountMap.get(String(teacher._id)) || 0
-    }));
+    const teacherCourseGrades = new Map();
+    const courseCountMap = new Map();
+    publishedCourses.forEach(c => {
+      const tid = String(c.teacherId);
+      courseCountMap.set(tid, (courseCountMap.get(tid) || 0) + 1);
+      if (c.grade) {
+        if (!teacherCourseGrades.has(tid)) teacherCourseGrades.set(tid, new Set());
+        teacherCourseGrades.get(tid).add(normalizeGradeLabel(c.grade));
+      }
+    });
+
+    let teachersWithSubjects = teachers.map(teacher => {
+      const tid = String(teacher._id);
+      const assignedSubjects = teacherSubjects.get(tid) || [];
+      const customSubjectNames = Array.isArray(teacher.subjects) ? teacher.subjects.filter(Boolean) : [];
+      const subjectNames = Array.from(new Set([
+        ...assignedSubjects.map(s => s.name).filter(Boolean),
+        ...customSubjectNames
+      ]));
+
+      const mergedGradesSet = new Set();
+      (Array.isArray(teacher.grades) ? teacher.grades : []).forEach(g => {
+        const ng = normalizeGradeLabel(g);
+        if (ng) mergedGradesSet.add(ng);
+      });
+      assignedSubjects.forEach(s => {
+        const ng = normalizeGradeLabel(s.grade);
+        if (ng) mergedGradesSet.add(ng);
+      });
+      (teacherCourseGrades.get(tid) || new Set()).forEach(g => {
+        if (g) mergedGradesSet.add(g);
+      });
+      const grades = Array.from(mergedGradesSet);
+
+      return {
+        ...teacher.toObject(),
+        subjects: assignedSubjects.length > 0
+          ? assignedSubjects
+          : subjectNames.map((name, idx) => ({ _id: `${tid}-sub-${idx}`, name })),
+        subjectNames,
+        grades,
+        courseCount: courseCountMap.get(tid) || 0
+      };
+    });
+
+    if (subject && String(subject).trim()) {
+      const subQ = String(subject).trim().toLowerCase();
+      teachersWithSubjects = teachersWithSubjects.filter(t =>
+        t.subjectNames.some(n => n.toLowerCase() === subQ) ||
+        String(t.subjectStream || '').toLowerCase() === subQ
+      );
+    }
+
+    if (grade && String(grade).trim()) {
+      const gradeQ = normalizeGradeLabel(grade).toLowerCase();
+      teachersWithSubjects = teachersWithSubjects.filter(t =>
+        t.grades.some(g => g.toLowerCase() === gradeQ)
+      );
+    }
+
+    if (search && String(search).trim()) {
+      const q = String(search).trim().toLowerCase();
+      teachersWithSubjects = teachersWithSubjects.filter(t =>
+        [t.name, t.nameSinhala, t.nameWeb, t.qualifications, t.bio, t.subjectStream, ...t.subjectNames, ...t.grades]
+          .some(v => String(v || '').toLowerCase().includes(q))
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -101,20 +169,38 @@ export const getPublicTeacher = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Teacher not found' });
     }
     const teacher = await Employee.findOne({ _id: req.params.id, status: 'active' })
-      .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream isPublicProfile');
+      .select('name nameSinhala nameWeb qualifications bio bioSinhala classDescription classDescriptionSinhala subjectIntroduction subjectIntroductionSinhala profileImage classLogo facebookLink tiktokLink websiteLink instagramLink youtubeLink subjectStream subjects grades isPublicProfile');
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
     const hasCourses = await Course.exists({ teacherId: teacher._id, status: 'published' });
-    if (!teacher.isPublicProfile && !hasCourses) {
+    if (teacher.isPublicProfile === false && !hasCourses) {
       return res.status(404).json({ success: false, message: 'Teacher not found' });
     }
-    const [subjects, courses] = await Promise.all([
+    const [assignedSubjects, courses] = await Promise.all([
       Subject.find({ conductedBy: teacher._id }).select('name grade code').lean(),
       Course.find({ teacherId: teacher._id, status: 'published' })
         .populate('subjectId', 'name grade')
         .select('title description grade medium classType thumbnail duration totalLessons price subjectId createdAt')
         .sort({ createdAt: -1 })
     ]);
-    res.json({ success: true, data: { ...teacher.toObject(), subjects, courses } });
+    const customNames = Array.isArray(teacher.subjects) ? teacher.subjects.filter(Boolean) : [];
+    const subjectNames = Array.from(new Set([...assignedSubjects.map(s => s.name).filter(Boolean), ...customNames]));
+    const gradesSet = new Set();
+    (Array.isArray(teacher.grades) ? teacher.grades : []).forEach(g => { const ng = normalizeGradeLabel(g); if (ng) gradesSet.add(ng); });
+    assignedSubjects.forEach(s => { const ng = normalizeGradeLabel(s.grade); if (ng) gradesSet.add(ng); });
+    courses.forEach(c => { const ng = normalizeGradeLabel(c.grade); if (ng) gradesSet.add(ng); });
+
+    res.json({
+      success: true,
+      data: {
+        ...teacher.toObject(),
+        subjects: assignedSubjects.length > 0
+          ? assignedSubjects
+          : subjectNames.map((name, idx) => ({ _id: `${teacher._id}-sub-${idx}`, name })),
+        subjectNames,
+        grades: Array.from(gradesSet),
+        courses
+      }
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -219,17 +305,22 @@ export const getPublicFilters = async (req, res) => {
 
     // Get active teachers
     const teachers = await Employee.find({
-      role: 'Teacher',
-      isPublicProfile: true,
+      role: { $regex: /^(teacher|lecturer|tutor)$/i },
+      isPublicProfile: { $ne: false },
       status: 'active'
     })
-      .select('name nameSinhala subjectStream')
+      .select('name nameSinhala subjectStream subjects grades')
       .sort({ name: 1 });
+
+    const allGrades = Array.from(new Set([
+      ...STANDARD_GRADES,
+      ...grades.filter(Boolean).map(normalizeGradeLabel)
+    ]));
 
     res.status(200).json({
       success: true,
       data: {
-        grades: grades.filter(Boolean),
+        grades: allGrades,
         streams: streams.filter(Boolean),
         subjects,
         teachers

@@ -37,6 +37,10 @@ const employeeSchema = new mongoose.Schema({
     type: String,
     trim: true
   }],
+  grades: [{
+    type: String,
+    trim: true
+  }],
   createdByAdmin: {
     type: Boolean,
     default: false
@@ -97,10 +101,6 @@ const employeeSchema = new mongoose.Schema({
   subjectIntroductionSinhala: {
     type: String,
     trim: true,
-    default: ''
-  },
-  profileImage: {
-    type: String,
     default: ''
   },
   classLogo: {

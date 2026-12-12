@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Eye, Edit, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const DEFAULT_SUBJECTS = ['Maths', 'Science', 'English', 'ICT', 'Sinhala', 'History', 'Commerce', 'Tamil Literature'];
 
@@ -34,7 +35,7 @@ export default function EnrollmentManagementView() {
   const fetchStudents = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage?includePending=true`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         setStudents(data.data || []);
@@ -75,7 +76,7 @@ export default function EnrollmentManagementView() {
     e.preventDefault();
     if (!selectedStudentId) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage/${selectedStudentId}`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage/${selectedStudentId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -84,6 +85,7 @@ export default function EnrollmentManagementView() {
           paymentStatus,
           registrationStatus: regStatus,
         }),
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -146,6 +148,7 @@ export default function EnrollmentManagementView() {
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700"
         >
           <option value="All">Status: All</option>
+          <option value="Pending">Pending</option>
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
         </select>
@@ -294,6 +297,7 @@ export default function EnrollmentManagementView() {
                 <label className="block font-semibold text-slate-700 mb-1">Status</label>
                 <select value={regStatus} onChange={(e) => setRegStatus(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-2">
                   <option value="Active">Active</option>
+                  <option value="Pending">Pending</option>
                   <option value="Inactive">Inactive</option>
                 </select>
               </div>

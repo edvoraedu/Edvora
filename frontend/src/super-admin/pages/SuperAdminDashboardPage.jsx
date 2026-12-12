@@ -14,7 +14,19 @@ import {
   TrendingUp,
   CheckCircle2,
   RefreshCw,
+  Copy,
+  KeyRound,
+  MessageCircle,
+  X,
 } from 'lucide-react';
+
+const formatWhatsAppUrl = (phone, message = '') => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const intl = digits.startsWith('0') ? `94${digits.slice(1)}` : digits;
+  const base = `https://wa.me/${intl}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+};
 
 const formatLKR = (val) => {
   const num = Number(val) || 0;
@@ -27,6 +39,9 @@ export default function SuperAdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
+  const [studentBusyId, setStudentBusyId] = useState('');
+  const [approvedCredentials, setApprovedCredentials] = useState(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
@@ -74,6 +89,66 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
+  const handleApproveStudent = async (student) => {
+    setStudentBusyId(student._id);
+    setError('');
+    try {
+      const res = await authenticatedFetch(
+        `${API_CONFIG.API_URL}/super-admin/registrations/${student._id}/approve`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+          noRedirect: true,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        setApprovedCredentials({ ...json.data, _id: student._id });
+        setCopiedCreds(false);
+        setActionMsg(`${student.name} (${student.studentId}) approved.`);
+        setTimeout(() => setActionMsg(''), 4000);
+        fetchOverview();
+      } else {
+        setError(json.message || 'Failed to approve student registration.');
+      }
+    } catch {
+      setError('Connection error approving student registration.');
+    } finally {
+      setStudentBusyId('');
+    }
+  };
+
+  const handleRejectStudent = async (student) => {
+    const reason = window.prompt(`Reject registration for ${student.name} (${student.studentId})? Optional reason:`, '');
+    if (reason === null) return;
+    setStudentBusyId(student._id);
+    setError('');
+    try {
+      const res = await authenticatedFetch(
+        `${API_CONFIG.API_URL}/super-admin/registrations/${student._id}/reject`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason }),
+          noRedirect: true,
+        }
+      );
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setActionMsg(`${student.name} (${student.studentId}) rejected.`);
+        setTimeout(() => setActionMsg(''), 3500);
+        fetchOverview();
+      } else {
+        setError(json.message || 'Failed to reject student registration.');
+      }
+    } catch {
+      setError('Connection error rejecting student registration.');
+    } finally {
+      setStudentBusyId('');
+    }
+  };
+
   const handleExportReport = () => {
     if (!overview) return;
     const { kpis, monthlyTrend = [] } = overview;
@@ -103,9 +178,12 @@ export default function SuperAdminDashboardPage() {
   const kpis = overview?.kpis || {};
   const monthlyTrend = overview?.monthlyTrend || [];
   const maxTrend = Math.max(1, ...monthlyTrend.flatMap((m) => [m.revenue, m.expenses]));
+  const pendingStudents = overview?.approvals?.students || [];
   const pendingLeaves = overview?.approvals?.leaves || [];
   const pendingExpenses = overview?.approvals?.expenses || [];
   const pendingAdvances = overview?.approvals?.advances || [];
+  const totalPendingApprovals =
+    pendingStudents.length + pendingLeaves.length + pendingExpenses.length + pendingAdvances.length;
   const teacherPerformance = overview?.teacherPerformance || [];
   const auditLogs = overview?.auditLogs || [];
 
@@ -310,11 +388,24 @@ export default function SuperAdminDashboardPage() {
           <h2 className="text-sm font-bold text-[#352052] mb-3">Quick Actions</h2>
           <div className="space-y-2.5">
             <Link
-              to="/super-admin/users/students"
+              to="/super-admin/admissions/registrations"
               className="w-full py-2.5 px-3.5 bg-[#6D28D9] hover:bg-[#5B21B6] text-white rounded-xl text-xs font-semibold flex items-center justify-between transition-colors shadow-xs"
             >
+              <span>Student Registrations &amp; Approvals</span>
+              {pendingStudents.length > 0 ? (
+                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#241044] text-[11px] font-extrabold">
+                  {pendingStudents.length} Pending
+                </span>
+              ) : (
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              )}
+            </Link>
+            <Link
+              to="/super-admin/users/students"
+              className="w-full py-2.5 px-3.5 bg-[#FAF8FD] hover:bg-[#EDE5F5] border border-[#EDE5F5] text-[#352052] rounded-xl text-xs font-semibold flex items-center justify-between transition-colors"
+            >
               <span>Students Management</span>
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 text-[#6D28D9]" />
             </Link>
             <Link
               to="/super-admin/academic/subjects"
@@ -349,15 +440,64 @@ export default function SuperAdminDashboardPage() {
               <CheckCircle2 className="w-4 h-4 text-[#6D28D9]" />
               <span>Pending Owner Approvals</span>
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE5F5] text-[#6D28D9]">
-              {pendingLeaves.length + pendingExpenses.length + pendingAdvances.length} Pending
-            </span>
+            <div className="flex items-center gap-2">
+              {pendingStudents.length > 0 && (
+                <Link
+                  to="/super-admin/admissions/registrations"
+                  className="text-[11px] font-semibold text-[#6D28D9] hover:underline"
+                >
+                  View all →
+                </Link>
+              )}
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE5F5] text-[#6D28D9]">
+                {totalPendingApprovals} Pending
+              </span>
+            </div>
           </div>
           <div className="space-y-2.5 text-xs">
-            {pendingLeaves.length === 0 && pendingExpenses.length === 0 && pendingAdvances.length === 0 ? (
+            {totalPendingApprovals === 0 ? (
               <p className="text-[#475569] py-4 text-center">All caught up — no pending approvals.</p>
             ) : (
               <>
+                {pendingStudents.slice(0, 6).map((s) => (
+                  <div key={s._id} className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#F7F4FC] border border-[#EDE5F5]">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#352052] truncate">
+                        Student: {s.name}{' '}
+                        <span className="font-mono text-[11px] text-[#6D28D9]">({s.studentId})</span>
+                      </div>
+                      <div className="text-[#475569] truncate">
+                        {[s.grade, s.mobile || s.whatsappNumber || s.email, s.school].filter(Boolean).join(' • ') || 'New registration'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={studentBusyId === s._id}
+                        onClick={() => handleApproveStudent(s)}
+                        className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={studentBusyId === s._id}
+                        onClick={() => handleRejectStudent(s)}
+                        className="px-2.5 py-1 rounded-md bg-red-50 text-red-600 border border-red-200 font-semibold disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {pendingStudents.length > 6 && (
+                  <Link
+                    to="/super-admin/admissions/registrations"
+                    className="block text-center py-1.5 text-xs font-semibold text-[#6D28D9] hover:underline"
+                  >
+                    + {pendingStudents.length - 6} more pending student registrations →
+                  </Link>
+                )}
                 {pendingLeaves.map((l) => (
                   <div key={l._id} className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#F7F4FC] border border-[#EDE5F5]">
                     <div>
@@ -505,6 +645,71 @@ export default function SuperAdminDashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Approved Student Credentials Modal */}
+      {approvedCredentials && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+                <KeyRound className="w-4 h-4" />
+                <span>Student Approved — Login Credentials</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setApprovedCredentials(null)}
+                className="p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 font-mono">
+              <div><strong>Name:</strong> {approvedCredentials.studentName}</div>
+              <div><strong>Student ID:</strong> {approvedCredentials.studentId}</div>
+              {approvedCredentials.email && <div><strong>Email:</strong> {approvedCredentials.email}</div>}
+              <div><strong>Password:</strong> <span className="font-bold text-emerald-700">{approvedCredentials.password}</span></div>
+              <div><strong>Phone:</strong> {approvedCredentials.phone || 'Not provided'}</div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const text = `Edvora LMS Login\nStudent ID: ${approvedCredentials.studentId}\n${approvedCredentials.email ? `Email: ${approvedCredentials.email}\n` : ''}Password: ${approvedCredentials.password}\nLogin: ${approvedCredentials.loginUrl}`;
+                  navigator.clipboard?.writeText(text);
+                  setCopiedCreds(true);
+                  setTimeout(() => setCopiedCreds(false), 2000);
+                }}
+                className="px-3 py-2 border border-slate-200 rounded-lg font-semibold inline-flex items-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" /> {copiedCreds ? 'Copied!' : 'Copy'}
+              </button>
+              {formatWhatsAppUrl(
+                approvedCredentials.phone,
+                `Welcome to EDVORA LMS, ${approvedCredentials.studentName}!\nYour registration has been approved.\n\nStudent ID: ${approvedCredentials.studentId}\nPassword: ${approvedCredentials.password}\nLogin here: ${approvedCredentials.loginUrl}`
+              ) && (
+                <a
+                  href={formatWhatsAppUrl(
+                    approvedCredentials.phone,
+                    `Welcome to EDVORA LMS, ${approvedCredentials.studentName}!\nYour registration has been approved.\n\nStudent ID: ${approvedCredentials.studentId}\nPassword: ${approvedCredentials.password}\nLogin here: ${approvedCredentials.loginUrl}`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setApprovedCredentials(null)}
+                className="px-4 py-2 bg-[#6D28D9] text-white rounded-lg font-semibold"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

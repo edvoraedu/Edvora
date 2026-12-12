@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Eye, Edit, Trash2, RefreshCw, X } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const INITIAL_CLASSES = [];
 
@@ -59,7 +60,7 @@ export default function AllClassesView() {
   const fetchRegisteredStudents = useCallback(async () => {
     setLoadingStudents(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         setStudents(data.data || []);

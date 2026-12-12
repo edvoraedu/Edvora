@@ -35,23 +35,106 @@ export default function AllUsersView() {
 
   const fetchPendingEnrollments = async () => {
     try {
-      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/enrollments/pending`, { noRedirect: true });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
-        setPendingEnrollments(Array.isArray(data.data) ? data.data : []);
+      const [enrollRes, regRes, allRegRes, overviewRes, teachersRes] = await Promise.all([
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/enrollments/pending`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/registrations?status=Pending&limit=100`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/registrations?status=all&limit=200`, { noRedirect: true }).catch(() => null),
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/overview`, { noRedirect: true }).catch(() => null),
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/teacher-accounts`, { noRedirect: true }).catch(() => null),
+      ]);
+      const [enrollData, regData] = await Promise.all([
+        enrollRes.json().catch(() => ({})),
+        regRes.json().catch(() => ({})),
+      ]);
+
+      if (enrollRes.ok || regRes.ok) {
+        const rawEnrollments = enrollRes.ok && Array.isArray(enrollData.data) ? enrollData.data : [];
+        const rawPendingStudents = regRes.ok && Array.isArray(regData.data) ? regData.data : [];
+
+        const coveredStudentIds = new Set(
+          rawEnrollments.map((e) => String(e.studentId?._id || e.studentId || '')).filter(Boolean)
+        );
+
+        const enrollmentItems = rawEnrollments.map((e) => ({
+          ...e,
+          kind: 'enrollment',
+        }));
+
+        const studentOnlyItems = rawPendingStudents
+          .filter((s) => !coveredStudentIds.has(String(s._id)))
+          .map((s) => ({
+            _id: `reg-${s._id}`,
+            kind: 'registration',
+            studentDocId: s._id,
+            studentId: s,
+            courseId: s.subject ? { title: s.subject, grade: s.grade } : null,
+            createdAt: s.registrationDate || s.createdAt,
+            status: s.registrationStatus || 'Pending',
+          }));
+
+        setPendingEnrollments([...studentOnlyItems, ...enrollmentItems]);
         setPendingError('');
-      } else if (res.status === 401) {
-        setPendingError('Your admin session has expired. Please log out and log in again to load pending enrollments.');
-      } else if (res.status === 403) {
-        setPendingError(data.message || 'This account is not allowed to view pending enrollments.');
+
+        // Populate All Users table from live backend records if available
+        const [allRegJson, overviewJson, teachersJson] = await Promise.all([
+          allRegRes && allRegRes.ok ? allRegRes.json().catch(() => ({})) : Promise.resolve({}),
+          overviewRes && overviewRes.ok ? overviewRes.json().catch(() => ({})) : Promise.resolve({}),
+          teachersRes && teachersRes.ok ? teachersRes.json().catch(() => ({})) : Promise.resolve({}),
+        ]);
+        const liveUsers = [];
+        if (Array.isArray(overviewJson?.data?.admins)) {
+          overviewJson.data.admins.forEach((a) => {
+            liveUsers.push({
+              id: `admin-${a._id}`,
+              name: a.name || 'Admin',
+              role: 'Admin',
+              email: a.email || '—',
+              status: a.status === 'inactive' ? 'Suspended' : 'Active',
+            });
+          });
+        }
+        if (Array.isArray(teachersJson?.data)) {
+          teachersJson.data.forEach((t) => {
+            liveUsers.push({
+              id: `teacher-${t._id}`,
+              name: t.name || 'Teacher',
+              role: t.role === 'Teacher' ? 'Teacher' : 'Staff',
+              email: t.email || '—',
+              status: t.status === 'inactive' ? 'Suspended' : 'Active',
+            });
+          });
+        }
+        if (Array.isArray(allRegJson?.data)) {
+          allRegJson.data.forEach((s) => {
+            liveUsers.push({
+              id: `student-${s._id}`,
+              name: `${s.name || 'Student'} (${s.studentId || '—'})`,
+              role: 'Student',
+              email: s.email || s.mobile || s.whatsappNumber || '—',
+              status:
+                s.registrationStatus === 'Active'
+                  ? 'Active'
+                  : s.registrationStatus === 'Inactive'
+                  ? 'Suspended'
+                  : 'Pending',
+            });
+          });
+        }
+        if (liveUsers.length > 0) {
+          setUsers(liveUsers);
+        }
+      } else if (enrollRes.status === 401 || regRes.status === 401) {
+        setPendingError('Your admin session has expired. Please log out and log in again to load pending approvals.');
+      } else if (enrollRes.status === 403 || regRes.status === 403) {
+        setPendingError(enrollData.message || regData.message || 'This account is not allowed to view pending approvals.');
       } else {
-        setPendingError(data.message || `Could not load pending enrollments (HTTP ${res.status}).`);
+        setPendingError(enrollData.message || regData.message || `Could not load pending approvals (HTTP ${enrollRes.status}).`);
       }
     } catch (error) {
       console.error('Error fetching pending enrollments:', error);
       setPendingError(error?.message === 'No authentication token'
-        ? 'You are not logged in. Please log in again to load pending enrollments.'
-        : 'Connection error while loading pending enrollments. Is the backend running?');
+        ? 'You are not logged in. Please log in again to load pending approvals.'
+        : 'Connection error while loading pending approvals. Is the backend running?');
     } finally {
       setPendingLoading(false);
     }
@@ -152,6 +235,37 @@ export default function AllUsersView() {
 
     try {
       const { overrideStudentId, overridePassword } = approveModal;
+      if (approveModal.kind === 'registration') {
+        const res = await authenticatedFetch(
+          `${API_CONFIG.API_URL}/super-admin/registrations/${approveModal.studentDocId}/approve`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              password: overridePassword?.trim() || undefined,
+            }),
+            noRedirect: true,
+          }
+        );
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setApproveModal(null);
+          setCredentialsModal({
+            studentId: data.data.studentId,
+            password: data.data.password,
+            studentName: data.data.studentName,
+            courseName: approveModal.courseId?.title || approveModal.studentId?.grade || 'Student Portal Registration',
+            loginUrl: data.data.loginUrl,
+          });
+          setNotice('Student registration approved successfully.');
+          fetchPendingEnrollments();
+          setTimeout(() => setNotice(''), 3000);
+        } else {
+          setNotice(data.message || 'Failed to approve student registration.');
+        }
+        return;
+      }
+
       const res = await authenticatedFetch(
         `${API_CONFIG.API_URL}/super-admin/enrollments/${approveModal._id}/approve`,
         {
@@ -175,7 +289,7 @@ export default function AllUsersView() {
         setNotice(data.message || 'Failed to approve enrollment.');
       }
     } catch {
-      setNotice('Connection error approving enrollment.');
+      setNotice('Connection error approving registration.');
     }
   };
 
@@ -190,26 +304,27 @@ export default function AllUsersView() {
     if (!rejectModal) return;
 
     try {
-      const res = await authenticatedFetch(
-        `${API_CONFIG.API_URL}/super-admin/enrollments/${rejectModal._id}/reject`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reason: rejectModal.reason }),
-          noRedirect: true,
-        }
-      );
+      const endpoint =
+        rejectModal.kind === 'registration'
+          ? `${API_CONFIG.API_URL}/super-admin/registrations/${rejectModal.studentDocId}/reject`
+          : `${API_CONFIG.API_URL}/super-admin/enrollments/${rejectModal._id}/reject`;
+      const res = await authenticatedFetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: rejectModal.reason }),
+        noRedirect: true,
+      });
       const data = await res.json();
       if (res.ok && data.success) {
         setRejectModal(null);
-        setNotice('Enrollment rejected successfully.');
+        setNotice('Registration rejected successfully.');
         fetchPendingEnrollments();
         setTimeout(() => setNotice(''), 3000);
       } else {
-        setNotice(data.message || 'Failed to reject enrollment.');
+        setNotice(data.message || 'Failed to reject registration.');
       }
     } catch {
-      setNotice('Connection error rejecting enrollment.');
+      setNotice('Connection error rejecting registration.');
     }
   };
 
@@ -291,12 +406,12 @@ export default function AllUsersView() {
         </div>
       )}
 
-      {/* Pending Course Enrollments Section */}
+      {/* Pending Student Registrations & Course Enrollments Section */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="bg-amber-50 border-b border-amber-200 p-3">
           <h2 className="text-sm font-bold text-amber-900 flex items-center gap-2">
             <Clock className="w-4 h-4" />
-            Pending Course Enrollments ({pendingLoading ? '…' : pendingEnrollments.length})
+            Pending Student Registrations &amp; Enrollments ({pendingLoading ? '…' : pendingEnrollments.length})
           </h2>
         </div>
         {pendingError && (
@@ -307,14 +422,14 @@ export default function AllUsersView() {
         )}
         {pendingLoading ? (
           <div className="p-8 text-center text-slate-400">
-            <p className="text-sm">Loading pending course enrollments…</p>
+            <p className="text-sm">Loading pending student registrations…</p>
           </div>
         ) : pendingEnrollments.length === 0 ? (
           pendingError ? null : (
           <div className="p-8 text-center text-slate-400">
             <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p className="text-sm">No pending course enrollments at this time.</p>
-            <p className="text-xs mt-1">New enrollment requests will appear here for approval.</p>
+            <p className="text-sm">No pending student registrations or course enrollments at this time.</p>
+            <p className="text-xs mt-1">New student sign-ups and enrollment requests will appear here for approval.</p>
           </div>
           )
         ) : (
@@ -325,9 +440,9 @@ export default function AllUsersView() {
                   <th className="p-3.5">Student</th>
                   <th className="p-3.5">Student ID</th>
                   <th className="p-3.5">Contact</th>
-                  <th className="p-3.5">Course</th>
+                  <th className="p-3.5">Course / Request</th>
                   <th className="p-3.5">Subject / Grade</th>
-                  <th className="p-3.5">Enrolled On</th>
+                  <th className="p-3.5">Registered On</th>
                   <th className="p-3.5">Status</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
@@ -337,6 +452,9 @@ export default function AllUsersView() {
                   <tr key={enrollment._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="p-3.5">
                       <div className="font-bold text-slate-900">{enrollment.studentId?.name || 'Student'}</div>
+                      {enrollment.studentId?.school && (
+                        <div className="text-[11px] text-slate-500">{enrollment.studentId.school}</div>
+                      )}
                     </td>
                     <td className="p-3.5">
                       <span className="font-mono text-indigo-600 font-semibold text-xs">
@@ -350,11 +468,13 @@ export default function AllUsersView() {
                       </div>
                     </td>
                     <td className="p-3.5">
-                      <div className="font-semibold text-slate-900">{enrollment.courseId?.title || 'Course'}</div>
+                      <div className="font-semibold text-slate-900">
+                        {enrollment.courseId?.title || 'Student Portal Registration'}
+                      </div>
                     </td>
                     <td className="p-3.5">
                       <div className="text-[11px] text-slate-500">
-                        {enrollment.courseId?.subjectId?.name || enrollment.courseId?.grade || '—'}
+                        {enrollment.courseId?.subjectId?.name || enrollment.courseId?.grade || enrollment.studentId?.grade || '—'}
                       </div>
                     </td>
                     <td className="p-3.5 text-slate-500">
@@ -661,22 +781,24 @@ export default function AllUsersView() {
             <div className="bg-slate-50 rounded-lg p-4 space-y-2">
               <div><strong>Student:</strong> {approveModal.studentId?.name}</div>
               <div><strong>Student ID:</strong> {approveModal.studentId?.studentId}</div>
-              <div><strong>Contact:</strong> {approveModal.studentId?.mobile || approveModal.studentId?.email}</div>
-              <div><strong>Course:</strong> {approveModal.courseId?.title}</div>
-              <div><strong>Grade:</strong> {approveModal.courseId?.grade}</div>
+              <div><strong>Contact:</strong> {approveModal.studentId?.mobile || approveModal.studentId?.whatsappNumber || approveModal.studentId?.email}</div>
+              <div><strong>Request:</strong> {approveModal.courseId?.title || 'Student Portal Registration'}</div>
+              <div><strong>Grade:</strong> {approveModal.courseId?.grade || approveModal.studentId?.grade || '—'}</div>
             </div>
 
             <div className="space-y-3">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Student ID (leave blank to auto-generate)</label>
-                <input
-                  type="text"
-                  value={approveModal.overrideStudentId || ''}
-                  onChange={(e) => setApproveModal({ ...approveModal, overrideStudentId: e.target.value })}
-                  placeholder={approveModal.studentId?.studentId || 'Auto-generated'}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
-                />
-              </div>
+              {approveModal.kind !== 'registration' && (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Student ID (leave blank to keep assigned ID)</label>
+                  <input
+                    type="text"
+                    value={approveModal.overrideStudentId || ''}
+                    onChange={(e) => setApproveModal({ ...approveModal, overrideStudentId: e.target.value })}
+                    placeholder={approveModal.studentId?.studentId || 'Auto-generated'}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Temporary Password (leave blank to auto-generate)</label>
                 <input
@@ -773,7 +895,7 @@ export default function AllUsersView() {
             <div className="bg-slate-50 rounded-lg p-4 space-y-2">
               <div><strong>Student:</strong> {rejectModal.studentId?.name}</div>
               <div><strong>Student ID:</strong> {rejectModal.studentId?.studentId}</div>
-              <div><strong>Course:</strong> {rejectModal.courseId?.title}</div>
+              <div><strong>Request:</strong> {rejectModal.courseId?.title || 'Student Portal Registration'}</div>
             </div>
 
             <div>

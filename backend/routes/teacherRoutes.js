@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import { protect } from '../middleware/authMiddleware.js';
 import {
   getTeacherCourses,
@@ -22,7 +23,10 @@ import {
   deleteQuiz,
   getQuizSubmissions,
   getTeacherStudents,
-  getTeacherDashboard
+  getTeacherDashboard,
+  getMyTeacherProfile,
+  updateMyTeacherProfile,
+  uploadMyTeacherProfileImage
 } from '../controllers/teacherController.js';
 import {
   getTeacherVideos,
@@ -41,8 +45,32 @@ import {
 
 const router = express.Router();
 
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files (JPG, PNG, WEBP) are allowed'));
+    }
+  }
+});
+
 // Apply protection to all teacher routes
 router.use(protect);
+
+// ==================== PROFILE ====================
+router.get('/profile', getMyTeacherProfile);
+router.put('/profile', updateMyTeacherProfile);
+router.post('/profile/image', (req, res, next) => {
+  profileImageUpload.single('image')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message || 'Image upload failed' });
+    }
+    next();
+  });
+}, uploadMyTeacherProfileImage);
 
 // ==================== DASHBOARD ====================
 router.get('/dashboard', getTeacherDashboard);

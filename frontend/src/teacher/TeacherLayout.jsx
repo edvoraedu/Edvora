@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import TeacherSidebar from './TeacherSidebar';
 import TeacherTopbar from './TeacherTopbar';
 import { TEACHER_NAV } from './navConfig';
+import { TeacherProvider } from '../context/TeacherContext';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
 
@@ -31,21 +32,23 @@ export default function TeacherLayout() {
   }
 
   return (
-    <div className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569]">
-      <TeacherSidebar collapsed={collapsed} />
-      <div
-        className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
-          collapsed ? 'pl-20' : 'pl-[260px]'
-        }`}
-      >
-        <TeacherTopbar
-          onToggleSidebar={() => setCollapsed(!collapsed)}
-          breadcrumb={currentTitle}
-        />
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
-          <Outlet />
-        </main>
+    <TeacherProvider>
+      <div className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569]">
+        <TeacherSidebar collapsed={collapsed} />
+        <div
+          className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
+            collapsed ? 'pl-20' : 'pl-[260px]'
+          }`}
+        >
+          <TeacherTopbar
+            onToggleSidebar={() => setCollapsed(!collapsed)}
+            breadcrumb={currentTitle}
+          />
+          <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </TeacherProvider>
   );
 }

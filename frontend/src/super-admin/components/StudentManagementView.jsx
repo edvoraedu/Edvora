@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -12,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
 const STREAM_OPTIONS = ['Science', 'Mathematics', 'Commerce', 'Arts', 'Technology', 'Common / O/L', 'Other'];
@@ -76,7 +78,7 @@ const formatWhatsAppUrl = (phone) => {
 
 export default function StudentManagementView() {
   const [students, setStudents] = useState([]);
-  const [kpis, setKpis] = useState({ total: 0, active: 0, inactive: 0, newThisMonth: 0 });
+  const [kpis, setKpis] = useState({ total: 0, active: 0, inactive: 0, pending: 0, newThisMonth: 0 });
   const [loading, setLoading] = useState(false);
   const [gradeFilter, setGradeFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -94,7 +96,7 @@ export default function StudentManagementView() {
   const fetchStudents = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         setStudents(data.data || []);
@@ -189,10 +191,11 @@ export default function StudentManagementView() {
         ? `${API_CONFIG.API_URL}/students/manage/${editingId}`
         : `${API_CONFIG.API_URL}/students/manage`;
       const method = editingId ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        noRedirect: true,
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -210,8 +213,9 @@ export default function StudentManagementView() {
   const handleDelete = async (s) => {
     if (!window.confirm(`Delete student ${s.name} (${s.studentId})?`)) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage/${s._id}`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage/${s._id}`, {
         method: 'DELETE',
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -261,6 +265,20 @@ export default function StudentManagementView() {
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> {notice}</span>
           <button type="button" onClick={() => setNotice('')}><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+
+      {kpis.pending > 0 && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
+          <div className="font-semibold">
+            {kpis.pending} new student registration{kpis.pending > 1 ? 's are' : ' is'} waiting for Super Admin approval.
+          </div>
+          <Link
+            to="/super-admin/admissions/registrations"
+            className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold w-fit shrink-0"
+          >
+            Review &amp; Approve ({kpis.pending}) →
+          </Link>
         </div>
       )}
 

@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
 
@@ -78,14 +79,17 @@ export default function NewApplicationsView() {
 
   const fetchApplications = useCallback(async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/invitations?status=Pending`);
-      const data = await res.json();
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/invitations?status=Pending`, { noRedirect: true });
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         setApplications(data.data || []);
+      } else {
+        setErrorMsg(data.message || 'Unable to load pending student applications.');
       }
     } catch {
-      // ignore offline
+      setErrorMsg('Connection error while loading pending applications.');
     } finally {
       setLoading(false);
     }
@@ -138,7 +142,7 @@ export default function NewApplicationsView() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch(
+      const res = await authenticatedFetch(
         `${API_CONFIG.API_URL}/students/invitations/${approveTarget._id}/accept`,
         {
           method: 'POST',
@@ -149,6 +153,7 @@ export default function NewApplicationsView() {
             admissionPaid: true,
             paymentMethod,
           }),
+          noRedirect: true,
         }
       );
       const data = await res.json();
@@ -188,8 +193,9 @@ export default function NewApplicationsView() {
   const handleReject = async (app) => {
     if (!window.confirm(`Reject application for ${app.name} (${app.studentId})?`)) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/invitations/${app._id}/reject`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/invitations/${app._id}/reject`, {
         method: 'POST',
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {

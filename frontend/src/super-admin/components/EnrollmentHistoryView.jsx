@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const readLocalHistory = () => {
   try {
@@ -22,7 +23,7 @@ export default function EnrollmentHistoryView() {
     const localEntries = readLocalHistory();
     let apiStudents = [];
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage?includePending=true`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         apiStudents = (data.data || []).map((s) => ({

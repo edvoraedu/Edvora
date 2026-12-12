@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
 const STREAM_OPTIONS = ['Science', 'Mathematics', 'Commerce', 'Arts', 'Technology', 'Common / O/L', 'Other'];
@@ -108,13 +109,14 @@ export default function StudentRegistrationView() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/manage`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...form,
           registrationStatus: 'Active',
         }),
+        noRedirect: true,
       });
       const data = await res.json();
       if (!res.ok || !data.success) {

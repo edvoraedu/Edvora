@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Eye, FileText, RefreshCw, X, Printer } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 export default function InvoicesReceiptsView() {
   const [activeTab, setActiveTab] = useState('Receipts');
@@ -13,8 +14,8 @@ export default function InvoicesReceiptsView() {
     setLoading(true);
     try {
       const [payRes, feeRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/students/finance/payments`),
-        fetch(`${API_CONFIG.API_URL}/students/finance/student-fees`),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/payments`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/student-fees`, { noRedirect: true }),
       ]);
       const payData = await payRes.json();
       const feeData = await feeRes.json();

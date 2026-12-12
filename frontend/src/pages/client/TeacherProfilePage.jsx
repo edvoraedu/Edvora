@@ -4,6 +4,7 @@ import { ArrowLeft, User, BookOpen, GraduationCap, Globe, PlayCircle, ThumbsUp }
 import API_CONFIG from '../../config/api';
 import PublicShell from './PublicShell';
 import { usePageMeta } from '../../utils/seo';
+import { getImageUrl } from '../../utils/imageUtils';
 
 // Public teacher profile: left profile card, right course cards grouped by
 // grade / year (layout inspired by the eWings tutor page).
@@ -33,10 +34,15 @@ export default function TeacherProfilePage() {
   const courses = (teacher?.courses || []).filter((c) => group === 'all' || (c.grade || 'වෙනත්') === group);
   const name = teacher ? (teacher.nameWeb || teacher.name) : '';
   const bio = teacher?.bioSinhala || teacher?.bio || '';
+  const avatarImg = getImageUrl(teacher?.profileImage);
+  const subjectNames = Array.isArray(teacher?.subjectNames)
+    ? teacher.subjectNames
+    : (teacher?.subjects || []).map((s) => s.name || s).filter(Boolean);
+  const grades = Array.isArray(teacher?.grades) ? teacher.grades : [];
   usePageMeta({
     title: name ? `${name} - Courses and Classes` : 'Teacher',
     description: name ? `${name} on Edvora: ${(teacher?.qualifications || '').slice(0, 80)} See all courses, class details and register online.` : undefined,
-    image: teacher?.profileImage || undefined,
+    image: avatarImg || undefined,
   });
   const intro = teacher?.subjectIntroductionSinhala || teacher?.subjectIntroduction || '';
 
@@ -49,13 +55,22 @@ export default function TeacherProfilePage() {
         {teacher && (
           <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6">
             <aside className="space-y-3">
-              <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-amber-300 to-amber-400 aspect-[4/3] md:aspect-square flex items-center justify-center">
-                {teacher.profileImage ? <img src={teacher.profileImage} alt={name} className="w-full h-full object-cover" /> : <User className="w-16 h-16 text-white" />}
+              <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-violet-400 to-indigo-500 aspect-[4/3] md:aspect-square flex items-center justify-center">
+                {avatarImg ? <img src={avatarImg} alt={name} className="w-full h-full object-cover" /> : <User className="w-16 h-16 text-white" />}
               </div>
-              <div className="px-1 space-y-1 border-b border-slate-200 pb-3">
+              <div className="px-1 space-y-1.5 border-b border-slate-200 pb-3">
                 <div className="font-bold text-slate-900">{name}</div>
                 {teacher.nameSinhala && <div className="text-sm text-slate-600">{teacher.nameSinhala}</div>}
-                <div className="text-sm text-blue-600 font-semibold">{(teacher.subjects || []).map((s) => s.name).join(', ') || teacher.subjectStream}</div>
+                <div className="text-sm text-violet-700 font-semibold">{subjectNames.join(', ') || teacher.subjectStream}</div>
+                {grades.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {grades.map((g) => (
+                      <span key={g} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {teacher.qualifications && <div className="text-sm text-slate-600 flex gap-1.5"><GraduationCap className="w-4 h-4 mt-0.5 shrink-0" /> {teacher.qualifications}</div>}
               </div>
               {bio && <p className="text-sm text-slate-600 whitespace-pre-line px-1">{bio}</p>}

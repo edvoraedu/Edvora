@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { FileText, FileSpreadsheet, RefreshCw } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 export default function FinancialReportsView() {
   const [reportType, setReportType] = useState('Summary');
@@ -14,9 +15,9 @@ export default function FinancialReportsView() {
     setLoading(true);
     try {
       const [payRes, expRes, feeRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/students/finance/payments`),
-        fetch(`${API_CONFIG.API_URL}/students/finance/expenses`),
-        fetch(`${API_CONFIG.API_URL}/students/finance/student-fees`),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/payments`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/expenses`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/student-fees`, { noRedirect: true }),
       ]);
       const [payData, expData, feeData] = await Promise.all([
         payRes.json(),

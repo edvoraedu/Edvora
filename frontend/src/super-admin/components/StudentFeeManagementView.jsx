@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw, DollarSign, X, CheckCircle2 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
 
@@ -19,7 +20,7 @@ export default function StudentFeeManagementView() {
   const fetchFees = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/student-fees`);
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/student-fees`, { noRedirect: true });
       const data = await res.json();
       if (res.ok && data.success) {
         setRows(data.data || []);
@@ -46,7 +47,7 @@ export default function StudentFeeManagementView() {
     e.preventDefault();
     if (!payModal || !payAmount) return;
     try {
-      const res = await fetch(`${API_CONFIG.API_URL}/students/finance/collect`, {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/collect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -55,6 +56,7 @@ export default function StudentFeeManagementView() {
           paymentMethod: payMethod,
           paymentType: payType,
         }),
+        noRedirect: true,
       });
       const data = await res.json();
       if (res.ok && data.success) {

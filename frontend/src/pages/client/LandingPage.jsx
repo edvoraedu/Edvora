@@ -28,6 +28,9 @@ import {
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
 import footerBg from '../../../footerbg.avif';
+import { getImageUrl } from '../../utils/imageUtils';
+
+const STANDARD_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 import { usePageMeta } from '../../utils/seo';
 
 // Subject stream accents
@@ -218,10 +221,10 @@ function TeacherCard({ teacher }) {
         <div className="relative w-[72px] h-[72px] flex-shrink-0">
           <div className="absolute -inset-[2px] rounded-2xl" style={{ background: stream.accent }} />
           <div className="relative w-full h-full rounded-2xl overflow-hidden bg-white">
-            {teacher.profileImage ? (
-              <img src={teacher.profileImage} alt={name} className="w-full h-full object-cover" />
+            {getImageUrl(teacher.profileImage) ? (
+              <img src={getImageUrl(teacher.profileImage)} alt={name} className="w-full h-full object-cover" />
             ) : teacher.classLogo ? (
-              <img src={teacher.classLogo} alt={`${name} class logo`} className="w-full h-full object-cover" />
+              <img src={getImageUrl(teacher.classLogo)} alt={`${name} class logo`} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: stream.soft }}>
                 <User className="w-8 h-8" style={{ color: stream.accent }} />
@@ -247,18 +250,28 @@ function TeacherCard({ teacher }) {
       {teacher.qualifications && (
         <p className="mt-4 text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">{teacher.qualifications}</p>
       )}
-      {teacher.subjects && teacher.subjects.length > 0 && (
+      {!teacher.qualifications && teacher.bio && (
+        <p className="mt-4 text-sm text-slate-500 line-clamp-2 min-h-[2.5rem]">{teacher.bio}</p>
+      )}
+      {((Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0) || (teacher.subjects && teacher.subjects.length > 0)) && (
         <div className="flex flex-wrap gap-1.5 mt-3">
-          {teacher.subjects.slice(0, 2).map((subject) => (
-            <span key={subject._id} className="px-2.5 py-1 bg-slate-50 rounded-lg text-xs font-medium text-slate-600 border border-slate-200">
-              {subject.name}
+          {(Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0
+            ? teacher.subjectNames
+            : teacher.subjects.map((s) => s.name || s)
+          ).slice(0, 3).map((subName) => (
+            <span key={subName} className="px-2.5 py-1 bg-violet-50 rounded-lg text-xs font-medium text-violet-700 border border-violet-100">
+              {subName}
             </span>
           ))}
-          {teacher.subjects.length > 2 && (
-            <span className="px-2.5 py-1 bg-slate-50 rounded-lg text-xs font-medium text-slate-600 border border-slate-200">
-              +{teacher.subjects.length - 2}
+        </div>
+      )}
+      {Array.isArray(teacher.grades) && teacher.grades.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {teacher.grades.map((g) => (
+            <span key={g} className="px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-semibold text-slate-600">
+              {g}
             </span>
-          )}
+          ))}
         </div>
       )}
       <Link to={`/teachers/${teacher._id}`} className="ev-teacher-btn mt-5">
@@ -361,6 +374,9 @@ export default function LandingPage() {
   const [selectedGrade, setSelectedGrade] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const [teacherSubject, setTeacherSubject] = useState('');
+  const [teacherGrade, setTeacherGrade] = useState('');
   const [loading, setLoading] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -697,37 +713,133 @@ export default function LandingPage() {
           <SectionHeading
             title="Meet our"
             highlight="expert teachers"
-            text="Learn from experienced educators dedicated to your success."
+            text="Browse teachers by subject and grade (Grade 6–10, O/L, A/L)."
           />
-        </div>
 
-        {loading ? (
-          <div className="relative flex gap-6 justify-center px-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="w-[320px] h-56 rounded-3xl ev-shimmer hidden md:block first:block" />
-            ))}
-          </div>
-        ) : teachers.length === 0 ? (
-          <div className="relative max-w-md mx-auto text-center px-6 py-12 rounded-3xl bg-white border border-violet-100 shadow-sm" data-reveal>
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-50 flex items-center justify-center">
-              <Users className="w-8 h-8 text-violet-500" />
-            </div>
-            <p className="mt-5 font-bold text-slate-800 text-lg">Our teacher line-up is coming soon</p>
-            <p className="mt-2 text-slate-500 text-sm">New teachers are joining Edvora. Create your account now to be the first to know.</p>
-            <Link to="/student/register" className="ev-btn-primary mt-6 px-5 py-2.5 text-sm">
-              Join Edvora
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        ) : (
-          <div className="ev-marquee relative">
-            <div className="ev-marquee-track flex gap-6 py-6" style={{ animationDuration: `${Math.max(teachersForMarquee.length * 5, 30)}s` }}>
-              {teachersForMarquee.map((teacher, index) => (
-                <TeacherCard key={`${teacher._id}-${index}`} teacher={teacher} />
-              ))}
-            </div>
-          </div>
-        )}
+          {/* Teacher Filters */}
+          {(() => {
+            const teacherSubjectOptions = Array.from(
+              new Set(
+                teachers.flatMap((t) => [
+                  ...(Array.isArray(t.subjectNames) ? t.subjectNames : (t.subjects || []).map((s) => s.name || s)),
+                  t.subjectStream,
+                ]).filter(Boolean)
+              )
+            ).sort((a, b) => a.localeCompare(b));
+
+            const hasTeacherFilter = Boolean(teacherSearch.trim() || teacherSubject || teacherGrade);
+            const filteredTeachers = teachers.filter((t) => {
+              const sNames = (Array.isArray(t.subjectNames) ? t.subjectNames : (t.subjects || []).map((s) => s.name || s)).filter(Boolean);
+              const tGrades = Array.isArray(t.grades) ? t.grades : [];
+              if (teacherSubject && !sNames.some((n) => String(n).toLowerCase() === teacherSubject.toLowerCase()) && String(t.subjectStream || '').toLowerCase() !== teacherSubject.toLowerCase()) {
+                return false;
+              }
+              if (teacherGrade && !tGrades.some((g) => String(g).toLowerCase() === teacherGrade.toLowerCase())) {
+                return false;
+              }
+              if (teacherSearch.trim()) {
+                const q = teacherSearch.trim().toLowerCase();
+                if (![t.name, t.nameWeb, t.nameSinhala, t.qualifications, t.bio, t.subjectStream, ...sNames, ...tGrades]
+                  .some((v) => String(v || '').toLowerCase().includes(q))) {
+                  return false;
+                }
+              }
+              return true;
+            });
+
+            return (
+              <>
+                {teachers.length > 0 && (
+                  <div className="ev-filter-bar mb-8 space-y-3" data-reveal>
+                    <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-3">
+                      <div className="relative">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                        <input
+                          type="text"
+                          placeholder="Search teachers or subjects..."
+                          value={teacherSearch}
+                          onChange={(e) => setTeacherSearch(e.target.value)}
+                          className="ev-input pl-12"
+                        />
+                      </div>
+                      <select value={teacherSubject} onChange={(e) => setTeacherSubject(e.target.value)} className="ev-input">
+                        <option value="">All Subjects</option>
+                        {teacherSubjectOptions.map((sub) => (
+                          <option key={sub} value={sub}>{sub}</option>
+                        ))}
+                      </select>
+                      <select value={teacherGrade} onChange={(e) => setTeacherGrade(e.target.value)} className="ev-input">
+                        <option value="">All Grades</option>
+                        {STANDARD_GRADES.map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {STANDARD_GRADES.map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          onClick={() => setTeacherGrade(teacherGrade === g ? '' : g)}
+                          className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                            teacherGrade === g
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-slate-600 border-slate-200 hover:border-violet-300'
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      ))}
+                      {hasTeacherFilter && (
+                        <button
+                          type="button"
+                          onClick={() => { setTeacherSearch(''); setTeacherSubject(''); setTeacherGrade(''); }}
+                          className="ml-auto text-xs font-semibold text-violet-700 hover:text-violet-900"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                      <Link to="/teachers" className={`${hasTeacherFilter ? '' : 'ml-auto'} text-xs font-semibold text-violet-700 hover:underline inline-flex items-center gap-1`}>
+                        View all teachers <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+
+                {loading ? (
+                  <div className="flex gap-6 justify-center">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="w-[320px] h-56 rounded-3xl ev-shimmer hidden md:block first:block" />
+                    ))}
+                  </div>
+                ) : teachers.length === 0 ? (
+                  <div className="max-w-md mx-auto text-center px-6 py-12 rounded-3xl bg-white border border-violet-100 shadow-sm" data-reveal>
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-50 flex items-center justify-center">
+                      <Users className="w-8 h-8 text-violet-500" />
+                    </div>
+                    <p className="mt-5 font-bold text-slate-800 text-lg">Our teacher line-up is coming soon</p>
+                    <p className="mt-2 text-slate-500 text-sm">New teachers are joining Edvora. Create your account now to be the first to know.</p>
+                    <Link to="/student/register" className="ev-btn-primary mt-6 px-5 py-2.5 text-sm">
+                      Join Edvora
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                ) : filteredTeachers.length === 0 ? (
+                  <div className="max-w-md mx-auto text-center px-6 py-10 rounded-3xl bg-white border border-violet-100 shadow-sm">
+                    <p className="font-bold text-slate-800">No teachers found for this filter</p>
+                    <p className="mt-1 text-sm text-slate-500">Try a different subject or grade.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
+                    {filteredTeachers.map((teacher) => (
+                      <TeacherCard key={teacher._id} teacher={teacher} />
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
       </section>
 
       {/* ===================== Courses ===================== */}
@@ -754,7 +866,7 @@ export default function LandingPage() {
               </div>
               <select value={selectedGrade} onChange={(e) => setSelectedGrade(e.target.value)} className="ev-input">
                 <option value="">All Grades</option>
-                {filters?.grades?.map((grade) => (
+                {(filters?.grades?.length ? filters.grades : STANDARD_GRADES).map((grade) => (
                   <option key={grade} value={grade}>
                     {grade}
                   </option>

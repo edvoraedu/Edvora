@@ -53,13 +53,14 @@ export const getSuperAdminOverview = async (req, res) => {
       pendingLeaves,
       pendingExpenses,
       pendingAdvances,
+      rawPendingEnrollments,
       recentAudits,
       settingsDoc
     ] = await Promise.all([
       Payment.find().lean(),
       ExtraIncome.find().lean(),
       Expense.find().lean(),
-      Student.find().select('name studentId grade cardType paymentStatus registrationStatus totalPrice subjects idCardTotalPaid createdAt').lean(),
+      Student.find().select('name studentId email mobile whatsappNumber grade school promoCode cardType paymentStatus registrationStatus totalPrice subjects idCardTotalPaid createdAt').lean(),
       Employee.find().select('name role status salary email').lean(),
       Subject.find().populate('conductedBy', 'name email').lean(),
       Class.find({ isDeleted: { $ne: true } }).populate('subjectId', 'name').populate('teacherId', 'name').lean(),
@@ -67,6 +68,11 @@ export const getSuperAdminOverview = async (req, res) => {
       LeaveRequest.find({ status: 'Pending' }).sort({ createdAt: -1 }).lean(),
       Expense.find({ paymentStatus: 'Pending' }).sort({ createdAt: -1 }).lean(),
       Advance.find({ status: 'Pending' }).populate('employeeId', 'name role').sort({ createdAt: -1 }).lean(),
+      CourseEnrollment.find({ status: { $regex: /^pending$/i } })
+        .populate('studentId', 'name studentId email mobile whatsappNumber grade registrationStatus')
+        .populate('courseId', 'title grade')
+        .sort({ createdAt: -1 })
+        .lean(),
       AuditLog.find().sort({ createdAt: -1 }).limit(30).lean(),
       Settings.findOne().lean()
     ]);
@@ -211,6 +217,12 @@ export const getSuperAdminOverview = async (req, res) => {
       .filter((s) => s.cardType === 'Free Card' || s.cardType === 'Half Card')
       .slice(0, 20);
 
+    const pendingStudents = students
+      .filter((s) => s.registrationStatus === 'Pending')
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    const pendingEnrollments = (rawPendingEnrollments || []).filter((e) => e.studentId && e.courseId);
+
     res.status(200).json({
       success: true,
       data: {
@@ -221,13 +233,16 @@ export const getSuperAdminOverview = async (req, res) => {
           profitMargin,
           totalStudents: students.length,
           activeStudents: students.filter((s) => s.registrationStatus === 'Active').length,
+          pendingStudentsCount: pendingStudents.length,
+          pendingEnrollmentsCount: pendingEnrollments.length,
           unpaidStudentsCount: unpaidStudents.length,
           unpaidAmount,
           totalEmployees: employees.length,
           activeSubjects: subjects.filter((s) => s.status !== 'inactive').length,
           totalClasses: classes.length,
           totalAdmins: admins.length,
-          pendingApprovalsCount: pendingLeaves.length + pendingExpenses.length + pendingAdvances.length
+          pendingApprovalsCount:
+            pendingStudents.length + pendingLeaves.length + pendingExpenses.length + pendingAdvances.length
         },
         monthlyTrend,
         revenueBreakdown,
@@ -235,6 +250,8 @@ export const getSuperAdminOverview = async (req, res) => {
         topSubjects,
         gradeDistribution,
         approvals: {
+          students: pendingStudents,
+          enrollments: pendingEnrollments,
           leaves: pendingLeaves,
           expenses: pendingExpenses,
           advances: pendingAdvances,
