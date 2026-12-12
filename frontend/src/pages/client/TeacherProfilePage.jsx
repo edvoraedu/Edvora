@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, User, BookOpen, GraduationCap, Globe, PlayCircle, ThumbsUp } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import PublicShell from './PublicShell';
+import { usePageMeta } from '../../utils/seo';
 
 // Public teacher profile: left profile card, right course cards grouped by
 // grade / year (layout inspired by the eWings tutor page).
@@ -32,6 +33,11 @@ export default function TeacherProfilePage() {
   const courses = (teacher?.courses || []).filter((c) => group === 'all' || (c.grade || 'වෙනත්') === group);
   const name = teacher ? (teacher.nameWeb || teacher.name) : '';
   const bio = teacher?.bioSinhala || teacher?.bio || '';
+  usePageMeta({
+    title: name ? `${name} - Courses and Classes` : 'Teacher',
+    description: name ? `${name} on Edvora: ${(teacher?.qualifications || '').slice(0, 80)} See all courses, class details and register online.` : undefined,
+    image: teacher?.profileImage || undefined,
+  });
   const intro = teacher?.subjectIntroductionSinhala || teacher?.subjectIntroduction || '';
 
   return (

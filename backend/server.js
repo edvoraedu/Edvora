@@ -123,7 +123,7 @@ app.use('/api/study-materials', studyMaterialRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 // Health check
-app.get('/api/health', (req, res) => {
+app.all('/api/health', (req, res) => {
     res.status(200).json({ status: 'OK', message: 'Auth Server is running' });
 });
 
@@ -146,6 +146,7 @@ if (fs.existsSync(frontendIndex)) {
   app.use('/assets', express.static(path.join(frontendDist, 'assets'), {
     immutable: true,
     maxAge: '1y',
+    fallthrough: false, // a missing old asset is a real 404, never index.html
   }));
   app.use(express.static(frontendDist, { index: false }));
 

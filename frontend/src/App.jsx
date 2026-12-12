@@ -1,37 +1,54 @@
 import React, { Suspense, lazy } from 'react';
+
+// After a new deploy, an open tab may ask for an old chunk file that no longer
+// exists. Reload the page once so the browser picks up the new build instead
+// of showing a blank or stuck screen.
+const lazyRetry = (factory) => lazy(() => factory()
+  .then((mod) => {
+    sessionStorage.removeItem('edvora-chunk-reload');
+    return mod;
+  })
+  .catch((err) => {
+    if (!sessionStorage.getItem('edvora-chunk-reload')) {
+      sessionStorage.setItem('edvora-chunk-reload', '1');
+      window.location.reload();
+      return new Promise(() => {});
+    }
+    throw err;
+  }));
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 
 // Auth Pages
 import LandingPage from './pages/client/LandingPage';
-const StudentAuthPage = lazy(() => import('./pages/client/StudentAuthPage'));
-const StudentRegisterPage = lazy(() => import('./pages/client/StudentRegisterPage'));
-const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
-const SuperAdminLoginPage = lazy(() => import('./pages/super-admin/SuperAdminLoginPage'));
+const StudentAuthPage = lazyRetry(() => import('./pages/client/StudentAuthPage'));
+const StudentRegisterPage = lazyRetry(() => import('./pages/client/StudentRegisterPage'));
+const LoginPage = lazyRetry(() => import('./pages/admin/LoginPage'));
+const SuperAdminLoginPage = lazyRetry(() => import('./pages/super-admin/SuperAdminLoginPage'));
 
 // Super Admin Suite
-const SuperAdminLayout = lazy(() => import('./super-admin/SuperAdminLayout'));
-const SuperAdminDashboardPage = lazy(() => import('./super-admin/pages/SuperAdminDashboardPage'));
-const SuperAdminModulePage = lazy(() => import('./super-admin/pages/SuperAdminModulePage'));
+const SuperAdminLayout = lazyRetry(() => import('./super-admin/SuperAdminLayout'));
+const SuperAdminDashboardPage = lazyRetry(() => import('./super-admin/pages/SuperAdminDashboardPage'));
+const SuperAdminModulePage = lazyRetry(() => import('./super-admin/pages/SuperAdminModulePage'));
 
 // Teacher Suite
-const TeacherLayout = lazy(() => import('./teacher/TeacherLayout'));
-const TeacherDashboardPage = lazy(() => import('./teacher/pages/TeacherDashboardPage'));
-const TeacherModulePage = lazy(() => import('./teacher/pages/TeacherModulePage'));
+const TeacherLayout = lazyRetry(() => import('./teacher/TeacherLayout'));
+const TeacherDashboardPage = lazyRetry(() => import('./teacher/pages/TeacherDashboardPage'));
+const TeacherModulePage = lazyRetry(() => import('./teacher/pages/TeacherModulePage'));
 import ProtectedRoute from './components/ProtectedRoute';
 
 // Student Suite
-const StudentLayout = lazy(() => import('./student/StudentLayout'));
-const StudentDashboardPage = lazy(() => import('./student/pages/StudentDashboardPage'));
-const StudentHomeView = lazy(() => import('./student/pages/StudentHomeView'));
-const TeachersDirectoryPage = lazy(() => import('./pages/client/TeachersDirectoryPage'));
-const TeacherProfilePage = lazy(() => import('./pages/client/TeacherProfilePage'));
+const StudentLayout = lazyRetry(() => import('./student/StudentLayout'));
+const StudentDashboardPage = lazyRetry(() => import('./student/pages/StudentDashboardPage'));
+const StudentHomeView = lazyRetry(() => import('./student/pages/StudentHomeView'));
+const TeachersDirectoryPage = lazyRetry(() => import('./pages/client/TeachersDirectoryPage'));
+const TeacherProfilePage = lazyRetry(() => import('./pages/client/TeacherProfilePage'));
 
 // Student dashboard: the overview is the Sinhala home on real data
 function StudentDashboardRoute() {
   const { subtab } = useParams();
   return !subtab || subtab === 'overview' ? <StudentHomeView /> : <StudentDashboardPage />;
 }
-const StudentModulePage = lazy(() => import('./student/pages/StudentModulePage'));
+const StudentModulePage = lazyRetry(() => import('./student/pages/StudentModulePage'));
 import StudentProtectedRoute from './components/StudentProtectedRoute';
 
 import { NotificationProvider } from './context/NotificationContext';

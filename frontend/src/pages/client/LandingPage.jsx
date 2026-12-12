@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
 import footerBg from '../../../footerbg.avif';
+import { usePageMeta } from '../../utils/seo';
 
 // Subject stream accents
 const streamColors = {
@@ -351,6 +352,7 @@ function CourseSkeleton() {
 }
 
 export default function LandingPage() {
+  usePageMeta({ path: '/' });
   const navigate = useNavigate();
   const [teachers, setTeachers] = useState([]);
   const [courses, setCourses] = useState([]);

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';
+import { usePageMeta } from '../../utils/seo';
 
 const GRADE_OPTIONS = [
   'Grade 1',
@@ -78,6 +79,7 @@ const DISTRICT_OPTIONS = [
 ];
 
 export default function StudentRegisterPage() {
+  usePageMeta({ title: 'Student Registration', description: 'Register as an Edvora student in a minute. Get your Student ID, choose your classes and start learning online.', path: '/student/register' });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const courseIdFromUrl = searchParams.get('courseId');

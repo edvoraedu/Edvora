@@ -4,8 +4,10 @@ import TeacherSidebar from './TeacherSidebar';
 import TeacherTopbar from './TeacherTopbar';
 import { TEACHER_NAV } from './navConfig';
 import '../styles/edvoraTheme.css';
+import { usePageMeta } from '../utils/seo';
 
 export default function TeacherLayout() {
+  usePageMeta({ title: 'Teacher Portal', noindex: true });
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';
+import { usePageMeta } from '../../utils/seo';
 
 const loadExternalScript = (id, src) =>
   new Promise((resolve, reject) => {
@@ -40,6 +41,7 @@ const loadExternalScript = (id, src) =>
   });
 
 export default function StudentAuthPage({ initialMode = 'signin' }) {
+  usePageMeta({ title: 'Sign In', description: 'Sign in to Edvora with your Student ID or email to join live classes and watch your lessons.', path: '/student/login' });
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'admin'
   const navigate = useNavigate();
 
@@ -208,10 +210,10 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
   const validateSignIn = () => {
     const errors = {};
     if (!signInData.identifier.trim()) {
-      errors.identifier = 'ඔබගේ Student ID අංකය හෝ ඊමේල් ලිපිනය ඇතුළත් කරන්න.';
+      errors.identifier = 'Please enter your Student ID or email.';
     }
     if (!signInData.password) {
-      errors.password = 'මුරපදය ඇතුළත් කරන්න.';
+      errors.password = 'Please enter your password.';
     }
     setSignInErrors(errors);
 
@@ -313,13 +315,13 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
         setSignInErrors({
           identifier:
             resData.message ||
-            'ඇතුල් විය නොහැක. Student ID / ඊමේල් සහ මුරපදය පරීක්ෂා කරන්න.',
+            'Unable to sign in. Please check your Student ID or email and password.',
           isAdminAccount: isAdminHint,
         });
       }
     } catch {
       setSignInErrors({
-        identifier: 'සම්බන්ධතා දෝෂයකි. අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+        identifier: 'Connection error. Please check if the LMS backend server is running.',
       });
     } finally {
       setIsSignInSubmitting(false);
@@ -517,26 +519,26 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             </div>
             <div>
               <h1 className="edu-brand-title">EDVORA</h1>
-              <p className="edu-brand-subtitle">සීමාවෙන් ඔබ්බට ඉගෙනුම</p>
+              <p className="edu-brand-subtitle">Learning Beyond Limits</p>
             </div>
           </div>
 
           <div className="edu-hero-body">
             <div className="edu-hero-tagline">
-              <span>ඉගෙන ගන්න</span>
+              <span>Learn</span>
               <span className="edu-dot">•</span>
-              <span>පුහුණු වන්න</span>
+              <span>Practice</span>
               <span className="edu-dot">•</span>
-              <span>ජය ගන්න</span>
+              <span>Achieve</span>
             </div>
 
             <h2 className="edu-hero-heading">
-              ඔබේ ඉගෙනුම් <br />
-              ගමන <span>මෙතැනින් අරඹන්න</span>
+              Your Learning <br />
+              Journey <span>Starts Here</span>
             </h2>
 
             <p className="edu-hero-desc">
-              EDVORA LMS හා එක්ව වඩා බුද්ධිමත්, වඩා ක්‍රියාශීලී ලෙස ඉගෙන ගන්න.
+              Join EDVORA LMS and explore a smarter, more interactive way of learning.
             </p>
 
             <div className="edu-feature-grid">
@@ -556,9 +558,9 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
 
           <div className="edu-hero-footer">
             <p className="edu-script-quote">
-              ලොකුවට සිහින දකින්න...
+              Dream Big...
               <br />
-              <span>බුද්ධිමත්ව ඉගෙන ගන්න...</span>
+              <span>Learn Smart...</span>
             </p>
             <button
               type="button"
@@ -572,7 +574,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
               }}
             >
               <ShieldCheck size={15} />
-              <span>{mode === 'admin' ? 'ශිෂ්‍ය Login' : 'Admin Login'}</span>
+              <span>{mode === 'admin' ? 'Student Login' : 'Admin Login'}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -586,7 +588,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2 className="edu-card-brand-name">EDVORA</h2>
-              <p className="edu-card-brand-tag">සීමාවෙන් ඔබ්බට ඉගෙනුම</p>
+              <p className="edu-card-brand-tag">Learning Beyond Limits</p>
             </div>
 
             {/* 2-Tab Switcher: Student | Admin */}
@@ -603,7 +605,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                 }}
               >
                 <LogIn size={16} />
-                <span>ශිෂ්‍ය</span>
+                <span>Student</span>
               </button>
               <button
                 type="button"
@@ -625,8 +627,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signin' && isSignInSuccess && (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>නැවත සාදරයෙන් පිළිගනිමු, {signedInUser?.name || 'ශිෂ්‍යයා'}!</h3>
-                <p>ඔබගේ ඉගෙනුම් පිටුවට යොමු කරමින්...</p>
+                <h3>Welcome back, {signedInUser?.name || 'Student'}!</h3>
+                <p>Redirecting you to your learning dashboard...</p>
               </div>
             )}
 
@@ -634,7 +636,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signup' && isSignUpSuccess && (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>ලියාපදිංචිය සම්පූර්ණයි!</h3>
+                <h3>Registration Complete!</h3>
                 <p>{signUpFeedback}</p>
                 {linkedStudent && (
                   <p className="edu-linked-id">Student ID: {linkedStudent.studentId || 'Assigned'}</p>
@@ -646,8 +648,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signin' && !isSignInSuccess && (
               <form key="student-signin-form" className="edu-form" onSubmit={handleSignInSubmit} noValidate>
                 <div className="edu-form-header">
-                  <h3>ශිෂ්‍ය ඇතුල්වීම</h3>
-                  <p>ඔබගේ Student ID අංකය හෝ ඊමේල් ලිපිනය සහ මුරපදය භාවිතා කරන්න</p>
+                  <h3>Student Sign In</h3>
+                  <p>Sign in with your Student ID or email and password</p>
                 </div>
 
                 {signInErrors.identifier && (
@@ -683,7 +685,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="identifier"
                       value={signInData.identifier}
                       onChange={handleSignInChange}
-                      placeholder="Student ID (උදා: EDV-STU-00001) හෝ ඊමේල්"
+                      placeholder="Student ID (e.g. EDV-STU-00001) or email"
                       autoComplete="username"
                     />
                   </div>
@@ -698,14 +700,14 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="password"
                       value={signInData.password}
                       onChange={handleSignInChange}
-                      placeholder="මුරපදය"
+                      placeholder="Password"
                       autoComplete="current-password"
                     />
                     <button
                       type="button"
                       className="edu-eye-btn"
                       onClick={() => setShowSignInPassword(!showSignInPassword)}
-                      aria-label={showSignInPassword ? 'මුරපදය සඟවන්න' : 'මුරපදය පෙන්වන්න'}
+                      aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
                     >
                       {showSignInPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
@@ -723,16 +725,16 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       checked={signInData.rememberMe}
                       onChange={handleSignInChange}
                     />
-                    <span>මතක තබාගන්න</span>
+                    <span>Remember me</span>
                   </label>
                   <button
                     type="button"
                     className="edu-forgot-link"
                     onClick={() =>
-                      setInfoNotice('මුරපදය යළි සැකසීමට ආයතනය අමතන්න.')
+                      setInfoNotice('Please contact your institute administrator to reset your password.')
                     }
                   >
-                    මුරපදය අමතකද?
+                    Forgot Password?
                   </button>
                 </div>
 
@@ -742,13 +744,13 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                   className="edu-primary-btn"
                 >
                   <ArrowRight size={17} />
-                  <span>{isSignInSubmitting ? 'ඇතුල් වෙමින්...' : 'ඇතුල් වන්න'}</span>
+                  <span>{isSignInSubmitting ? 'Signing In...' : 'Sign In'}</span>
                 </button>
 
                 <p className="edu-switch-prompt">
-                  අලුත් ශිෂ්‍යයෙක්ද?{' '}
+                  New student?{' '}
                   <Link to="/student/register" className="edu-switch-link">
-                    දැන් ලියාපදිංචි වන්න →
+                    Register Now →
                   </Link>
                 </p>
               </form>
@@ -968,7 +970,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="password"
                       value={adminData.password}
                       onChange={handleAdminChange}
-                      placeholder="මුරපදය"
+                      placeholder="Password"
                       autoComplete="current-password"
                     />
                     <button

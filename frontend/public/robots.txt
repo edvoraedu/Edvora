@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /student/register
+Allow: /student/login
+Disallow: /student/
+Disallow: /teacher/
+Disallow: /super-admin/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /uploads/
+
+Sitemap: https://edvora.lk/sitemap.xml

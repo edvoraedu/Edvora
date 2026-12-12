@@ -5,8 +5,10 @@ import StudentSidebar from './StudentSidebar';
 import StudentTopbar from './StudentTopbar';
 import { STUDENT_NAV } from './navConfig';
 import '../styles/edvoraTheme.css';
+import { usePageMeta } from '../utils/seo';
 
 export default function StudentLayout() {
+  usePageMeta({ title: 'Student Portal', noindex: true });
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -31,7 +33,7 @@ export default function StudentLayout() {
   }
 
   return (
-    <div className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
+    <div lang="si" className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
       <StudentSidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}

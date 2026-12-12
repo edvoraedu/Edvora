@@ -5,7 +5,7 @@ import edvoraLogo from '../../images/logo-badge.png';
 // Simple light header/footer for public pages (teachers directory, teacher profile)
 export default function PublicShell({ children }) {
   return (
-    <div className="min-h-screen bg-[#F6F8FC] text-slate-700 flex flex-col">
+    <div lang="si" className="min-h-screen bg-[#F6F8FC] text-slate-700 flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">

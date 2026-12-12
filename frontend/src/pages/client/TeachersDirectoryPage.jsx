@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { Search, User, BookOpen, ArrowLeft } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import PublicShell from './PublicShell';
+import { usePageMeta } from '../../utils/seo';
 
 // Public: all teachers, with photo, subject and number of courses.
 export default function TeachersDirectoryPage() {
+  usePageMeta({ title: 'Our Teachers', description: 'Meet Edvora teachers and see the O/L and A/L courses each teacher offers. Choose your teacher and register online.', path: '/teachers' });
   const [teachers, setTeachers] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');

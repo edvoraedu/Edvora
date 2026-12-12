@@ -4,8 +4,10 @@ import SuperAdminSidebar from './SuperAdminSidebar';
 import SuperAdminTopbar from './SuperAdminTopbar';
 import { SUPER_ADMIN_NAV } from './navConfig';
 import './superAdminTheme.css';
+import { usePageMeta } from '../utils/seo';
 
 export default function SuperAdminLayout() {
+  usePageMeta({ title: 'Admin Portal', noindex: true });
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
