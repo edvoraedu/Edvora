@@ -3255,15 +3255,15 @@ select option:focus {
    gradient text (background-clip: text only paints inside the box) cut
    the tops and bottoms off. These rules give Sinhala room everywhere.
    ------------------------------------------------------------------ */
-html[lang="si"] :is(h1, h2, h3, h4, h5, h6) {
+:is(h1, h2, h3, h4, h5, h6):lang(si) {
   line-height: 1.38;
   letter-spacing: normal;
 }
-html[lang="si"] .leading-none { line-height: 1.2; }
-html[lang="si"] .leading-tight { line-height: 1.38; }
-html[lang="si"] .leading-snug { line-height: 1.5; }
-html[lang="si"] .tracking-tight,
-html[lang="si"] .tracking-tighter { letter-spacing: normal; }
+.leading-none:lang(si) { line-height: 1.2; }
+.leading-tight:lang(si) { line-height: 1.38; }
+.leading-snug:lang(si) { line-height: 1.5; }
+.tracking-tight:lang(si),
+.tracking-tighter:lang(si) { letter-spacing: normal; }
 
 /* Gradient text paints only inside its own box: give it extra room
    above and below without moving the layout. */

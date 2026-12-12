@@ -44,43 +44,43 @@ const getStreamColor = (stream) => {
   return streamColors[key] || streamColors.default;
 };
 
-const ROTATING_WORDS = ['වාණිජ අංශයෙන්', 'විද්‍යා අංශයෙන්', 'තාක්ෂණ අංශයෙන්', 'කලා අංශයෙන්', 'O/L සහ A/L සඳහා'];
+const ROTATING_WORDS = ['Commerce', 'Science', 'Technology', 'Arts', 'O/L & A/L'];
 
 const FEATURES = [
   {
     icon: Radio,
-    title: 'සජීවී ඔන්ලයින් පන්ති',
-    text: 'නිවසේ සිටම ගුරුවරයා සමඟ සජීවීව සම්බන්ධ වී, ප්‍රශ්න අසා, කිසිදු පාඩමක් මග නොහැර ඉගෙන ගන්න.',
+    title: 'Live Online Classes',
+    text: 'Join your teacher in real time from home, ask questions and never miss a lesson.',
     tint: '#8B5CF6',
   },
   {
     icon: MonitorPlay,
-    title: 'පාඩම් වීඩියෝ',
-    text: 'අවශ්‍ය ඕනෑම වේලාවක පාඩම් නැවත නරඹන්න. විභාගයට පෙර ඔබේම වේගයෙන් පුනරීක්ෂණය කරන්න.',
+    title: 'Recorded Lessons',
+    text: 'Rewatch any class whenever you need to. Revise at your own pace before exams.',
     tint: '#2563EB',
   },
   {
     icon: ShieldCheck,
-    title: 'ආරක්ෂිත වීඩියෝ ප්ලේයරය',
-    text: 'ශිෂ්‍යයාගේ නම සහිත watermark එකක් සමඟ ආරක්ෂිත පාඩම්. ගුරුවරුන්ට විශ්වාසයෙන් හොඳම අන්තර්ගතය බෙදාගත හැක.',
+    title: 'Secure Video Player',
+    text: 'Protected, watermarked lessons so teachers can share their best content with confidence.',
     tint: '#14B8A6',
   },
   {
     icon: ChartLine,
-    title: 'ප්‍රගතිය නිරීක්ෂණය',
-    text: 'ඔබ නැරඹූ පාඩම්, ඔබේ ප්‍රගතිය සහ ඊළඟට ඉගෙන ගත යුතු දේ පහසුවෙන් බලන්න.',
+    title: 'Progress Tracking',
+    text: 'See what you have watched, how far you have come and what to study next.',
     tint: '#F97316',
   },
   {
     icon: Bell,
-    title: 'ක්ෂණික දැනුම්දීම්',
-    text: 'පන්ති මතක් කිරීම්, කාලසටහන් වෙනස්කම් සහ නිවේදන කෙලින්ම ඔබ වෙත.',
+    title: 'Instant Updates',
+    text: 'Class reminders, schedule changes and announcements delivered straight to you.',
     tint: '#E11D74',
   },
   {
     icon: Wallet,
-    title: 'පහසු ගෙවීම්',
-    text: 'මාසික පන්ති ගාස්තු සහ ගෙවීම් ඉතිහාසය එකම තැනකින් බලාගන්න.',
+    title: 'Easy Payments',
+    text: 'Keep track of monthly class fees and payment history in one simple place.',
     tint: '#0EA5E9',
   },
 ];
@@ -88,26 +88,26 @@ const FEATURES = [
 const STEPS = [
   {
     icon: UserPlus,
-    title: 'ගිණුමක් සාදන්න',
-    text: 'මූලික විස්තර කිහිපයක් සමඟ මිනිත්තුවකින් ලියාපදිංචි වන්න. පෝලිම් නැත, කඩදාසි නැත.',
+    title: 'Create your account',
+    text: 'Sign up in a minute with your basic details. No paperwork, no queues.',
   },
   {
     icon: BookOpen,
-    title: 'ඔබේ පන්ති තෝරන්න',
-    text: 'ශ්‍රේණිය, විෂය හෝ ගුරුවරයා අනුව පාඨමාලා සොයා ඔබට අවශ්‍ය ඒවාට ලියාපදිංචි වන්න.',
+    title: 'Choose your classes',
+    text: 'Browse courses by grade, subject or teacher and enroll in the ones you need.',
   },
   {
     icon: CalendarCheck,
-    title: 'ඉගෙනීම අරඹන්න',
-    text: 'අනුමත වූ පසු ඕනෑම උපාංගයකින් සජීවී පන්තිවලට සම්බන්ධ වී පාඩම් නරඹන්න.',
+    title: 'Start learning',
+    text: 'Once approved, join live classes and watch lessons from any device.',
   },
 ];
 
 const STATS = [
-  { value: 500, suffix: '+', label: 'සක්‍රිය සිසුන්' },
-  { value: 50, suffix: '+', label: 'ප්‍රවීණ ගුරුවරුන්' },
-  { value: 1000, suffix: '+', label: 'පාඩම් වීඩියෝ' },
-  { value: 24, suffix: '/7', label: 'ඕනෑම තැනක සිට' },
+  { value: 500, suffix: '+', label: 'Active Students' },
+  { value: 50, suffix: '+', label: 'Expert Teachers' },
+  { value: 1000, suffix: '+', label: 'Video Lessons' },
+  { value: 24, suffix: '/7', label: 'Access Anywhere' },
 ];
 
 /* Reveal elements with [data-reveal] as they scroll into view */
@@ -233,7 +233,6 @@ function TeacherCard({ teacher }) {
             <span className="truncate">{name}</span>
             <BadgeCheck className="w-4 h-4 flex-shrink-0 text-violet-600" />
           </h3>
-          {teacher.nameSinhala && <p className="text-xs text-slate-500 truncate">{teacher.nameSinhala}</p>}
           {teacher.subjectStream && (
             <span
               className="inline-block mt-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full"
@@ -262,7 +261,7 @@ function TeacherCard({ teacher }) {
         </div>
       )}
       <Link to={`/teachers/${teacher._id}`} className="ev-teacher-btn mt-5">
-        ගුරු පැතිකඩ සහ පාඨමාලා
+        View Profile &amp; Courses
         <ArrowRight className="w-4 h-4" />
       </Link>
     </div>
@@ -323,12 +322,12 @@ function CourseCard({ course, onEnroll, index }) {
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">ගුරුවරයා</p>
-              <p className="text-sm font-semibold text-slate-700 truncate">{course.teacherId?.name || 'Edvora ගුරුවරයා'}</p>
+              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Teacher</p>
+              <p className="text-sm font-semibold text-slate-700 truncate">{course.teacherId?.name || 'Edvora Teacher'}</p>
             </div>
           </div>
           <button type="button" onClick={() => onEnroll(course._id)} className="ev-enroll-btn">
-            දැන් ලියාපදිංචි වන්න
+            Enroll Now
             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </button>
         </div>
@@ -446,14 +445,14 @@ export default function LandingPage() {
   const teachersForMarquee = [...marqueeBase, ...marqueeBase];
 
   const navLinks = [
-    { id: 'features', label: 'පහසුකම්' },
-    { id: 'teachers', label: 'ගුරුවරුන්' },
-    { id: 'courses', label: 'පාඨමාලා' },
-    { id: 'how-it-works', label: 'ක්‍රියා කරන ආකාරය' },
+    { id: 'features', label: 'Features' },
+    { id: 'teachers', label: 'Teachers' },
+    { id: 'courses', label: 'Courses' },
+    { id: 'how-it-works', label: 'How It Works' },
   ];
 
   return (
-    <div className="ev-landing min-h-screen bg-white text-slate-900 overflow-x-hidden">
+    <div lang="en" className="ev-landing min-h-screen bg-white text-slate-900 overflow-x-hidden">
       {/* ===================== Header ===================== */}
       <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? 'ev-header-solid' : 'ev-header-clear'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -483,10 +482,10 @@ export default function LandingPage() {
                 to="/student/login"
                 className="px-4 py-2 font-semibold rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors"
               >
-                ඇතුල් වන්න
+                Sign In
               </Link>
               <Link to="/student/register" className="ev-btn-primary px-5 py-2.5 text-sm">
-                ලියාපදිංචි වන්න
+                Sign Up
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -517,10 +516,10 @@ export default function LandingPage() {
             ))}
             <div className="grid grid-cols-2 gap-2 pt-3">
               <Link to="/student/login" className="text-center px-4 py-2.5 rounded-xl font-semibold text-violet-700 bg-violet-50">
-                ඇතුල් වන්න
+                Sign In
               </Link>
               <Link to="/student/register" className="ev-btn-primary justify-center px-4 py-2.5 text-sm">
-                ලියාපදිංචි වන්න
+                Sign Up
               </Link>
             </div>
           </div>
@@ -535,28 +534,28 @@ export default function LandingPage() {
           {/* Copy */}
           <div className="text-center lg:text-left">
             <h1 className="ev-fade-up text-4xl sm:text-5xl lg:text-[3.25rem] xl:text-[3.9rem] font-extrabold tracking-tight leading-[1.08] text-white" style={{ animationDelay: '0.1s' }}>
-              <span className="sm:whitespace-nowrap">Edvora සමඟ</span>
-              <br /> <RotatingWord />
-              <br /> ඔබේ ජයග්‍රහණය
+              <span className="sm:whitespace-nowrap">Unlock your potential</span>
+              <br /> in <RotatingWord />
+              <br /> with Edvora
             </h1>
 
             <p className="ev-fade-up mt-6 text-lg sm:text-xl text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style={{ animationDelay: '0.2s' }}>
-              ශ්‍රී ලංකාවේ හොඳම ගුරුවරුන්ගෙන් ඉගෙන ගන්න. සජීවී පන්ති, පාඩම් වීඩියෝ සහ ප්‍රගතිය නිරීක්ෂණය, සියල්ල එකම තැනක, ඕනෑම තැනක සිට.
+              Learn from Sri Lanka&apos;s best teachers. Live classes, recorded lessons and progress tracking, all in one place, from anywhere.
             </p>
 
             <div className="ev-fade-up mt-10 flex flex-col sm:flex-row justify-center lg:justify-start gap-4" style={{ animationDelay: '0.3s' }}>
               <Link to="/student/register" className="ev-btn-primary ev-btn-lg">
-                නොමිලේ ලියාපදිංචි වන්න
+                Get Started Free
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <button type="button" onClick={() => scrollToId('courses')} className="ev-btn-glass ev-btn-lg">
                 <PlayCircle className="w-5 h-5" />
-                පාඨමාලා බලන්න
+                Browse Courses
               </button>
             </div>
 
             <div className="ev-fade-up mt-10 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-3 text-sm text-slate-300" style={{ animationDelay: '0.4s' }}>
-              {['සුදුසුකම් ලත් ගුරුවරුන්', 'ඕනෑම උපාංගයකින්', 'ආරක්ෂිත පාඩම් වීඩියෝ'].map((t) => (
+              {['Qualified teachers', 'Learn on any device', 'Secure video lessons'].map((t) => (
                 <span key={t} className="inline-flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-emerald-400/15 flex items-center justify-center">
                     <Check className="w-3 h-3 text-emerald-300" />
@@ -582,7 +581,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <div className="absolute top-3 left-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur text-white text-xs font-semibold">
-                  <span className="ev-live-dot" /> සජීවී
+                  <span className="ev-live-dot" /> LIVE
                 </div>
                 <div className="absolute bottom-0 inset-x-0 h-1.5 bg-white/20">
                   <div className="ev-progress w-full h-full bg-gradient-to-r from-teal-300 to-white" />
@@ -590,8 +589,8 @@ export default function LandingPage() {
               </div>
               <div className="flex items-center justify-between mt-4 px-1">
                 <div>
-                  <p className="text-white font-bold">සංයුක්ත ගණිතය, 13 ශ්‍රේණිය</p>
-                  <p className="text-slate-300 text-sm">සජීවී පන්තිය පවතී</p>
+                  <p className="text-white font-bold">Combined Maths, Grade 13</p>
+                  <p className="text-slate-300 text-sm">Live class in progress</p>
                 </div>
                 <div className="flex -space-x-2">
                   {['#8B5CF6', '#2563EB', '#14B8A6', '#F97316'].map((c) => (
@@ -610,8 +609,8 @@ export default function LandingPage() {
                   <ChartLine className="w-5 h-5 text-orange-500" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 font-medium">සතිපතා ප්‍රගතිය</p>
-                  <p className="text-lg font-extrabold text-slate-900">දිගටම කරගෙන යන්න</p>
+                  <p className="text-xs text-slate-500 font-medium">Weekly progress</p>
+                  <p className="text-lg font-extrabold text-slate-900">Keep it up</p>
                 </div>
               </div>
               <div className="mt-4 flex items-end gap-2 h-16">
@@ -627,8 +626,8 @@ export default function LandingPage() {
                 <ShieldCheck className="w-5 h-5 text-teal-600" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">ආරක්ෂිත පාඩම්</p>
-                <p className="text-xs text-slate-500">Watermark සහිතව ආරක්ෂිතයි</p>
+                <p className="text-sm font-bold text-slate-900">Secure lessons</p>
+                <p className="text-xs text-slate-500">Watermarked and protected</p>
               </div>
             </div>
 
@@ -638,8 +637,8 @@ export default function LandingPage() {
                 <Check className="w-5 h-5 text-emerald-600" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">ලියාපදිංචිය අනුමතයි</p>
-                <p className="text-xs text-slate-500">ඔබට ඉගෙනීම ඇරඹිය හැක</p>
+                <p className="text-sm font-bold text-slate-900">Enrollment approved</p>
+                <p className="text-xs text-slate-500">You can start learning</p>
               </div>
             </div>
           </div>
@@ -668,9 +667,9 @@ export default function LandingPage() {
       <section id="features" className="relative py-24 bg-white scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="වඩා හොඳින් ඉගෙන ගැනීමට"
-            highlight="අවශ්‍ය සියල්ල"
-            text="ශ්‍රී ලාංකීය සිසුන්, ගුරුවරුන් සහ දෙමාපියන් සඳහාම නිර්මාණය කළ සම්පූර්ණ ඉගෙනුම් අත්දැකීමක්."
+            title="Everything you need to"
+            highlight="learn better"
+            text="A complete learning experience built for Sri Lankan students, teachers and parents."
           />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f, i) => {
@@ -694,9 +693,9 @@ export default function LandingPage() {
         <div className="ev-dots absolute inset-0 opacity-60" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="අපගේ"
-            highlight="ප්‍රවීණ ගුරුවරුන්"
-            text="ඔබේ සාර්ථකත්වය වෙනුවෙන් කැපවූ පළපුරුදු ගුරුවරුන්ගෙන් ඉගෙන ගන්න."
+            title="Meet our"
+            highlight="expert teachers"
+            text="Learn from experienced educators dedicated to your success."
           />
         </div>
 
@@ -711,10 +710,10 @@ export default function LandingPage() {
             <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-50 flex items-center justify-center">
               <Users className="w-8 h-8 text-violet-500" />
             </div>
-            <p className="mt-5 font-bold text-slate-800 text-lg">අපගේ ගුරු මණ්ඩලය ළඟදීම</p>
-            <p className="mt-2 text-slate-500 text-sm">නව ගුරුවරුන් Edvora වෙත එක්වෙමින් සිටී. මුලින්ම දැනගැනීමට දැන්ම ගිණුමක් සාදන්න.</p>
+            <p className="mt-5 font-bold text-slate-800 text-lg">Our teacher line-up is coming soon</p>
+            <p className="mt-2 text-slate-500 text-sm">New teachers are joining Edvora. Create your account now to be the first to know.</p>
             <Link to="/student/register" className="ev-btn-primary mt-6 px-5 py-2.5 text-sm">
-              Edvora හා එක්වන්න
+              Join Edvora
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -733,9 +732,9 @@ export default function LandingPage() {
       <section id="courses" className="relative py-24 bg-white scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="ඔබේ ඊළඟ"
-            highlight="පාඨමාලාව සොයාගන්න"
-            text="ශ්‍රේණිය, විෂය හෝ ගුරුවරයා අනුව ඔබට ගැළපෙන පන්තිය සොයා මිනිත්තු කිහිපයකින් ලියාපදිංචි වන්න."
+            title="Discover your"
+            highlight="next course"
+            text="Find the perfect class by grade, subject or teacher and enroll in minutes."
           />
 
           {/* Filters */}
@@ -745,14 +744,14 @@ export default function LandingPage() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="පාඨමාලා සොයන්න..."
+                  placeholder="Search courses..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="ev-input pl-12"
                 />
               </div>
               <select value={selectedGrade} onChange={(e) => setSelectedGrade(e.target.value)} className="ev-input">
-                <option value="">සියලු ශ්‍රේණි</option>
+                <option value="">All Grades</option>
                 {filters?.grades?.map((grade) => (
                   <option key={grade} value={grade}>
                     {grade}
@@ -760,7 +759,7 @@ export default function LandingPage() {
                 ))}
               </select>
               <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="ev-input">
-                <option value="">සියලු විෂයයන්</option>
+                <option value="">All Subjects</option>
                 {filters?.subjects?.map((subject) => (
                   <option key={subject._id} value={subject._id}>
                     {subject.name}
@@ -768,7 +767,7 @@ export default function LandingPage() {
                 ))}
               </select>
               <select value={selectedTeacher} onChange={(e) => setSelectedTeacher(e.target.value)} className="ev-input">
-                <option value="">සියලු ගුරුවරුන්</option>
+                <option value="">All Teachers</option>
                 {filters?.teachers?.map((teacher) => (
                   <option key={teacher._id} value={teacher._id}>
                     {teacher.name}
@@ -779,10 +778,10 @@ export default function LandingPage() {
             {hasActiveFilters && (
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="text-slate-500">
-                  පාඨමාලා <span className="font-semibold text-slate-800">{courses.length}</span>ක් පෙන්වයි
+                  Showing <span className="font-semibold text-slate-800">{courses.length}</span> course{courses.length === 1 ? '' : 's'}
                 </span>
                 <button type="button" onClick={clearFilters} className="font-semibold text-violet-700 hover:text-violet-900">
-                  පෙරහන් ඉවත් කරන්න
+                  Clear filters
                 </button>
               </div>
             )}
@@ -799,11 +798,11 @@ export default function LandingPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm flex items-center justify-center">
                 <BookOpen className="w-8 h-8 text-blue-500" />
               </div>
-              <p className="mt-5 font-bold text-slate-800 text-lg">ඔබේ සෙවුමට ගැළපෙන පාඨමාලා නැත</p>
-              <p className="mt-2 text-slate-500 text-sm">වෙනත් ශ්‍රේණියක්, විෂයයක් හෝ ගුරුවරයෙකු තෝරා බලන්න.</p>
+              <p className="mt-5 font-bold text-slate-800 text-lg">No courses match your search</p>
+              <p className="mt-2 text-slate-500 text-sm">Try a different grade, subject or teacher.</p>
               {hasActiveFilters && (
                 <button type="button" onClick={clearFilters} className="mt-5 font-semibold text-violet-700 hover:text-violet-900">
-                  සියලු පෙරහන් ඉවත් කරන්න
+                  Clear all filters
                 </button>
               )}
             </div>
@@ -820,7 +819,7 @@ export default function LandingPage() {
       {/* ===================== How it works ===================== */}
       <section id="how-it-works" className="relative py-24 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading title="පියවර තුනකින්" highlight="ඉගෙනීම අරඹන්න" />
+          <SectionHeading title="Start learning in" highlight="three simple steps" />
           <div className="relative grid md:grid-cols-3 gap-10 md:gap-6">
             <div className="ev-steps-line hidden md:block" />
             {STEPS.map((s, i) => {
@@ -848,18 +847,18 @@ export default function LandingPage() {
             <div className="relative z-10">
               <GraduationCap className="w-14 h-14 mx-auto text-white/90 ev-float-a" />
               <h2 className="mt-6 text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
-                ඔබේ හොඳම ප්‍රතිඵල අදින් අරඹන්න
+                Your best results start today
               </h2>
               <p className="mt-4 text-lg text-white/80 max-w-2xl mx-auto">
-                ශ්‍රී ලංකාවේ ප්‍රමුඛ ගුරුවරුන් සමඟ Edvora හි දැනටමත් ඉගෙන ගන්නා සිසුන් සිය ගණනක් සමඟ එක්වන්න.
+                Join hundreds of students already learning with Sri Lanka&apos;s top teachers on Edvora.
               </p>
               <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
                 <Link to="/student/register" className="ev-btn-white ev-btn-lg">
-                  නොමිලේ ගිණුමක් සාදන්න
+                  Create Free Account
                   <ArrowRight className="w-5 h-5" />
                 </Link>
                 <Link to="/student/login" className="ev-btn-glass ev-btn-lg">
-                  මට දැනටමත් ගිණුමක් ඇත
+                  I already have an account
                 </Link>
               </div>
             </div>
@@ -884,28 +883,28 @@ export default function LandingPage() {
                 <span className="text-2xl font-extrabold tracking-tight">Edvora</span>
               </div>
               <p className="text-slate-400 leading-relaxed max-w-sm">
-                නවීන ඉගෙනුම් විසඳුම් හරහා සිසුන්ට ගුණාත්මක අධ්‍යාපනයක්.
+                Empowering students with quality education through innovative learning solutions.
               </p>
             </div>
             <div>
-              <h4 className="font-bold mb-5 text-white">ඉක්මන් සබැඳි</h4>
+              <h4 className="font-bold mb-5 text-white">Quick Links</h4>
               <ul className="space-y-3 text-slate-400">
                 <li>
-                  <Link to="/student/login" className="ev-footer-link">ඇතුල් වන්න</Link>
+                  <Link to="/student/login" className="ev-footer-link">Sign In</Link>
                 </li>
                 <li>
-                  <Link to="/student/register" className="ev-footer-link">ලියාපදිංචි වන්න</Link>
+                  <Link to="/student/register" className="ev-footer-link">Sign Up</Link>
                 </li>
                 <li>
-                  <button type="button" onClick={() => scrollToId('courses')} className="ev-footer-link">පාඨමාලා බලන්න</button>
+                  <button type="button" onClick={() => scrollToId('courses')} className="ev-footer-link">Browse Courses</button>
                 </li>
                 <li>
-                  <Link to="/admin/login" className="ev-footer-link">පරිපාලක ද්වාරය</Link>
+                  <Link to="/admin/login" className="ev-footer-link">Admin Portal</Link>
                 </li>
               </ul>
             </div>
             <div>
-              <h4 className="font-bold mb-5 text-white">සම්බන්ධ වන්න</h4>
+              <h4 className="font-bold mb-5 text-white">Contact</h4>
               <ul className="space-y-4 text-slate-400">
                 <li className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
@@ -917,20 +916,20 @@ export default function LandingPage() {
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                     <MapPin className="w-4 h-4 text-violet-300" />
                   </span>
-                  <span>කොළඹ, ශ්‍රී ලංකාව</span>
+                  <span>Colombo, Sri Lanka</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                     <Smartphone className="w-4 h-4 text-violet-300" />
                   </span>
-                  <span>ඕනෑම උපාංගයකින් ලබාගත හැක</span>
+                  <span>Available on any device</span>
                 </li>
               </ul>
             </div>
           </div>
           <div className="border-t border-white/10 mt-14 pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-sm">
-            <span>&copy; {new Date().getFullYear()} Edvora. සියලු හිමිකම් ඇවිරිණි.</span>
-            <span>ශ්‍රී ලාංකීය සිසුන් වෙනුවෙන්</span>
+            <span>&copy; {new Date().getFullYear()} Edvora. All rights reserved.</span>
+            <span>Made for Sri Lankan learners</span>
           </div>
         </div>
       </footer>
@@ -939,7 +938,7 @@ export default function LandingPage() {
         html.ev-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         html.ev-no-scrollbar::-webkit-scrollbar, html.ev-no-scrollbar body::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .ev-landing { font-family: var(--app-font, 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, sans-serif); }
-        .ev-landing h1, .ev-landing h2, .ev-landing h3 { letter-spacing: normal; }
+        .ev-landing h1, .ev-landing h2, .ev-landing h3 { letter-spacing: -0.02em; }
 
         /* Header */
         .ev-header-clear { background: transparent; border-bottom: 1px solid transparent; }

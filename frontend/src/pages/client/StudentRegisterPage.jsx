@@ -25,7 +25,7 @@ import {
   Building2,
   Map as MapIcon,
   Check,
-  Sparkles,
+  Tag,
   Clock,
 } from 'lucide-react';
 import './StudentAuthPage.css';
@@ -48,16 +48,6 @@ const GRADE_OPTIONS = [
 ];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
-const GENDER_SI = { Male: 'පිරිමි', Female: 'ගැහැණු', Other: 'වෙනත්' };
-const gradeLabel = (g) => g.replace(/^Grade (\d+)$/, '$1 ශ්‍රේණිය');
-const DISTRICT_SI = {
-  Ampara: 'අම්පාර', Anuradhapura: 'අනුරාධපුර', Badulla: 'බදුල්ල', Batticaloa: 'මඩකලපුව', Colombo: 'කොළඹ',
-  Galle: 'ගාල්ල', Gampaha: 'ගම්පහ', Hambantota: 'හම්බන්තොට', Jaffna: 'යාපනය', Kalutara: 'කළුතර',
-  Kandy: 'මහනුවර', Kegalle: 'කෑගල්ල', Kilinochchi: 'කිලිනොච්චිය', Kurunegala: 'කුරුණෑගල', Mannar: 'මන්නාරම',
-  Matale: 'මාතලේ', Matara: 'මාතර', Monaragala: 'මොණරාගල', Moneragala: 'මොණරාගල', Mullaitivu: 'මුලතිව්',
-  'Nuwara Eliya': 'නුවරඑළිය', Polonnaruwa: 'පොළොන්නරුව', Puttalam: 'පුත්තලම', Ratnapura: 'රත්නපුර',
-  Trincomalee: 'ත්‍රිකුණාමලය', Vavuniya: 'වව්නියාව',
-};
 
 const DISTRICT_OPTIONS = [
   'Ampara',
@@ -205,7 +195,7 @@ export default function StudentRegisterPage() {
     const teachers = Array.from(teacherMap.values()).map((t) => ({
       id: t.id,
       name: t.name,
-      subjectsLabel: Array.from(t.subjects).join(', ') || 'විෂය ගුරුවරයා',
+      subjectsLabel: Array.from(t.subjects).join(', ') || 'Subject Teacher',
     }));
 
     const options = [];
@@ -238,7 +228,7 @@ export default function StudentRegisterPage() {
         subjectName: s.name,
         teacherId: s.conductedBy?._id ? String(s.conductedBy._id) : '',
         teacherName: s.conductedBy?.name || 'Teacher',
-        meta: fee > 0 ? `LKR ${fee.toLocaleString()}/මසකට` : 'විෂය ලියාපදිංචිය',
+        meta: fee > 0 ? `LKR ${fee.toLocaleString()}/mo` : 'Subject Enrollment',
       });
     });
 
@@ -300,46 +290,46 @@ export default function StudentRegisterPage() {
     const errors = {};
 
     // Personal Information
-    if (!signUpData.firstName.trim()) errors.firstName = 'මුල් නම අවශ්‍යයි.';
-    if (!signUpData.lastName.trim()) errors.lastName = 'අවසන් නම අවශ්‍යයි.';
+    if (!signUpData.firstName.trim()) errors.firstName = 'First name is required.';
+    if (!signUpData.lastName.trim()) errors.lastName = 'Last name is required.';
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (signUpData.email.trim() && !emailRegex.test(signUpData.email.trim())) {
-      errors.email = 'වලංගු ඊමේල් ලිපිනයක් ඇතුළත් කරන්න (උදා: name@example.com).';
+      errors.email = 'Enter a valid email address, like name@example.com.';
     }
 
     if (!signUpData.birthday) {
-      errors.birthday = 'උපන් දිනය අවශ්‍යයි.';
+      errors.birthday = 'Date of birthday is required.';
     }
     if (!signUpData.whatsappNumber.trim()) {
-      errors.whatsappNumber = 'WhatsApp අංකය අවශ්‍යයි.';
+      errors.whatsappNumber = 'WhatsApp Number is required.';
     }
 
     // School Information
     if (!signUpData.school.trim()) {
-      errors.school = 'පාසල අවශ්‍යයි.';
+      errors.school = 'School is required.';
     }
     if (!signUpData.grade) {
-      errors.grade = 'ශ්‍රේණිය අවශ්‍යයි.';
+      errors.grade = 'Grade is required.';
     }
 
     // Guardian Information
     if (!signUpData.guardianName.trim()) {
-      errors.guardianName = 'භාරකරුගේ නම අවශ්‍යයි.';
+      errors.guardianName = 'Guardian Name is required.';
     }
     if (!signUpData.guardianContact.trim()) {
-      errors.guardianContact = 'භාරකරුගේ දුරකථන අංකය අවශ්‍යයි.';
+      errors.guardianContact = 'Guardians Contact is required.';
     }
 
     // Delivery Details
     if (!signUpData.address.trim()) {
-      errors.address = 'ලිපිනය අවශ්‍යයි.';
+      errors.address = 'Address is required.';
     }
     if (!signUpData.city.trim()) {
-      errors.city = 'නගරය අවශ්‍යයි.';
+      errors.city = 'City is required.';
     }
     if (!signUpData.district) {
-      errors.district = 'දිස්ත්‍රික්කය අවශ්‍යයි.';
+      errors.district = 'District is required.';
     }
 
     setSignUpErrors(errors);
@@ -428,8 +418,8 @@ export default function StudentRegisterPage() {
         setLinkedStudent(user);
         setSignUpFeedback(
           resData.enrollmentWarning
-            ? `ඔබගේ ගිණුම සාදන ලදී. සටහන: ${resData.enrollmentWarning}`
-            : 'ඔබගේ ගිණුම සාර්ථකව සාදන ලදී. අනුමත වූ පසු Login විස්තර SMS මගින් ලැබේ.'
+            ? `${resData.message || 'Account created successfully.'} Note: ${resData.enrollmentWarning}`
+            : (resData.message || 'Account created successfully.')
         );
         setIsSignUpSuccess(true);
         setRegisteredSuccessData({
@@ -440,12 +430,12 @@ export default function StudentRegisterPage() {
         });
       } else {
         setSignUpErrors({
-          form: resData.message || 'ලියාපදිංචිය අසාර්ථක විය. කරුණාකර ඔබගේ විස්තර පරීක්ෂා කරන්න.',
+          form: resData.message || 'Registration failed. Please verify your details.',
         });
       }
     } catch {
       setSignUpErrors({
-        form: 'සම්බන්ධතා දෝෂයකි. ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+        form: 'Connection error. Please check if the LMS backend server is running.',
       });
     } finally {
       setIsSignUpSubmitting(false);
@@ -453,10 +443,10 @@ export default function StudentRegisterPage() {
   };
 
   const features = [
-    { icon: PlayCircle, label: 'සජීවී පන්ති' },
-    { icon: BookOpen, label: 'ඔන්ලයින් පාඨමාලා' },
-    { icon: ClipboardCheck, label: 'පැවරුම් සහ ප්‍රශ්නාවලි' },
-    { icon: TrendingUp, label: 'ප්‍රගතිය බලන්න' },
+    { icon: PlayCircle, label: 'Live Classes' },
+    { icon: BookOpen, label: 'Online Courses' },
+    { icon: ClipboardCheck, label: 'Assignments & Quizzes' },
+    { icon: TrendingUp, label: 'Track Your Progress' },
   ];
 
   return (
@@ -500,27 +490,27 @@ export default function StudentRegisterPage() {
             </div>
             <div>
               <h1 className="edu-brand-title">EDVORA</h1>
-              <p className="edu-brand-subtitle">සීමාවෙන් ඔබ්බට ඉගෙනුම</p>
+              <p className="edu-brand-subtitle">Learning Beyond Limits</p>
             </div>
           </div>
 
           <div className="edu-hero-body">
             <div className="edu-hero-tagline">
-              <span>ඉගෙන ගන්න</span>
+              <span>Learn</span>
               <span className="edu-dot">•</span>
-              <span>පුහුණු වන්න</span>
+              <span>Practice</span>
               <span className="edu-dot">•</span>
-              <span>ජය ගන්න</span>
+              <span>Achieve</span>
             </div>
 
             <h2 className="edu-hero-heading">
-              ඔබේ <span>ශිෂ්‍ය ගිණුම</span> <br />
-              සාදන්න
+              Create Your <br />
+              Student <span>Account</span>
             </h2>
 
             <p className="edu-hero-desc">
-              EDVORA ශිෂ්‍යයෙකු ලෙස ලියාපදිංචි වී සජීවී පන්ති, පාඨමාලා, විභාග වෙත ප්‍රවේශ වී ඔබගේ
-              අධ්‍යාපනික ප්‍රගතිය නිරීක්ෂණය කරන්න.
+              Register as an EDVORA student to access live classes, courses, exams, and track your
+              academic progress.
             </p>
 
             <div className="edu-feature-grid">
@@ -540,13 +530,13 @@ export default function StudentRegisterPage() {
 
           <div className="edu-hero-footer">
             <p className="edu-script-quote">
-              ලොකුවට සිහින දකින්න...
+              Dream Big...
               <br />
-              <span>බුද්ධිමත්ව ඉගෙන ගන්න...</span>
+              <span>Learn Smart...</span>
             </p>
             <Link to="/" className="edu-admin-pill">
               <ArrowLeft size={15} />
-              <span>ඇතුල් වීමට ආපසු</span>
+              <span>Back to Sign In</span>
             </Link>
           </div>
         </section>
@@ -558,30 +548,30 @@ export default function StudentRegisterPage() {
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2 className="edu-card-brand-name">EDVORA</h2>
-              <p className="edu-card-brand-tag">ශිෂ්‍ය ලියාපදිංචිය</p>
+              <p className="edu-card-brand-tag">Student Registration</p>
             </div>
 
             {isSignUpSuccess ? (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>ලියාපදිංචිය සම්පූර්ණයි!</h3>
+                <h3>Registration Complete!</h3>
                 <p>{signUpFeedback}</p>
                 {linkedStudent && (
                   <p className="edu-linked-id">Student ID: {linkedStudent.studentId || 'Assigned'}</p>
                 )}
                 <p className="text-xs text-slate-500 mt-2">
                   <Clock size={14} className="inline mr-1" />
-                  ඔබගේ ගිණුම අනුමැතිය සඳහා රැඳී ඇත. පරිපාලක විසින් ඔබගේ ලියාපදිංචිය පරීක්ෂා කර Login විස්තර SMS මගින් එවනු ඇත.
+                  Your account is pending approval. The administrator will review your enrollment and send you login credentials.
                 </p>
                 <Link to="/" className="mt-4 inline-block px-4 py-2 bg-white text-violet-700 rounded-lg font-semibold hover:bg-violet-50">
-                  මුල් පිටුවට
+                  Back to Home
                 </Link>
               </div>
             ) : (
               <form className="edu-form" onSubmit={handleSignUpSubmit} noValidate>
                 <div className="edu-form-header">
-                  <h3>ශිෂ්‍ය ගිණුම සාදන්න</h3>
-                  <p>ලියාපදිංචිය සිසුන් සඳහා පමණි</p>
+                  <h3>Create Student Account</h3>
+                  <p>Sign up is available for students only</p>
                 </div>
 
                 {signUpErrors.form && (
@@ -593,12 +583,12 @@ export default function StudentRegisterPage() {
 
                 {/* Personal Information */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">පුද්ගලික තොරතුරු</h4>
+                  <h4 className="edu-section-title">Personal Information</h4>
 
                   <div className="edu-row-3">
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>මුල් නම
+                        First name
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.firstName ? 'has-error' : ''}`}>
                         <User size={16} className="edu-input-icon" />
@@ -608,7 +598,7 @@ export default function StudentRegisterPage() {
                           name="firstName"
                           value={signUpData.firstName}
                           onChange={handleSignUpChange}
-                          placeholder="මුල් නම"
+                          placeholder="First name"
                         />
                       </div>
                       {signUpErrors.firstName && (
@@ -618,7 +608,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>අවසන් නම
+                        Last name
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.lastName ? 'has-error' : ''}`}>
                         <User size={16} className="edu-input-icon" />
@@ -628,7 +618,7 @@ export default function StudentRegisterPage() {
                           name="lastName"
                           value={signUpData.lastName}
                           onChange={handleSignUpChange}
-                          placeholder="අවසන් නම"
+                          placeholder="Last name"
                         />
                       </div>
                       {signUpErrors.lastName && (
@@ -637,7 +627,7 @@ export default function StudentRegisterPage() {
                     </div>
 
                     <div className="edu-input-group">
-                      <label className="edu-field-label">දුරකථන අංකය (ප්‍රධාන)</label>
+                      <label className="edu-field-label">Contact number</label>
                       <div className="edu-input-wrap">
                         <Phone size={16} className="edu-input-icon" />
                         <input
@@ -653,7 +643,7 @@ export default function StudentRegisterPage() {
 
                   <div className="edu-row-2">
                     <div className="edu-input-group">
-                      <label className="edu-field-label">ඊමේල් ලිපිනය</label>
+                      <label className="edu-field-label">Email address</label>
                       <div className={`edu-input-wrap ${signUpErrors.email ? 'has-error' : ''}`}>
                         <Mail size={16} className="edu-input-icon" />
                         <input
@@ -672,7 +662,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>උපන් දිනය
+                        Date of birth
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.birthday ? 'has-error' : ''}`}>
                         <Calendar size={16} className="edu-input-icon" />
@@ -693,7 +683,7 @@ export default function StudentRegisterPage() {
 
                   <div className="edu-row-3">
                     <div className="edu-input-group">
-                      <label className="edu-field-label">ස්ත්‍රී / පුරුෂ භාවය</label>
+                      <label className="edu-field-label">Gender</label>
                       <div className="edu-input-wrap">
                         <Users size={16} className="edu-input-icon" />
                         <select
@@ -701,10 +691,10 @@ export default function StudentRegisterPage() {
                           value={signUpData.gender}
                           onChange={handleSignUpChange}
                         >
-                          <option value="">තෝරන්න</option>
+                          <option value="">Select Gender</option>
                           {GENDER_OPTIONS.map((g) => (
                             <option key={g} value={g}>
-                              {GENDER_SI[g] || g}
+                              {g}
                             </option>
                           ))}
                         </select>
@@ -713,7 +703,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>WhatsApp අංකය
+                        WhatsApp Number
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.whatsappNumber ? 'has-error' : ''}`}>
                         <MessageCircle size={16} className="edu-input-icon" />
@@ -735,12 +725,12 @@ export default function StudentRegisterPage() {
 
                 {/* School Information */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">පාසල් තොරතුරු</h4>
+                  <h4 className="edu-section-title">School Information</h4>
 
                   <div className="edu-row-2">
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>පාසල
+                        School
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.school ? 'has-error' : ''}`}>
                         <School size={16} className="edu-input-icon" />
@@ -760,7 +750,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>ශ්‍රේණිය
+                        Grade
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.grade ? 'has-error' : ''}`}>
                         <Layers size={16} className="edu-input-icon" />
@@ -770,10 +760,10 @@ export default function StudentRegisterPage() {
                           value={signUpData.grade}
                           onChange={handleSignUpChange}
                         >
-                          <option value="">ශ්‍රේණිය තෝරන්න</option>
+                          <option value="">All Grades</option>
                           {GRADE_OPTIONS.map((grade) => (
                             <option key={grade} value={grade}>
-                              {gradeLabel(grade)}
+                              {grade}
                             </option>
                           ))}
                         </select>
@@ -787,8 +777,8 @@ export default function StudentRegisterPage() {
                   <div className="edu-grade-preview">
                     <div className="edu-preview-header">
                       <h5 className="edu-preview-title">
-                        <Sparkles size={15} className="edu-input-icon" />
-                        <span>{signUpData.grade ? `${gradeLabel(signUpData.grade)} සඳහා ගුරුවරුන් සහ පන්ති` : 'ශ්‍රේණිය තෝරන්න'}</span>
+                        <BookOpen size={15} className="edu-input-icon" />
+                        <span>Teachers &amp; Classes for {signUpData.grade || 'Select a Grade'}</span>
                       </h5>
                       {(signUpData.selectedTeachers.length > 0 ||
                         signUpData.selectedSubjects.length > 0 ||
@@ -806,10 +796,10 @@ export default function StudentRegisterPage() {
 
                     {!signUpData.grade ? (
                       <p className="edu-preview-empty">
-                        ලබාගත හැකි ගුරුවරුන් සහ පන්ති බැලීමට ශ්‍රේණිය තෝරන්න.
+                        Please select a grade to view available teachers and classes.
                       </p>
                     ) : loadingCatalog ? (
-                      <p className="edu-preview-empty">ගුරුවරුන් සහ පන්ති පූරණය වෙමින්...</p>
+                      <p className="edu-preview-empty">Loading teachers and classes...</p>
                     ) : gradeTeachers.length === 0 && gradeClassOptions.length === 0 ? (
                       <p className="edu-preview-empty">
                         No teachers or classes scheduled for {signUpData.grade} yet. You can still
@@ -820,7 +810,7 @@ export default function StudentRegisterPage() {
                           {gradeTeachers.length > 0 && (
                             <div>
                               <span className="edu-preview-sublabel">
-                                ගුරුවරුන් තෝරන්න (කිහිපයක් තෝරාගත හැක)
+                                Choose Teachers (Multiple Choice)
                               </span>
                               <div className="edu-choice-grid">
                                 {gradeTeachers.map((teacher) => {
@@ -858,7 +848,7 @@ export default function StudentRegisterPage() {
                           {gradeClassOptions.length > 0 && (
                             <div>
                               <span className="edu-preview-sublabel">
-                                විෂයයන් සහ පන්ති තෝරන්න (කිහිපයක් තෝරාගත හැක)
+                                Choose Subjects &amp; Classes (Multiple Choice)
                               </span>
                               <div className="edu-choice-grid">
                                 {gradeClassOptions.map((opt) => {
@@ -895,12 +885,12 @@ export default function StudentRegisterPage() {
 
                 {/* Guardian Information */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">භාරකරුගේ තොරතුරු</h4>
+                  <h4 className="edu-section-title">Guardian Information</h4>
 
                   <div className="edu-row-2">
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>භාරකරුගේ නම
+                        Guardian Name
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.guardianName ? 'has-error' : ''}`}>
                         <Shield size={16} className="edu-input-icon" />
@@ -910,7 +900,7 @@ export default function StudentRegisterPage() {
                           name="guardianName"
                           value={signUpData.guardianName}
                           onChange={handleSignUpChange}
-                          placeholder="භාරකරුගේ නම"
+                          placeholder="Guardian Name"
                         />
                       </div>
                       {signUpErrors.guardianName && (
@@ -920,7 +910,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>භාරකරුගේ දුරකථන අංකය
+                        Guardians Contact
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.guardianContact ? 'has-error' : ''}`}>
                         <Phone size={16} className="edu-input-icon" />
@@ -942,12 +932,12 @@ export default function StudentRegisterPage() {
 
                 {/* Delivery Details */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">ලිපිනය (පොත්/කාඩ්පත් බෙදාහැරීම සඳහා)</h4>
+                  <h4 className="edu-section-title">Delivery Details</h4>
 
                   <div className="edu-row-3">
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>ලිපිනය
+                        Address
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.address ? 'has-error' : ''}`}>
                         <MapPin size={16} className="edu-input-icon" />
@@ -957,7 +947,7 @@ export default function StudentRegisterPage() {
                           name="address"
                           value={signUpData.address}
                           onChange={handleSignUpChange}
-                          placeholder="ලිපිනය"
+                          placeholder="Address"
                         />
                       </div>
                       {signUpErrors.address && (
@@ -967,7 +957,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>නගරය
+                        City
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.city ? 'has-error' : ''}`}>
                         <Building2 size={16} className="edu-input-icon" />
@@ -977,7 +967,7 @@ export default function StudentRegisterPage() {
                           name="city"
                           value={signUpData.city}
                           onChange={handleSignUpChange}
-                          placeholder="නගරය"
+                          placeholder="City"
                         />
                       </div>
                       {signUpErrors.city && (
@@ -987,7 +977,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        <span className="edu-required-star">*</span>දිස්ත්‍රික්කය
+                        District
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.district ? 'has-error' : ''}`}>
                         <MapIcon size={16} className="edu-input-icon" />
@@ -997,10 +987,10 @@ export default function StudentRegisterPage() {
                           value={signUpData.district}
                           onChange={handleSignUpChange}
                         >
-                          <option value="">දිස්ත්‍රික්කය තෝරන්න</option>
+                          <option value="">Select District</option>
                           {DISTRICT_OPTIONS.map((district) => (
                             <option key={district} value={district}>
-                              {DISTRICT_SI[district] || district}
+                              {district}
                             </option>
                           ))}
                         </select>
@@ -1014,17 +1004,17 @@ export default function StudentRegisterPage() {
 
                 {/* Optional promo code */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">Promo Code (අත්‍යවශ්‍ය නැත)</h4>
+                  <h4 className="edu-section-title">Promo Code (optional)</h4>
                   <div className="edu-input-group">
-                    <label className="edu-field-label">ඔබට Promo Code එකක් ඇත්නම් මෙහි ඇතුළත් කරන්න</label>
+                    <label className="edu-field-label">If you have a promo code, enter it here</label>
                     <div className="edu-input-wrap">
-                      <Sparkles size={16} className="edu-input-icon" />
+                      <Tag size={16} className="edu-input-icon" />
                       <input
                         type="text"
                         name="promoCode"
                         value={signUpData.promoCode}
                         onChange={(e) => setSignUpData((prev) => ({ ...prev, promoCode: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30) }))}
-                        placeholder="උදා: SIR2027"
+                        placeholder="e.g. SIR2027"
                         autoComplete="off"
                       />
                     </div>
@@ -1037,13 +1027,13 @@ export default function StudentRegisterPage() {
                   className="edu-primary-btn"
                 >
                   <UserPlus size={17} />
-                  <span>{isSignUpSubmitting ? 'ගිණුම සාදමින්...' : 'ශිෂ්‍ය ගිණුම සාදන්න'}</span>
+                  <span>{isSignUpSubmitting ? 'Creating Account...' : 'Create Student Account'}</span>
                 </button>
 
                 <p className="edu-switch-prompt">
-                  දැනටමත් ලියාපදිංචි ද?{' '}
+                  Already registered?{' '}
                   <Link to="/student/login" className="edu-switch-link">
-                    ඇතුල් වන්න →
+                    Sign In →
                   </Link>
                 </p>
               </form>
@@ -1093,10 +1083,10 @@ export default function StudentRegisterPage() {
             </div>
 
             <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.35rem 0', color: '#ffffff' }}>
-              ලියාපදිංචිය සාර්ථකයි!
+              Registration successful!
             </h2>
             <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.88rem', color: '#cbd5e1' }}>
-              ලියාපදිංචිය සාර්ථකයි • EDVORA වෙත සාදරයෙන් පිළිගනිමු
+              Welcome to EDVORA
             </p>
 
             {/* Student ID Card */}
@@ -1108,7 +1098,7 @@ export default function StudentRegisterPage() {
               marginBottom: '1.5rem'
             }}>
               <div style={{ fontSize: '0.78rem', color: '#c4b5fd', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
-                ඔබගේ ශිෂ්‍ය අංකය (Student ID)
+                Your Assigned Student ID
               </div>
               <div style={{
                 fontSize: '1.8rem',
@@ -1143,7 +1133,7 @@ export default function StudentRegisterPage() {
                   transition: 'all 0.2s'
                 }}
               >
-                {copiedId ? 'පිටපත් කළා!' : 'Student ID පිටපත් කරන්න'}
+                {copiedId ? 'Copied to Clipboard!' : 'Copy Student ID'}
               </button>
             </div>
 
@@ -1157,10 +1147,10 @@ export default function StudentRegisterPage() {
               textAlign: 'left'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', color: '#fbbf24', fontWeight: 700, fontSize: '0.92rem' }}>
-                <span>ඉක්මනින් අප ආයතනයෙන් ඔබව සම්බන්ධ කරගනී!</span>
+                <span>We will contact you soon!</span>
               </div>
               <p style={{ margin: 0, fontSize: '0.82rem', color: '#fef3c7', lineHeight: 1.5 }}>
-                ඔබගේ ලියාපදිංචිය තහවුරු කර පන්ති සඳහා අනුමත කිරීමට අපගේ ආයතන කළමනාකාරිත්වය (Super Admin) විසින් ඔබගේ දුරකථන අංකය ({registeredSuccessData.mobile}) ඔස්සේ ඉක්මනින් ඔබව සම්බන්ධ කරගනු ඇත.
+                Our team will confirm your registration and approve your classes. We will contact you soon on {registeredSuccessData.mobile}.
               </p>
             </div>
 
@@ -1178,7 +1168,7 @@ export default function StudentRegisterPage() {
                 fontSize: '0.78rem',
                 fontWeight: 700
               }}>
-                තත්ත්වය: අනුමැතිය අපේක්ෂාවෙන්
+                Status: Pending Approval
               </span>
             </div>
 
@@ -1202,7 +1192,7 @@ export default function StudentRegisterPage() {
                 boxShadow: '0 4px 18px rgba(124, 58, 237, 0.45)'
               }}
             >
-              හරි, තේරුණා →
+              Got it →
             </button>
           </div>
         </div>
