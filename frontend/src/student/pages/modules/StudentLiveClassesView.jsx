@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Radio, RefreshCw, Video, Clock, AlertTriangle, CalendarClock } from 'lucide-react';
+import { Radio, RefreshCw, Video, Clock, AlertTriangle, CalendarClock, Paperclip, ExternalLink } from 'lucide-react';
 import API_CONFIG from '../../../config/api';
 import { studentApi } from '../../../utils/videoApi';
+import { getImageUrl } from '../../../utils/imageUtils';
 
 // Student: live Zoom classes of the teachers the student is enrolled with.
 // The Zoom link is never sent to the browser in the list: "Join" asks the
@@ -10,10 +11,10 @@ import { studentApi } from '../../../utils/videoApi';
 const fmt = (d) => new Date(d).toLocaleString('si-LK', { weekday: 'long', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const STATE = {
-  live: ['දැන් සජීවීව', 'bg-rose-600 text-white'],
-  upcoming: ['ඉදිරියට', 'bg-blue-50 text-blue-700 border border-blue-200'],
-  ended: ['අවසන්', 'bg-slate-100 text-slate-500'],
-  cancelled: ['අවලංගුයි', 'bg-amber-50 text-amber-700 border border-amber-200'],
+  live: ['Live Now', 'bg-rose-600 text-white'],
+  upcoming: ['Upcoming', 'bg-blue-50 text-blue-700 border border-blue-200'],
+  ended: ['Ended', 'bg-slate-100 text-slate-500'],
+  cancelled: ['Cancelled', 'bg-amber-50 text-amber-700 border border-amber-200'],
 };
 
 export default function StudentLiveClassesView() {
@@ -66,7 +67,7 @@ export default function StudentLiveClassesView() {
   };
 
   if (loading && !list.length) {
-    return <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-xs text-slate-500"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> සජීවී පන්ති පූරණය වෙමින්...</div>;
+    return <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-xs text-slate-500"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> Loading live classes...</div>;
   }
 
   const live = list.filter((l) => l.state === 'live');
@@ -96,17 +97,36 @@ export default function StudentLiveClassesView() {
         )}
         <div className="text-slate-600 space-y-1">
           <div className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> {fmt(lc.startAt)}</div>
-          <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> මිනිත්තු {lc.durationMinutes}</div>
-          {lc.topic && <div>මාතෘකාව: {lc.topic}</div>}
+          <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {lc.durationMinutes} min</div>
+          {lc.topic && (
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[11px]">
+              Main Topic: {lc.topic}
+            </div>
+          )}
           {lc.description && <p className="whitespace-pre-line text-slate-500">{lc.description}</p>}
+          {(lc.materials || []).length > 0 && (
+            <div className="pt-1.5 flex flex-wrap gap-1.5">
+              {lc.materials.map((m, i) => (
+                <a
+                  key={`${m.url}-${i}`}
+                  href={getImageUrl(m.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[10.5px]"
+                >
+                  <Paperclip className="w-3 h-3" /> {m.name || 'Material'} <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
         {lc.state === 'live' && (
           <button type="button" disabled={joining === lc._id} onClick={() => join(lc)} className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60">
-            <Video className="w-4 h-4" /> {joining === lc._id ? 'සම්බන්ධ වෙමින්...' : 'පන්තියට සම්බන්ධ වන්න (Join)'}
+            <Video className="w-4 h-4" /> {joining === lc._id ? 'Joining...' : 'Join Live Class'}
           </button>
         )}
         {lc.state === 'upcoming' && (
-          <div className="text-[11px] text-slate-500">"Join" බොත්තම {fmt(lc.joinOpensAt)} සිට සක්‍රිය වේ.</div>
+          <div className="text-[11px] text-slate-500">"Join" button will open at {fmt(lc.joinOpensAt)}.</div>
         )}
       </div>
     );
@@ -115,27 +135,43 @@ export default function StudentLiveClassesView() {
   return (
     <div className="space-y-5 text-xs">
       <div className="flex items-center justify-between">
-        <p className="text-slate-500">ඔබ ලියාපදිංචි වූ ගුරුවරුන්ගේ සජීවී Zoom පන්ති. පන්තිය ආරම්භ වන විට "Join" ඔබන්න.</p>
-        <button type="button" onClick={load} className="px-3 py-2 border border-slate-200 bg-white rounded-lg font-semibold inline-flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> යාවත්කාලීන</button>
+        <p className="text-slate-500">Live Zoom classes from your enrolled teachers. Click "Join" when class starts.</p>
+        <button type="button" onClick={load} className="px-3 py-2 border border-slate-200 bg-white rounded-lg font-semibold inline-flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
       </div>
       {error && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-lg p-3">{error}</div>}
       {joinError && <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {joinError}</div>}
 
       {live.length > 0 && (
         <section className="space-y-2">
-          <h3 className="font-bold text-rose-600 text-sm">දැන් සජීවීව</h3>
+          <h3 className="font-bold text-rose-600 text-sm">Live Now</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{live.map((l) => <Card key={l._id} lc={l} />)}</div>
         </section>
       )}
-      <section className="space-y-2">
-        <h3 className="font-bold text-slate-900 text-sm">ඉදිරි පන්ති</h3>
-        {upcoming.length
-          ? <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{upcoming.map((l) => <Card key={l._id} lc={l} />)}</div>
-          : <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">දැනට සැලසුම් කළ සජීවී පන්ති නැත.</div>}
+      <section className="space-y-3">
+        <h3 className="font-bold text-slate-900 text-sm">Upcoming Classes</h3>
+        {upcoming.length ? (() => {
+          const groups = new Map();
+          upcoming.forEach((l) => {
+            const key = String(l.topic || '').trim() || 'General';
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(l);
+          });
+          return Array.from(groups.entries()).map(([topicName, items]) => (
+            <div key={topicName} className="space-y-2">
+              <div className="text-xs font-bold text-violet-800 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
+                Main Topic: {topicName} <span className="text-violet-500 font-normal">({items.length})</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {items.map((l) => <Card key={l._id} lc={l} />)}
+              </div>
+            </div>
+          ));
+        })()
+          : <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">No upcoming live classes scheduled.</div>}
       </section>
       {past.length > 0 && (
         <section className="space-y-2">
-          <h3 className="font-bold text-slate-500 text-sm">පසුගිය දින 14 පන්ති</h3>
+          <h3 className="font-bold text-slate-500 text-sm">Past 14 Days</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{past.map((l) => <Card key={l._id} lc={l} />)}</div>
         </section>
       )}

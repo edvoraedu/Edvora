@@ -5,6 +5,7 @@ import Student from '../models/Student.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
 import VideoAccessTracking from '../models/VideoAccessTracking.js';
 import VideoAccessGrant from '../models/VideoAccessGrant.js';
+import { sanitizeMaterials, notifyCourseStudentsBySms } from '../services/classNotificationService.js';
 import { extractYouTubeId, youTubeThumbnailUrl } from '../utils/youtube.js';
 import { ensureTeacherCourses } from './academicController.js';
 
@@ -50,6 +51,7 @@ const applyFields = (lesson, body) => {
   }
   if (body.description !== undefined) lesson.description = String(body.description || '').slice(0, 5000);
   if (body.topic !== undefined) lesson.topic = String(body.topic || '').trim().slice(0, 120);
+  if (body.materials !== undefined) lesson.materials = sanitizeMaterials(body.materials);
   if (body.youtubeUrl !== undefined) {
     const raw = String(body.youtubeUrl || '').trim();
     if (!raw) {
@@ -99,6 +101,7 @@ const view = (lesson, course, extra = {}) => ({
   title: lesson.title,
   description: lesson.description || '',
   topic: lesson.topic || '',
+  materials: Array.isArray(lesson.materials) ? lesson.materials : [],
   status: lesson.status,
   youtubeUrl: lesson.originalVideoUrl || '',
   thumbnail: lesson.videoThumbnail || (lesson.videoProviderId ? youTubeThumbnailUrl(lesson.videoProviderId) : ''),
@@ -169,10 +172,17 @@ export const createBuilderLesson = async (req, res) => {
     applyFields(lesson, { ...body, title: body.title ?? '' });
     await lesson.save();
     await touchCourseCount(course._id);
+    let sms = null;
+    if (lesson.status === 'published') {
+      const topicPart = lesson.topic ? `${lesson.topic} - ` : '';
+      const smsMsg = `Edvora New Lesson: ${topicPart}${lesson.title} (${course.title}) is now available in your Student Portal.`;
+      sms = await notifyCourseStudentsBySms(course._id, smsMsg);
+    }
     res.status(201).json({
       success: true,
       message: lesson.status === 'published' ? 'Lesson published' : 'Draft saved',
-      data: view(lesson, course)
+      data: view(lesson, course),
+      sms
     });
   } catch (error) {
     handle(res, error);
@@ -191,16 +201,24 @@ export const updateBuilderLesson = async (req, res) => {
       if (!course) return fail(res, 403, 'Select one of your own courses');
       lesson.courseId = course._id;
     }
+    const wasPublished = lesson.status === 'published';
     applyFields(lesson, body);
     await lesson.save();
     if (course !== oldCourse) await Promise.all([touchCourseCount(oldCourse._id), touchCourseCount(course._id)]);
     if (body.title !== undefined) {
       await VideoAccessTracking.updateMany({ lessonId: lesson._id }, { $set: { lessonTitle: lesson.title } });
     }
+    let sms = null;
+    if (!wasPublished && lesson.status === 'published') {
+      const topicPart = lesson.topic ? `${lesson.topic} - ` : '';
+      const smsMsg = `Edvora New Lesson: ${topicPart}${lesson.title} (${course.title}) is now available in your Student Portal.`;
+      sms = await notifyCourseStudentsBySms(course._id, smsMsg);
+    }
     res.json({
       success: true,
       message: lesson.status === 'published' ? 'Lesson saved and published' : 'Draft saved',
-      data: view(lesson, course)
+      data: view(lesson, course),
+      sms
     });
   } catch (error) {
     handle(res, error);
@@ -228,14 +246,33 @@ export const deleteBuilderLesson = async (req, res) => {
 // Students enrolled in the lesson's course, with their views and any special access
 export const getLessonStudents = async (req, res) => {
   try {
-    const { lesson } = await ownLesson(req.user._id, req.params.id);
+    const { lesson, course } = await ownLesson(req.user._id, req.params.id);
     if (!lesson) return fail(res, 404, 'Lesson not found');
     const enrollments = await CourseEnrollment.find({ courseId: lesson.courseId, status: { $in: ALLOWED_ENROLLMENT } }).select('studentId').lean();
-    const studentFilter = { _id: { $in: enrollments.map((e) => e.studentId) } };
+    const enrolledIds = enrollments.map((e) => e.studentId);
+
+    // Also include students who selected this course's subject via My Subjects / Courses / Registration
+    const orClauses = [{ _id: { $in: enrolledIds } }];
+    if (course?.subjectId) {
+      orClauses.push({ subjects: course.subjectId });
+      orClauses.push({ 'enrolledSubjects.subjectId': course.subjectId });
+    }
+    const cleanTitle = String(course?.title || '').trim();
+    const subDoc = course?.subjectId
+      ? await (await import('../models/Subject.js')).default.findById(course.subjectId).select('name').lean().catch(() => null)
+      : null;
+    const subName = String(subDoc?.name || '').trim() || cleanTitle.replace(/^(grade\s*\d+|o\/l|a\/l)\s+/i, '').trim();
+    if (subName) {
+      const rx = new RegExp(`(^|,\\s*)${escapeRegex(subName)}(\\s*,|$)`, 'i');
+      orClauses.push({ subject: rx });
+      orClauses.push({ 'enrolledSubjects.subjectName': new RegExp(`^${escapeRegex(subName)}$`, 'i') });
+    }
+
     const term = String(req.query.search || '').trim();
+    const studentFilter = { $and: [{ $or: orClauses }] };
     if (term) {
       const rx = new RegExp(escapeRegex(term), 'i');
-      studentFilter.$or = [{ name: rx }, { studentId: rx }, { mobile: rx }];
+      studentFilter.$and.push({ $or: [{ name: rx }, { studentId: rx }, { mobile: rx }] });
     }
     const students = await Student.find(studentFilter).select('name studentId mobile').sort({ name: 1 }).limit(200).lean();
     const sIds = students.map((s) => s._id);

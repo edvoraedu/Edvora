@@ -1,4 +1,12 @@
 import express from 'express';
+import multer from 'multer';
+import {
+  getMyPaymentStatus,
+  uploadStudentPaymentSlip,
+  listPaymentSlipsAdmin,
+  approvePaymentSlipAdmin,
+  rejectPaymentSlipAdmin,
+} from '../controllers/paymentSlipController.js';
 import {
   studentAuthSignup,
   studentAuthSignin,
@@ -39,11 +47,22 @@ import {
   submitQuiz,
   getStudentProgress,
   enrollInCourse,
+  getStudentScheduledClasses,
 } from '../controllers/studentController.js';
 import { protect, protectStudent, protectStudentOptional } from '../middleware/authMiddleware.js';
 import { getStudentLiveClasses, joinLiveClass } from '../controllers/liveClassController.js';
 
 const router = express.Router();
+
+const slipUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = file.mimetype && (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf');
+    if (ok) cb(null, true);
+    else cb(new Error('Only image files (JPG, PNG, WEBP) or PDF files are allowed.'));
+  }
+});
 
 // Public routes for student portal authentication
 router.post('/auth/signup', studentAuthSignup);
@@ -62,6 +81,11 @@ router.get('/finance/expenses', protect, getExpensesAdmin);
 router.post('/finance/expenses', protect, createExpenseAdmin);
 router.delete('/finance/expenses/:id', protect, deleteExpenseAdmin);
 
+// Admin Payment Slip Approvals (Registration Fee + Monthly Subject Fees)
+router.get('/finance/slips', protect, listPaymentSlipsAdmin);
+router.put('/finance/slips/:id/approve', protect, approvePaymentSlipAdmin);
+router.put('/finance/slips/:id/reject', protect, rejectPaymentSlipAdmin);
+
 // Student search (public, limited data)
 router.get('/search/autocomplete', searchStudentsForAutocomplete);
 
@@ -72,6 +96,17 @@ router.post('/me/profile-image', protectStudent, uploadStudentProfileImage);
 router.post('/enroll-subject', protectStudent, studentSelfEnrollSubject);
 router.post('/request-id-card', protectStudent, requestStudentIdCard);
 router.post('/reset-id-card', protectStudent, resetStudentIdCard);
+
+// Student My Payments & Slip Upload
+router.get('/payments/my-status', protectStudent, getMyPaymentStatus);
+router.post('/payments/upload-slip', protectStudent, (req, res, next) => {
+  slipUpload.single('slip')(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message || 'Slip upload failed' });
+    }
+    next();
+  });
+}, uploadStudentPaymentSlip);
 
 // Admin-protected Super Admin routes
 router.get('/invitations', protect, getStudentInvitations);
@@ -96,6 +131,7 @@ router.post('/quizzes/:quizId/submit', protectStudent, submitQuiz);
 router.get('/progress', protectStudent, getStudentProgress);
 router.get('/live-classes', protectStudent, getStudentLiveClasses);
 router.post('/live-classes/:id/join', protectStudent, joinLiveClass);
+router.get('/scheduled-classes', protectStudent, getStudentScheduledClasses);
 
 // General student routes (admin access)
 router.get('/', protect, getStudents);

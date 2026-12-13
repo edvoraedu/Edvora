@@ -274,6 +274,7 @@ export const updateGradeSubject = async (req, res) => {
     if (req.body?.monthlyFee !== undefined) {
       subject.monthlyFee = money(req.body.monthlyFee);
       set.monthlyFee = subject.monthlyFee;
+      set.price = subject.monthlyFee;
     }
     if (req.body?.streams !== undefined) {
       const grade = await Grade.findById(subject.gradeId).select('name').lean();
@@ -281,6 +282,8 @@ export const updateGradeSubject = async (req, res) => {
       const streams = isAL ? cleanStreams(req.body.streams) : [];
       if (isAL && !streams.length) return fail(res, 400, 'Select the A/L stream for this subject');
       subject.streams = streams;
+      set.streams = streams;
+      set.stream = streams.join(', ');
     }
     if (req.body?.status && ['active', 'inactive'].includes(req.body.status)) subject.status = req.body.status;
     await subject.save();
@@ -342,12 +345,19 @@ export const assignTeacherToSubject = async (req, res) => {
       });
       allocation = legacy.find((s) => normalizeGrade(s.grade) === normalizeGrade(grade.name)) || null;
     }
+    const catalogStreams = Array.isArray(catalog.streams) ? catalog.streams.filter(Boolean) : [];
     if (allocation) {
       allocation.status = 'active';
       allocation.gradeSubjectId = catalog._id;
       allocation.gradeId = grade._id;
       allocation.name = catalog.name;
       allocation.grade = grade.name;
+      allocation.streams = catalogStreams;
+      allocation.stream = catalogStreams.join(', ');
+      if (catalog.monthlyFee) {
+        allocation.monthlyFee = catalog.monthlyFee;
+        allocation.price = catalog.monthlyFee;
+      }
       await allocation.save();
     } else {
       allocation = await Subject.create({
@@ -356,13 +366,40 @@ export const assignTeacherToSubject = async (req, res) => {
         grade: grade.name,
         gradeId: grade._id,
         gradeSubjectId: catalog._id,
+        streams: catalogStreams,
+        stream: catalogStreams.join(', '),
         monthlyFee: catalog.monthlyFee || 0,
+        price: catalog.monthlyFee || 0,
         description: catalog.description || `${catalog.name} for ${grade.name}`,
         status: 'active'
       });
     }
 
-    await Employee.updateOne({ _id: teacher._id }, { $addToSet: { subjects: catalog.name, grades: grade.name } });
+    // Keep Employee.subjects, Employee.grades, and Employee.teachingAssignments in sync
+    const emp = await Employee.findById(teacher._id);
+    if (emp) {
+      emp.subjects = [...new Set([...(emp.subjects || []), catalog.name])];
+      emp.grades = [...new Set([...(emp.grades || []), grade.name])];
+      if (!Array.isArray(emp.teachingAssignments)) emp.teachingAssignments = [];
+      const existing = emp.teachingAssignments.find((a) => normalizeGrade(a.grade) === normalizeGrade(grade.name));
+      if (existing) {
+        existing.subjects = [...new Set([...(existing.subjects || []), catalog.name])];
+        if (catalogStreams.length) {
+          existing.streams = [...new Set([...(existing.streams || []), ...catalogStreams])];
+        }
+      } else {
+        emp.teachingAssignments.push({
+          grade: grade.name,
+          streams: catalogStreams,
+          subjects: [catalog.name],
+        });
+      }
+      if (catalogStreams.length) {
+        const curStreams = String(emp.subjectStream || '').split(',').map((s) => s.trim()).filter(Boolean);
+        emp.subjectStream = [...new Set([...curStreams, ...catalogStreams])].join(', ');
+      }
+      await emp.save();
+    }
     await ensureCourseForAllocation(allocation, teacher.name);
 
     res.json({

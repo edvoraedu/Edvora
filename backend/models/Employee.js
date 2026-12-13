@@ -41,6 +41,11 @@ const employeeSchema = new mongoose.Schema({
     type: String,
     trim: true
   }],
+  teachingAssignments: [{
+    grade: { type: String, trim: true, default: '' },
+    streams: [{ type: String, trim: true }],
+    subjects: [{ type: String, trim: true }],
+  }],
   createdByAdmin: {
     type: Boolean,
     default: false

@@ -3,6 +3,9 @@ import mongoose from 'mongoose';
 import LiveClass from '../models/LiveClass.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
+import Student from '../models/Student.js';
+import Subject from '../models/Subject.js';
+import { sanitizeMaterials, notifyCourseStudentsBySms } from '../services/classNotificationService.js';
 
 // ============================================================================
 // Live (Zoom) classes
@@ -59,6 +62,7 @@ const applyFields = (lc, body, { creating = false } = {}) => {
   }
   if (description !== undefined) lc.description = String(description || '').slice(0, 2000);
   if (topic !== undefined) lc.topic = String(topic || '').trim().slice(0, 120);
+  if (body?.materials !== undefined) lc.materials = sanitizeMaterials(body.materials);
   if (startAt !== undefined || creating) {
     const d = new Date(startAt);
     if (Number.isNaN(d.getTime())) throw Object.assign(new Error('Valid start date and time is required'), { status: 400 });
@@ -83,6 +87,7 @@ const teacherView = (lc, courseTitle) => ({
   title: lc.title,
   description: lc.description,
   topic: lc.topic,
+  materials: Array.isArray(lc.materials) ? lc.materials : [],
   startAt: lc.startAt,
   durationMinutes: lc.durationMinutes,
   joinOpensMinutesBefore: lc.joinOpensMinutesBefore,
@@ -121,7 +126,11 @@ export const createLiveClass = async (req, res) => {
     const lc = new LiveClass({ teacherId: req.user._id, courseId: course._id });
     applyFields(lc, req.body, { creating: true });
     await lc.save();
-    res.status(201).json({ success: true, data: teacherView(lc, course.title) });
+    const when = new Date(lc.startAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    const topicPart = lc.topic ? `${lc.topic} - ` : '';
+    const smsMsg = `Edvora Live Class: ${topicPart}${lc.title} (${course.title}) on ${when}. Join inside your Student Portal.`;
+    const sms = await notifyCourseStudentsBySms(course._id, smsMsg);
+    res.status(201).json({ success: true, data: teacherView(lc, course.title), sms });
   } catch (error) {
     fail(res, error.status || 500, error.message);
   }
@@ -158,8 +167,34 @@ export const deleteLiveClass = async (req, res) => {
 
 // ==================== STUDENT ====================
 
-const studentCourseIds = async (studentId) =>
-  (await CourseEnrollment.find({ studentId, status: { $in: ALLOWED_ENROLLMENT } }).select('courseId')).map((e) => e.courseId);
+const studentCourseIds = async (studentId) => {
+  const enrollments = await CourseEnrollment.find({ studentId, status: { $in: ALLOWED_ENROLLMENT } }).select('courseId').lean();
+  const idSet = new Set(enrollments.map((e) => String(e.courseId)));
+
+  // Also include published courses matching student's selected subjects
+  const student = await Student.findById(studentId).select('subjects enrolledSubjects subject').lean();
+  if (student) {
+    const subIds = Array.isArray(student.subjects) ? student.subjects : [];
+    const subNames = [
+      ...(student.enrolledSubjects || []).map((es) => es?.subjectName),
+      ...String(student.subject || '').split(','),
+    ].map((x) => String(x || '').trim()).filter(Boolean);
+    const or = [];
+    if (subIds.length) or.push({ subjectId: { $in: subIds } });
+    if (subNames.length) {
+      const matchedSubs = await Subject.find({
+        name: { $in: subNames.map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) }
+      }).select('_id').lean();
+      if (matchedSubs.length) or.push({ subjectId: { $in: matchedSubs.map((s) => s._id) } });
+      subNames.forEach((n) => or.push({ title: new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }));
+    }
+    if (or.length) {
+      const extraCourses = await Course.find({ $or: or, status: { $ne: 'archived' } }).select('_id').lean();
+      extraCourses.forEach((c) => idSet.add(String(c._id)));
+    }
+  }
+  return Array.from(idSet);
+};
 
 // @route GET /api/students/live-classes
 // Upcoming, live and last 14 days' classes of the student's teachers. No links.
@@ -178,6 +213,7 @@ export const getStudentLiveClasses = async (req, res) => {
         title: l.title,
         description: l.description,
         topic: l.topic,
+        materials: Array.isArray(l.materials) ? l.materials : [],
         courseTitle: l.courseId?.title || '',
         subject: l.courseId?.subjectId?.name || '',
         teacher: l.teacherId ? { name: l.teacherId.name, nameSinhala: l.teacherId.nameSinhala || '', profileImage: l.teacherId.profileImage || '' } : null,
@@ -206,9 +242,9 @@ export const joinLiveClass = async (req, res) => {
     if (!enrolled) return fail(res, 403, 'ඔබ මෙම පන්තියට ලියාපදිංචි වී නැත.', 'NOT_ENROLLED');
 
     const state = liveState(lc);
-    if (state === 'upcoming') return fail(res, 409, 'පන්තිය තවම ආරම්භ වී නැත.', 'NOT_STARTED');
-    if (state === 'ended') return fail(res, 409, 'මෙම පන්තිය අවසන් වී ඇත.', 'ENDED');
-    if (state === 'cancelled') return fail(res, 409, 'මෙම පන්තිය අවලංගු කර ඇත.', 'CANCELLED');
+    if (state === 'upcoming') return fail(res, 409, 'This class has not started yet.', 'NOT_STARTED');
+    if (state === 'ended') return fail(res, 409, 'This class has ended.', 'ENDED');
+    if (state === 'cancelled') return fail(res, 409, 'This class has been cancelled.', 'CANCELLED');
 
     cleanupTickets();
     const ticket = crypto.randomBytes(24).toString('hex');

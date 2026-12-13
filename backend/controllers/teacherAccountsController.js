@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Employee from '../models/Employee.js';
+import Subject from '../models/Subject.js';
+import GradeSubject from '../models/GradeSubject.js';
+import '../models/Grade.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
 import AuditLog from '../models/AuditLog.js';
@@ -59,9 +62,107 @@ const nextTeacherCode = async () => {
   return `EDV-TCH-${String(max + 1).padStart(3, '0')}`;
 };
 
-const cleanSubjects = (value) => {
+const cleanList = (value, max = 30) => {
   const list = Array.isArray(value) ? value : String(value || '').split(',');
-  return [...new Set(list.map((s) => String(s).trim()).filter(Boolean))].slice(0, 20);
+  return [...new Set(list.map((s) => String(s || '').trim()).filter(Boolean))].slice(0, max);
+};
+
+const cleanTeachingAssignments = (raw) => {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Map();
+  for (const item of raw) {
+    const grade = String(item?.grade || '').trim();
+    if (!grade) continue;
+    const streams = grade === 'A/L' ? cleanList(item?.streams, 20) : [];
+    const subjects = cleanList(item?.subjects, 40);
+    seen.set(grade, { grade, streams, subjects });
+  }
+  return Array.from(seen.values());
+};
+
+// Keep Subject allocations and Course workspaces automatically in sync with a teacher's teachingAssignments.
+export const syncTeacherAllocationsAndCourses = async (teacher) => {
+  const assignments = Array.isArray(teacher?.teachingAssignments) ? teacher.teachingAssignments : [];
+  if (!assignments.length) return;
+
+  const catalogItems = await GradeSubject.find({ status: { $ne: 'inactive' } })
+    .populate('gradeId', 'name')
+    .lean()
+    .catch(() => []);
+
+  for (const a of assignments) {
+    const grade = String(a.grade || '').trim();
+    if (!grade) continue;
+    const streams = grade === 'A/L' ? cleanList(a.streams, 20) : [];
+
+    for (const rawSubName of (a.subjects || [])) {
+      const subName = String(rawSubName || '').trim();
+      if (!subName) continue;
+
+      const nameRx = new RegExp(`^${escapeRegex(subName)}$`, 'i');
+      const gradeRx = new RegExp(`^${escapeRegex(grade)}$`, 'i');
+
+      const catalogMatch = catalogItems.find(
+        (cs) => String(cs.name || '').trim().toLowerCase() === subName.toLowerCase()
+          && String(cs.gradeId?.name || '').trim().toLowerCase() === grade.toLowerCase()
+      );
+
+      let subDoc = await Subject.findOne({
+        conductedBy: teacher._id,
+        name: nameRx,
+        grade: gradeRx,
+      });
+
+      const mergedStreams = streams.length
+        ? streams
+        : (Array.isArray(catalogMatch?.streams) ? catalogMatch.streams : []);
+
+      if (!subDoc) {
+        subDoc = await Subject.create({
+          name: catalogMatch?.name || subName,
+          conductedBy: teacher._id,
+          grade: catalogMatch?.gradeId?.name || grade,
+          streams: grade === 'A/L' ? mergedStreams : [],
+          stream: grade === 'A/L' ? mergedStreams.join(', ') : '',
+          gradeId: catalogMatch?.gradeId?._id || catalogMatch?.gradeId || null,
+          gradeSubjectId: catalogMatch?._id || null,
+          monthlyFee: Number(catalogMatch?.monthlyFee || 0),
+          price: Number(catalogMatch?.monthlyFee || 0),
+          description: catalogMatch?.description || '',
+          status: 'active',
+        });
+      } else {
+        subDoc.streams = grade === 'A/L' ? mergedStreams : [];
+        subDoc.stream = grade === 'A/L' ? mergedStreams.join(', ') : '';
+        if (!subDoc.gradeSubjectId && catalogMatch) {
+          subDoc.gradeSubjectId = catalogMatch._id;
+          subDoc.gradeId = catalogMatch.gradeId?._id || catalogMatch.gradeId || null;
+        }
+        if ((!subDoc.monthlyFee || subDoc.monthlyFee === 0) && catalogMatch?.monthlyFee) {
+          subDoc.monthlyFee = Number(catalogMatch.monthlyFee);
+          subDoc.price = Number(catalogMatch.monthlyFee);
+        }
+        subDoc.status = 'active';
+        await subDoc.save();
+      }
+
+      const existingCourse = await Course.findOne({ teacherId: teacher._id, subjectId: subDoc._id });
+      if (!existingCourse) {
+        await Course.create({
+          title: `${subDoc.grade} ${subDoc.name}`.trim(),
+          description: subDoc.description || `${subDoc.name} for ${subDoc.grade} by ${teacher.name}`,
+          subjectId: subDoc._id,
+          teacherId: teacher._id,
+          grade: subDoc.grade || '',
+          price: subDoc.monthlyFee || 0,
+          status: 'published',
+        });
+      } else if (existingCourse.status === 'archived') {
+        existingCourse.status = 'published';
+        await existingCourse.save();
+      }
+    }
+  }
 };
 
 const shape = (t, stats = {}) => ({
@@ -72,6 +173,8 @@ const shape = (t, stats = {}) => ({
   phone: t.phone || '',
   role: t.role,
   status: t.status,
+  grades: t.grades || [],
+  teachingAssignments: t.teachingAssignments || [],
   subjects: t.subjects || [],
   subjectStream: t.subjectStream || '',
   nameSinhala: t.nameSinhala || '',
@@ -163,6 +266,17 @@ export const createTeacherAccount = async (req, res) => {
     const taken = await Employee.findOne({ email });
     if (taken) return fail(res, 409, 'A teacher or staff login already exists with this email');
 
+    const assignments = cleanTeachingAssignments(body.teachingAssignments);
+    const derivedGrades = assignments.length
+      ? assignments.map((a) => a.grade)
+      : cleanList(body.grades, 20);
+    const derivedSubjects = assignments.length
+      ? cleanList(assignments.flatMap((a) => a.subjects), 60)
+      : cleanList(body.subjects, 40);
+    const derivedStreams = assignments.length
+      ? cleanList(assignments.flatMap((a) => a.streams || []), 20).join(', ')
+      : '';
+
     const doc = {
       name,
       email,
@@ -171,15 +285,19 @@ export const createTeacherAccount = async (req, res) => {
       role: 'Teacher',
       status: body.status === 'inactive' ? 'inactive' : 'active',
       teacherCode: await nextTeacherCode(),
-      subjects: cleanSubjects(body.subjects),
+      grades: derivedGrades,
+      teachingAssignments: assignments,
+      subjects: derivedSubjects,
       createdByAdmin: true,
       isPublicProfile: body.isPublicProfile !== false
     };
     for (const f of PROFILE_FIELDS) {
       if (typeof body[f] === 'string') doc[f] = body[f].trim();
     }
+    if (derivedStreams && !doc.subjectStream) doc.subjectStream = derivedStreams;
 
     const teacher = await Employee.create(doc);
+    await syncTeacherAllocationsAndCourses(teacher).catch((e) => console.error('syncTeacherAllocationsAndCourses error:', e.message));
     await logAudit(req, 'Created teacher login', teacher);
 
     res.status(201).json({
@@ -214,7 +332,18 @@ export const updateTeacherAccount = async (req, res) => {
     }
     if (typeof body.phone === 'string') teacher.phone = body.phone.trim();
     if (['active', 'inactive'].includes(body.status)) teacher.status = body.status;
-    if (body.subjects !== undefined) teacher.subjects = cleanSubjects(body.subjects);
+    if (body.teachingAssignments !== undefined) {
+      const assignments = cleanTeachingAssignments(body.teachingAssignments);
+      teacher.teachingAssignments = assignments;
+      teacher.grades = assignments.map((a) => a.grade);
+      teacher.subjects = cleanList(assignments.flatMap((a) => a.subjects), 60);
+      const streamJoined = cleanList(assignments.flatMap((a) => a.streams || []), 20).join(', ');
+      if (streamJoined) teacher.subjectStream = streamJoined;
+      else if (assignments.every((a) => a.grade !== 'A/L')) teacher.subjectStream = '';
+    } else {
+      if (body.grades !== undefined) teacher.grades = cleanList(body.grades, 20);
+      if (body.subjects !== undefined) teacher.subjects = cleanList(body.subjects, 40);
+    }
     if (typeof body.isPublicProfile === 'boolean') teacher.isPublicProfile = body.isPublicProfile;
     for (const f of PROFILE_FIELDS) {
       if (typeof body[f] === 'string') teacher[f] = body[f].trim();
@@ -222,6 +351,9 @@ export const updateTeacherAccount = async (req, res) => {
     if (!teacher.teacherCode) teacher.teacherCode = await nextTeacherCode();
 
     await teacher.save();
+    if (body.teachingAssignments !== undefined) {
+      await syncTeacherAllocationsAndCourses(teacher).catch((e) => console.error('syncTeacherAllocationsAndCourses error:', e.message));
+    }
     await logAudit(req, 'Updated teacher account', teacher, `${teacher.name} status: ${teacher.status}`);
     res.json({ success: true, message: 'Teacher updated', data: shape(teacher.toObject()) });
   } catch (error) {

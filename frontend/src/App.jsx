@@ -292,7 +292,10 @@ const App = () => {
                     <Route path="dashboard" element={<Navigate to="/student/dashboard/overview" replace />} />
                     <Route path="dashboard/:subtab" element={<StudentDashboardRoute />} />
 
-                    <Route path="learning" element={<Navigate to="/student/learning/courses" replace />} />
+                    <Route path="courses" element={<Navigate to="/student/courses/all" replace />} />
+                    <Route path="courses/:subtab" element={<StudentModulePage moduleId="courses" />} />
+
+                    <Route path="learning" element={<Navigate to="/student/learning/subjects" replace />} />
                     <Route path="learning/:subtab" element={<StudentModulePage moduleId="learning" />} />
 
                     <Route path="online" element={<Navigate to="/student/online/recorded" replace />} />

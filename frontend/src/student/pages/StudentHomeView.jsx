@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { PlayCircle, Radio, BookOpen, Users, ArrowRight, IdCard, Lock, CalendarClock } from 'lucide-react';
 import { studentApi } from '../../utils/videoApi';
 
-// Student home (Sinhala): real data only. Shows the student's ID, their
+// Student home: real data only. Shows the student's ID, their
 // teachers, live classes and videos to continue.
 
-const fmt = (d) => new Date(d).toLocaleString('si-LK', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmt = (d) => new Date(d).toLocaleString('en-GB', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const readStudent = () => {
   try {
@@ -49,14 +49,14 @@ export default function StudentHomeView() {
     <div className="space-y-5 text-xs">
       <div className="rounded-2xl p-5 bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#3B82F6] text-white flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div>
-          <div className="text-sm opacity-80">ආයුබෝවන්,</div>
-          <div className="text-xl font-bold">{student.name || 'ශිෂ්‍යයා'}</div>
-          <div className="mt-1 opacity-80">අද දිනයේත් හොඳින් ඉගෙන ගනිමු.</div>
+          <div className="text-sm opacity-80">Welcome back,</div>
+          <div className="text-xl font-bold">{student.name || 'Student'}</div>
+          <div className="mt-1 opacity-80">Ready to continue learning today?</div>
         </div>
         <div className="bg-white/15 rounded-xl px-4 py-3 flex items-center gap-3">
           <IdCard className="w-6 h-6" />
           <div>
-            <div className="text-[11px] opacity-80">ශිෂ්‍ය අංකය (Student ID)</div>
+            <div className="text-[11px] opacity-80">Student ID</div>
             <div className="font-mono font-bold text-base">{student.studentId || '-'}</div>
           </div>
         </div>
@@ -64,17 +64,17 @@ export default function StudentHomeView() {
 
       {liveNow.length > 0 && (
         <Link to="/student/online/live" className="block bg-rose-600 text-white rounded-xl p-4 shadow-sm">
-          <div className="flex items-center gap-2 font-bold text-sm"><Radio className="w-4 h-4 animate-pulse" /> දැන් සජීවී පන්තියක් පවතී</div>
-          <div className="opacity-90 mt-1">{liveNow.map((l) => l.title).join(', ')} · Join කිරීමට මෙතන ඔබන්න</div>
+          <div className="flex items-center gap-2 font-bold text-sm"><Radio className="w-4 h-4 animate-pulse" /> Live Class in Progress</div>
+          <div className="opacity-90 mt-1">{liveNow.map((l) => l.title).join(', ')} · Click here to join</div>
         </Link>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          ['මගේ ගුරුවරුන්', teachers.length, Users, 'text-blue-600 bg-blue-50'],
-          ['පාඨමාලා', (library || []).length, BookOpen, 'text-violet-600 bg-violet-50'],
-          ['නැරඹිය හැකි වීඩියෝ', openVideos, PlayCircle, 'text-emerald-600 bg-emerald-50'],
-          ['ඉදිරි සජීවී පන්ති', live.filter((l) => l.state === 'upcoming').length, CalendarClock, 'text-rose-600 bg-rose-50'],
+          ['My Teachers', teachers.length, Users, 'text-blue-600 bg-blue-50'],
+          ['Courses', (library || []).length, BookOpen, 'text-violet-600 bg-violet-50'],
+          ['Available Videos', openVideos, PlayCircle, 'text-emerald-600 bg-emerald-50'],
+          ['Upcoming Live Classes', live.filter((l) => l.state === 'upcoming').length, CalendarClock, 'text-rose-600 bg-rose-50'],
         ].map(([label, value, Icon, cls]) => (
           <div key={label} className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3">
             <span className={`w-10 h-10 rounded-lg flex items-center justify-center ${cls}`}>{React.createElement(Icon, { className: 'w-5 h-5' })}</span>
@@ -89,8 +89,8 @@ export default function StudentHomeView() {
         <div className="xl:col-span-2 space-y-4">
           <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-900 text-sm">{continueList.length ? 'නැවත නැරඹීම ආරම්භ කරන්න' : 'අලුත්ම පාඩම් වීඩියෝ'}</h3>
-              <Link to="/student/online/recorded" className="text-blue-600 font-semibold inline-flex items-center gap-1">සියල්ල <ArrowRight className="w-3.5 h-3.5" /></Link>
+              <h3 className="font-bold text-slate-900 text-sm">{continueList.length ? 'Continue Watching' : 'Latest Lesson Videos'}</h3>
+              <Link to="/student/online/recorded" className="text-blue-600 font-semibold inline-flex items-center gap-1">View All <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>
             {(continueList.length ? continueList : newest).length ? (
               <div className="divide-y divide-slate-100">
@@ -106,27 +106,27 @@ export default function StudentHomeView() {
                   </Link>
                 ))}
               </div>
-            ) : <p className="text-slate-500">{library ? 'තවම වීඩියෝ නැත. ඔබගේ ලියාපදිංචිය අනුමත වූ පසු ගුරුවරයාගේ වීඩියෝ මෙහි පෙන්වයි.' : 'පූරණය වෙමින්...'}</p>}
+            ) : <p className="text-slate-500">{library ? 'No lesson videos yet. Once your registration is approved, your teacher’s videos will appear here.' : 'Loading...'}</p>}
           </section>
 
           <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-900 text-sm">ඉදිරි සජීවී පන්ති</h3>
-              <Link to="/student/online/live" className="text-blue-600 font-semibold inline-flex items-center gap-1">සියල්ල <ArrowRight className="w-3.5 h-3.5" /></Link>
+              <h3 className="font-bold text-slate-900 text-sm">Upcoming Live Classes</h3>
+              <Link to="/student/online/live" className="text-blue-600 font-semibold inline-flex items-center gap-1">View All <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>
             {upcoming.length ? upcoming.map((l) => (
               <div key={l._id} className="flex items-center gap-3 py-1.5">
                 <Radio className="w-5 h-5 text-rose-500" />
                 <div className="flex-1 min-w-0"><div className="font-semibold text-slate-900 truncate">{l.title}</div><div className="text-slate-500">{l.teacher?.nameSinhala || l.teacher?.name} · {fmt(l.startAt)}</div></div>
               </div>
-            )) : <p className="text-slate-500">දැනට සැලසුම් කළ සජීවී පන්ති නැත.</p>}
+            )) : <p className="text-slate-500">No upcoming live classes scheduled.</p>}
           </section>
         </div>
 
         <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-900 text-sm">මගේ ගුරුවරුන්</h3>
-            <Link to="/teachers" className="text-blue-600 font-semibold">සියලු ගුරුවරුන්</Link>
+            <h3 className="font-bold text-slate-900 text-sm">My Teachers</h3>
+            <Link to="/teachers" className="text-blue-600 font-semibold">All Teachers</Link>
           </div>
           {teachers.length ? teachers.map((t) => (
             <Link key={t._id} to={`/teachers/${t._id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50">
@@ -138,7 +138,7 @@ export default function StudentHomeView() {
                 <div className="text-slate-500 truncate">{t.courses.join(', ')}</div>
               </div>
             </Link>
-          )) : <p className="text-slate-500">{library ? 'ඔබ තවම ගුරුවරයෙකුගේ පාඨමාලාවකට අනුමත වී නැත.' : 'පූරණය වෙමින්...'}</p>}
+          )) : <p className="text-slate-500">{library ? 'You are not enrolled with any teacher course yet.' : 'Loading...'}</p>}
         </section>
       </div>
     </div>

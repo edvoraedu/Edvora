@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { STUDENT_NAV } from '../navConfig';
-import { LearningView, OnlineView, MaterialsView } from './modules/LearningAndOnlineViews';
+import { CoursesCatalogView, LearningView, OnlineView, MaterialsView } from './modules/LearningAndOnlineViews';
 import { StudentAssignmentsView, StudentExamsView } from './modules/AssignmentsAndExamsViews';
 import { StudentResultsView, StudentAttendanceView, StudentTimetableView } from './modules/ResultsAttendanceTimetableViews';
 import {
@@ -12,6 +12,7 @@ import {
 } from './modules/PaymentsNotifHelpAccountViews';
 
 const VIEW_MAP = {
+  courses: CoursesCatalogView,
   learning: LearningView,
   online: OnlineView,
   materials: MaterialsView,
@@ -38,10 +39,10 @@ export default function StudentModulePage({ moduleId }) {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          {group?.title} › {currentTab?.title || 'සාරාංශය'}
+          {group?.title} › {currentTab?.title || 'Overview'}
         </h1>
         <p className="text-xs text-slate-500">
-          ශිෂ්‍ය ඉගෙනුම් ද්වාරය: ඔබගේ පාඨමාලා, වීඩියෝ, සජීවී පන්ති සහ ගාස්තු.
+          Student Learning Portal: access your courses, videos, live classes, and payments.
         </p>
       </div>
 

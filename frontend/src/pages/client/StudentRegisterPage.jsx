@@ -33,19 +33,13 @@ import edvoraLogo from '../../images/logo.jpg';
 import { usePageMeta } from '../../utils/seo';
 
 const GRADE_OPTIONS = [
-  'Grade 1',
-  'Grade 2',
-  'Grade 3',
-  'Grade 4',
-  'Grade 5',
   'Grade 6',
   'Grade 7',
   'Grade 8',
   'Grade 9',
   'Grade 10',
-  'Grade 11',
-  'Grade 12',
-  'Grade 13',
+  'O/L',
+  'A/L',
 ];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
@@ -94,6 +88,7 @@ export default function StudentRegisterPage() {
     whatsappNumber: '',
     school: '',
     grade: '',
+    stream: '',
     guardianName: '',
     guardianContact: '',
     address: '',
@@ -101,11 +96,13 @@ export default function StudentRegisterPage() {
     district: '',
     selectedTeachers: [],
     selectedSubjects: [],
+    selectedSubjectNames: [],
     selectedClasses: [],
     promoCode: '',
   });
   const [availableSubjects, setAvailableSubjects] = useState([]);
   const [availableClasses, setAvailableClasses] = useState([]);
+  const [availableTeachers, setAvailableTeachers] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [signUpErrors, setSignUpErrors] = useState({});
   const [isSignUpSubmitting, setIsSignUpSubmitting] = useState(false);
@@ -133,13 +130,15 @@ export default function StudentRegisterPage() {
     const fetchCatalog = async () => {
       setLoadingCatalog(true);
       try {
-        const [subjRes, classRes] = await Promise.all([
+        const [subjRes, classRes, teachersRes] = await Promise.all([
           fetch(`${API_CONFIG.API_URL}/subjects`),
           fetch(`${API_CONFIG.API_URL}/classes`),
+          fetch(`${API_CONFIG.API_URL}/public/teachers`),
         ]);
-        const [subjJson, classJson] = await Promise.all([
+        const [subjJson, classJson, teachersJson] = await Promise.all([
           subjRes.json().catch(() => ({})),
           classRes.json().catch(() => ({})),
+          teachersRes.json().catch(() => ({})),
         ]);
         if (!active) return;
         if (subjRes.ok && Array.isArray(subjJson.data)) {
@@ -147,6 +146,9 @@ export default function StudentRegisterPage() {
         }
         if (classRes.ok && Array.isArray(classJson.data)) {
           setAvailableClasses(classJson.data);
+        }
+        if (teachersRes.ok && Array.isArray(teachersJson.data)) {
+          setAvailableTeachers(teachersJson.data);
         }
       } catch {
         // Non-blocking: registration still works even if preview catalog fails to load
@@ -160,22 +162,34 @@ export default function StudentRegisterPage() {
     };
   }, []);
 
-  const normalizeGrade = (val) =>
-    String(val || '')
-      .trim()
-      .toLowerCase()
-      .replace(/^grade\s+/i, '');
+  const normalizeGrade = (val) => {
+    const s = String(val || '').trim().toLowerCase();
+    if (!s) return '';
+    if (/^(o\/l|ol|grade\s*11|11)$/.test(s)) return 'o/l';
+    if (/^(a\/l|al|grade\s*1[23]|1[23])$/.test(s)) return 'a/l';
+    return s.replace(/^grade\s+/i, '');
+  };
 
   const { gradeTeachers, gradeClassOptions } = useMemo(() => {
     const targetGrade = normalizeGrade(signUpData.grade);
+    const targetStream = String(signUpData.stream || '').trim().toLowerCase();
     if (!targetGrade) return { gradeTeachers: [], gradeClassOptions: [] };
 
-    const matchingSubjects = availableSubjects.filter(
-      (s) => s.status !== 'inactive' && normalizeGrade(s.grade) === targetGrade
-    );
+    const matchingSubjects = availableSubjects.filter((s) => {
+      if (s.status === 'inactive') return false;
+      if (s.grade && normalizeGrade(s.grade) !== targetGrade) return false;
+      if (targetGrade === 'a/l' && targetStream) {
+        if (s.stream && s.stream.trim().toLowerCase() !== targetStream) return false;
+      }
+      return true;
+    });
     const matchingClasses = availableClasses.filter(
       (c) => c.status !== 'cancelled' && normalizeGrade(c.grade) === targetGrade
     );
+    const matchingPublicTeachers = availableTeachers.filter((t) => {
+      const tGrades = Array.isArray(t.grades) ? t.grades.map(normalizeGrade) : [];
+      return tGrades.length === 0 || tGrades.includes(targetGrade);
+    });
 
     const teacherMap = new Map();
     const addTeacher = (teacherObj, subjectName) => {
@@ -184,7 +198,7 @@ export default function StudentRegisterPage() {
       if (!teacherMap.has(id)) {
         teacherMap.set(id, {
           id,
-          name: teacherObj.name || 'Teacher',
+          name: teacherObj.nameWeb || teacherObj.name || 'Teacher',
           subjects: new Set(),
         });
       }
@@ -193,6 +207,16 @@ export default function StudentRegisterPage() {
 
     matchingSubjects.forEach((s) => addTeacher(s.conductedBy, s.name));
     matchingClasses.forEach((c) => addTeacher(c.teacherId, c.subjectId?.name));
+    matchingPublicTeachers.forEach((t) => {
+      const sNames = Array.isArray(t.subjectNames)
+        ? t.subjectNames
+        : (t.subjects || []).map((s) => s.name || s).filter(Boolean);
+      if (sNames.length > 0) {
+        sNames.forEach((sn) => addTeacher(t, sn));
+      } else {
+        addTeacher(t, t.subjectStream || '');
+      }
+    });
 
     const teachers = Array.from(teacherMap.values()).map((t) => ({
       id: t.id,
@@ -202,15 +226,18 @@ export default function StudentRegisterPage() {
 
     const options = [];
     const seenSubjectIds = new Set();
+    const seenSubjectNameKeys = new Set();
 
     matchingClasses.forEach((c) => {
       const subjId = c.subjectId?._id ? String(c.subjectId._id) : '';
+      const subjName = c.subjectId?.name || 'Class';
       if (subjId) seenSubjectIds.add(subjId);
+      seenSubjectNameKeys.add(`${subjName.toLowerCase()}::${String(c.teacherId?._id || '')}`);
       options.push({
         key: `class-${c._id}`,
         classId: String(c._id),
         subjectId: subjId,
-        subjectName: c.subjectId?.name || 'Class',
+        subjectName: subjName,
         teacherId: c.teacherId?._id ? String(c.teacherId._id) : '',
         teacherName: c.teacherId?.name || 'Teacher',
         meta: [c.classType || 'Physical', c.time || c.startTime, c.date]
@@ -222,6 +249,7 @@ export default function StudentRegisterPage() {
     matchingSubjects.forEach((s) => {
       const subjId = String(s._id);
       if (seenSubjectIds.has(subjId)) return;
+      seenSubjectNameKeys.add(`${(s.name || '').toLowerCase()}::${String(s.conductedBy?._id || '')}`);
       const fee = s.monthlyFee || s.price || 0;
       options.push({
         key: `subj-${subjId}`,
@@ -234,8 +262,36 @@ export default function StudentRegisterPage() {
       });
     });
 
+    matchingPublicTeachers.forEach((t) => {
+      const sNames = Array.isArray(t.subjectNames)
+        ? t.subjectNames
+        : (t.subjects || []).map((s) => s.name || s).filter(Boolean);
+      sNames.forEach((subName, idx) => {
+        const keyCheck = `${subName.toLowerCase()}::${String(t._id)}`;
+        if (seenSubjectNameKeys.has(keyCheck)) return;
+        seenSubjectNameKeys.add(keyCheck);
+        options.push({
+          key: `pub-${t._id}-${idx}`,
+          classId: '',
+          subjectId: '',
+          subjectName: subName,
+          teacherId: String(t._id),
+          teacherName: t.nameWeb || t.name || 'Teacher',
+          meta: 'Subject',
+        });
+      });
+    });
+
     return { gradeTeachers: teachers, gradeClassOptions: options };
-  }, [signUpData.grade, availableSubjects, availableClasses]);
+  }, [signUpData.grade, signUpData.stream, availableSubjects, availableClasses, availableTeachers]);
+
+  const alStreams = useMemo(() => {
+    const base = new Set(['Science', 'Mathematics', 'Commerce', 'Arts', 'Technology']);
+    availableSubjects.forEach((s) => {
+      if (s.stream && s.stream.trim()) base.add(s.stream.trim());
+    });
+    return Array.from(base);
+  }, [availableSubjects]);
 
   const toggleTeacherSelection = (teacherId) => {
     setSignUpData((prev) => {
@@ -251,7 +307,9 @@ export default function StudentRegisterPage() {
     setSignUpData((prev) => {
       const isSelected = opt.classId
         ? prev.selectedClasses.includes(opt.classId)
-        : prev.selectedSubjects.includes(opt.subjectId);
+        : opt.subjectId
+        ? prev.selectedSubjects.includes(opt.subjectId)
+        : prev.selectedSubjectNames.includes(opt.subjectName);
 
       const selectedClasses = opt.classId
         ? isSelected
@@ -265,7 +323,18 @@ export default function StudentRegisterPage() {
           : Array.from(new Set([...prev.selectedSubjects, opt.subjectId]))
         : prev.selectedSubjects;
 
-      return { ...prev, selectedClasses, selectedSubjects };
+      const selectedSubjectNames = opt.subjectName
+        ? isSelected
+          ? prev.selectedSubjectNames.filter((n) => n !== opt.subjectName)
+          : Array.from(new Set([...prev.selectedSubjectNames, opt.subjectName]))
+        : prev.selectedSubjectNames;
+
+      const selectedTeachers =
+        opt.teacherId && !isSelected && !prev.selectedTeachers.includes(opt.teacherId)
+          ? [...prev.selectedTeachers, opt.teacherId]
+          : prev.selectedTeachers;
+
+      return { ...prev, selectedClasses, selectedSubjects, selectedSubjectNames, selectedTeachers };
     });
   };
 
@@ -275,7 +344,9 @@ export default function StudentRegisterPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
       ...(name === 'grade'
-        ? { selectedTeachers: [], selectedSubjects: [], selectedClasses: [] }
+        ? { stream: '', selectedTeachers: [], selectedSubjects: [], selectedSubjectNames: [], selectedClasses: [] }
+        : name === 'stream'
+        ? { selectedTeachers: [], selectedSubjects: [], selectedSubjectNames: [], selectedClasses: [] }
         : {}),
     }));
     if (signUpErrors[name] || signUpErrors.form) {
@@ -380,6 +451,7 @@ export default function StudentRegisterPage() {
         whatsappNumber: signUpData.whatsappNumber.trim(),
         school: signUpData.school.trim(),
         grade: signUpData.grade,
+        stream: signUpData.grade === 'A/L' ? signUpData.stream : '',
         guardianName: signUpData.guardianName.trim(),
         guardianContact: signUpData.guardianContact.trim(),
         address: signUpData.address.trim(),
@@ -387,6 +459,7 @@ export default function StudentRegisterPage() {
         district: signUpData.district,
         selectedTeachers: signUpData.selectedTeachers,
         selectedSubjects: signUpData.selectedSubjects,
+        selectedSubjectNames: signUpData.selectedSubjectNames,
         selectedClasses: signUpData.selectedClasses,
         courseId: courseIdFromUrl || null,
         promoCode: signUpData.promoCode.trim(),
@@ -776,6 +849,25 @@ export default function StudentRegisterPage() {
                     </div>
                   </div>
 
+                  {signUpData.grade === 'A/L' && (
+                    <div className="edu-input-group" style={{ marginTop: '0.75rem' }}>
+                      <label className="edu-field-label">A/L Subject Stream</label>
+                      <div className="edu-input-wrap">
+                        <Layers size={16} className="edu-input-icon" />
+                        <select
+                          name="stream"
+                          value={signUpData.stream}
+                          onChange={handleSignUpChange}
+                        >
+                          <option value="">All A/L Streams</option>
+                          {alStreams.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="edu-grade-preview">
                     <div className="edu-preview-header">
                       <h5 className="edu-preview-title">
@@ -856,7 +948,9 @@ export default function StudentRegisterPage() {
                                 {gradeClassOptions.map((opt) => {
                                   const selected = opt.classId
                                     ? signUpData.selectedClasses.includes(opt.classId)
-                                    : signUpData.selectedSubjects.includes(opt.subjectId);
+                                    : opt.subjectId
+                                    ? signUpData.selectedSubjects.includes(opt.subjectId)
+                                    : signUpData.selectedSubjectNames.includes(opt.subjectName);
                                   return (
                                     <button
                                       key={opt.key}

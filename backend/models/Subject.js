@@ -16,6 +16,20 @@ const subjectSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  stream: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  streams: [{
+    type: String,
+    trim: true
+  }],
+  medium: {
+    type: String,
+    trim: true,
+    default: 'Sinhala'
+  },
   // Set when this subject was allocated from Academic Management (Grades & Subjects)
   gradeId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -46,7 +60,8 @@ const subjectSchema = new mongoose.Schema({
   },
   description: {
     type: String,
-    required: [true, 'Description is required'],
+    required: false,
+    default: '',
     trim: true
   },
   status: {

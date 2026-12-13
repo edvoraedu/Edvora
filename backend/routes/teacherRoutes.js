@@ -26,7 +26,11 @@ import {
   getTeacherDashboard,
   getMyTeacherProfile,
   updateMyTeacherProfile,
-  uploadMyTeacherProfileImage
+  uploadMyTeacherProfileImage,
+  getMyScheduledClasses,
+  createMyScheduledClass,
+  updateMyScheduledClass,
+  deleteMyScheduledClass
 } from '../controllers/teacherController.js';
 import {
   getTeacherVideos,
@@ -43,6 +47,8 @@ import {
   deleteLiveClass
 } from '../controllers/liveClassController.js';
 import { getMyAllocatedSubjects } from '../controllers/academicController.js';
+import { uploadToS3 } from '../services/s3Service.js';
+import { getTeacherMainTopicsList } from '../services/classNotificationService.js';
 import {
   getLessonBuilder,
   createBuilderLesson,
@@ -68,8 +74,62 @@ const profileImageUpload = multer({
   }
 });
 
+const materialUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const mime = String(file.mimetype || '').toLowerCase();
+    const ok = mime.startsWith('image/')
+      || mime === 'application/pdf'
+      || mime.includes('word')
+      || mime.includes('presentation')
+      || mime.includes('powerpoint')
+      || mime.includes('spreadsheet')
+      || mime.includes('excel')
+      || mime.includes('text/')
+      || mime.includes('zip');
+    if (ok) cb(null, true);
+    else cb(new Error('Allowed file types: PDF, Images, Word, PowerPoint, Excel, TXT, ZIP'));
+  }
+});
+
 // Apply protection to all teacher routes
 router.use(protect);
+
+// ==================== TEACHER MAIN TOPICS (per-teacher auto-suggestions) ====================
+router.get('/topics', async (req, res) => {
+  try {
+    const topics = await getTeacherMainTopicsList(req.user._id);
+    res.json({ success: true, data: topics });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ==================== LESSON / LIVE CLASS MATERIALS UPLOAD ====================
+router.post('/materials/upload', (req, res, next) => {
+  materialUpload.single('file')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: err.message || 'Material upload failed' });
+    next();
+  });
+}, async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Please attach a file.' });
+    const url = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    res.status(201).json({
+      success: true,
+      data: {
+        name: req.file.originalname || 'Material',
+        url,
+        mimetype: req.file.mimetype || '',
+        size: req.file.size || 0,
+        uploadedAt: new Date(),
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Upload failed' });
+  }
+});
 
 // ==================== PROFILE ====================
 router.get('/profile', getMyTeacherProfile);
@@ -143,5 +203,11 @@ router.get('/live-classes', getTeacherLiveClasses);
 router.post('/live-classes', createLiveClass);
 router.put('/live-classes/:id', updateLiveClass);
 router.delete('/live-classes/:id', deleteLiveClass);
+
+// Scheduled Classes / Timetable
+router.get('/scheduled-classes', getMyScheduledClasses);
+router.post('/scheduled-classes', createMyScheduledClass);
+router.put('/scheduled-classes/:id', updateMyScheduledClass);
+router.delete('/scheduled-classes/:id', deleteMyScheduledClass);
 
 export default router;

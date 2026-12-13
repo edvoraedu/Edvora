@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrumb }) {
   const navigate = useNavigate();
 
-  let studentName = 'ශිෂ්‍යයා';
+  let studentName = 'Student';
   let studentCode = '';
   try {
     const stored = localStorage.getItem('studentUser') || localStorage.getItem('user');
@@ -25,7 +25,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           type="button"
           onClick={onOpenMobile}
           className="p-2 rounded-lg text-[#352052] hover:bg-[#F7F4FC] md:hidden"
-          title="මෙනුව"
+          title="Menu"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -33,14 +33,14 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           type="button"
           onClick={onToggleSidebar}
           className="p-2 rounded-lg text-[#352052] hover:bg-[#F7F4FC] hidden md:inline-flex"
-          title="මෙනුව"
+          title="Menu"
         >
           <Menu className="w-5 h-5" />
         </button>
         <div className="text-xs text-slate-500 font-medium hidden sm:flex items-center gap-1.5">
-          <span>ශිෂ්‍ය</span>
+          <span>Student</span>
           <span className="text-slate-300">/</span>
-          <span className="text-[#352052] font-semibold">{breadcrumb || 'මුල් පිටුව / ඉගෙනුම් සාරාංශය'}</span>
+          <span className="text-[#352052] font-semibold">{breadcrumb || 'Dashboard / Overview'}</span>
         </div>
       </div>
 
@@ -49,7 +49,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="පාඨමාලා, ද්‍රව්‍ය සොයන්න..."
+            placeholder="Search courses, materials..."
             className="w-full bg-[#F7F4FC] border border-[#EDE5F5] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#352052] placeholder:text-slate-400 focus:outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]"
           />
         </div>
@@ -58,7 +58,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           type="button"
           onClick={() => navigate('/student/notifications/announcements')}
           className="relative p-2 rounded-lg text-[#352052] hover:bg-[#F7F4FC] transition-colors"
-          title="දැනුම්දීම්"
+          title="Notifications"
         >
           <Bell className="w-5 h-5" />
         </button>
@@ -85,7 +85,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
             }}
             className="text-xs text-red-600 hover:underline ml-1 hidden sm:inline"
           >
-            ඉවත් වන්න
+            Logout
           </button>
         </div>
       </div>

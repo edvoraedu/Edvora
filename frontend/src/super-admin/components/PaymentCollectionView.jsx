@@ -7,9 +7,13 @@ import {
   Printer,
   X,
   CheckCircle2,
+  XCircle,
+  ExternalLink,
+  FileCheck2,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
+import { getImageUrl } from '../../utils/imageUtils';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -42,6 +46,33 @@ export default function PaymentCollectionView() {
 
   const [receiptCard, setReceiptCard] = useState(null);
   const [notice, setNotice] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Student payment slip approvals queue
+  const [slips, setSlips] = useState([]);
+  const [slipCounts, setSlipCounts] = useState({ Pending: 0, Approved: 0, Rejected: 0 });
+  const [slipTab, setSlipTab] = useState('Pending');
+  const [slipLoading, setSlipLoading] = useState(false);
+  const [slipActionId, setSlipActionId] = useState('');
+
+  const fetchSlips = useCallback(async (tab = slipTab) => {
+    setSlipLoading(true);
+    try {
+      const res = await authenticatedFetch(
+        `${API_CONFIG.API_URL}/students/finance/slips?status=${encodeURIComponent(tab)}`,
+        { noRedirect: true }
+      );
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSlips(data.data || []);
+        if (data.counts) setSlipCounts(data.counts);
+      }
+    } catch {
+      // ignore offline
+    } finally {
+      setSlipLoading(false);
+    }
+  }, [slipTab]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -70,6 +101,63 @@ export default function PaymentCollectionView() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    fetchSlips(slipTab);
+  }, [fetchSlips, slipTab]);
+
+  const handleApproveSlip = async (slip) => {
+    setSlipActionId(slip._id);
+    setErrorMsg('');
+    setNotice('');
+    try {
+      const res = await authenticatedFetch(
+        `${API_CONFIG.API_URL}/students/finance/slips/${slip._id}/approve`,
+        { method: 'PUT', noRedirect: true }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.message || 'Failed to approve payment slip.');
+      } else {
+        setNotice(data.message || 'Payment slip approved!');
+        await Promise.all([fetchSlips(slipTab), fetchData()]);
+      }
+    } catch {
+      setErrorMsg('Network error approving payment slip.');
+    } finally {
+      setSlipActionId('');
+    }
+  };
+
+  const handleRejectSlip = async (slip) => {
+    const reason = window.prompt('Enter rejection reason (shown to the student):', 'Slip image is unclear or amount mismatch');
+    if (reason === null) return;
+    setSlipActionId(slip._id);
+    setErrorMsg('');
+    setNotice('');
+    try {
+      const res = await authenticatedFetch(
+        `${API_CONFIG.API_URL}/students/finance/slips/${slip._id}/reject`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason }),
+          noRedirect: true,
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.message || 'Failed to reject payment slip.');
+      } else {
+        setNotice(data.message || 'Payment slip rejected.');
+        await Promise.all([fetchSlips(slipTab), fetchData()]);
+      }
+    } catch {
+      setErrorMsg('Network error rejecting payment slip.');
+    } finally {
+      setSlipActionId('');
+    }
+  };
 
   const buildWhatsAppMessage = (p) => {
     const stuName = p.studentId?.name || 'Student';
@@ -145,6 +233,155 @@ export default function PaymentCollectionView() {
           <button type="button" onClick={() => setNotice('')}><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
+
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between">
+          <span className="flex items-center gap-2"><XCircle className="w-4 h-4" /> {errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')}><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+
+      {/* Student Payment Slip Approvals */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileCheck2 className="w-4 h-4 text-indigo-600" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Student Payment Slip Approvals</h2>
+              <p className="text-[11px] text-slate-500">
+                Approve one-time registration fees &amp; monthly subject slips to unlock student videos.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {['Pending', 'Approved', 'Rejected', 'All'].map((tab) => {
+              const count = tab === 'All'
+                ? (slipCounts.Pending || 0) + (slipCounts.Approved || 0) + (slipCounts.Rejected || 0)
+                : (slipCounts[tab] || 0);
+              const active = slipTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setSlipTab(tab)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {tab} ({count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider">
+              <tr>
+                <th className="p-3">Student</th>
+                <th className="p-3">Type</th>
+                <th className="p-3">Subject</th>
+                <th className="p-3">Month</th>
+                <th className="p-3">Amount</th>
+                <th className="p-3">Slip</th>
+                <th className="p-3">Status</th>
+                <th className="p-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700">
+              {slips.map((slip) => {
+                const st = slip.approvalStatus || 'Pending';
+                const busy = slipActionId === slip._id;
+                return (
+                  <tr key={slip._id} className="hover:bg-slate-50/70">
+                    <td className="p-3">
+                      <div className="font-bold text-slate-900">{slip.studentId?.name || 'Student'}</div>
+                      <div className="text-[11px] font-mono text-slate-500">{slip.studentIdNumber || slip.studentId?.studentId}</div>
+                    </td>
+                    <td className="p-3 font-semibold text-slate-800">{slip.paymentType}</td>
+                    <td className="p-3">{slip.subjectName || '—'}</td>
+                    <td className="p-3 font-mono text-[11px]">{slip.billingMonth || slip.month || '—'}</td>
+                    <td className="p-3 font-bold whitespace-nowrap">LKR {Number(slip.totalAmount || 0).toLocaleString()}</td>
+                    <td className="p-3">
+                      {slip.slipUrl ? (
+                        <a
+                          href={getImageUrl(slip.slipUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold"
+                        >
+                          <ExternalLink className="w-3 h-3" /> View Slip
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          st === 'Approved'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : st === 'Rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {st}
+                      </span>
+                      {st === 'Rejected' && slip.rejectionReason && (
+                        <div className="text-[10.5px] text-rose-600 mt-1 max-w-[180px]">{slip.rejectionReason}</div>
+                      )}
+                    </td>
+                    <td className="p-3 text-right">
+                      {st === 'Pending' ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleApproveSlip(slip)}
+                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-md font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3 h-3" /> Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleRejectSlip(slip)}
+                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 border border-rose-200 rounded-md font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <XCircle className="w-3 h-3" /> Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">
+                          {slip.approvedAt ? new Date(slip.approvedAt).toLocaleDateString() : '—'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!slipLoading && slips.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="p-6 text-center text-slate-400">
+                    No {slipTab.toLowerCase()} payment slips found.
+                  </td>
+                </tr>
+              )}
+              {slipLoading && (
+                <tr>
+                  <td colSpan={8} className="p-6 text-center text-slate-400">
+                    Loading payment slips…
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

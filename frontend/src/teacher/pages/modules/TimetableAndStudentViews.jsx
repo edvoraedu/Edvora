@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Lock,
   Video,
@@ -14,9 +14,309 @@ import {
   Mail,
   CheckCircle2,
   AlertCircle,
+  Plus,
+  Trash2,
+  RefreshCw,
+  MapPin,
+  Clock,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { TEACHER_STUDENTS } from '../../teacherData';
+import { staffApi } from '../../../utils/videoApi';
+
+const GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
+
+function TeacherScheduledClassesView() {
+  const [classes, setClasses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState({ type: '', text: '' });
+  const [mySubjects, setMySubjects] = useState([]);
+  const [form, setForm] = useState({
+    subjectName: '',
+    grade: 'Grade 10',
+    date: new Date().toISOString().slice(0, 10),
+    startTime: '16:00',
+    endTime: '18:00',
+    classType: 'Physical',
+    location: '',
+    topic: '',
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [clsRes, profRes] = await Promise.all([
+        staffApi('/teacher/scheduled-classes').catch(() => ({ data: [] })),
+        staffApi('/teacher/profile').catch(() => ({ data: null })),
+      ]);
+      setClasses(Array.isArray(clsRes?.data) ? clsRes.data : []);
+      const subs = Array.isArray(profRes?.data?.subjects) ? profRes.data.subjects : [];
+      setMySubjects(subs);
+      if (subs.length > 0) {
+        setForm((f) => (f.subjectName ? f : { ...f, subjectName: subs[0] }));
+      }
+      if (Array.isArray(profRes?.data?.grades) && profRes.data.grades.length > 0) {
+        setForm((f) => ({ ...f, grade: profRes.data.grades[0] }));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleSchedule = async (e) => {
+    e.preventDefault();
+    setMsg({ type: '', text: '' });
+    if (!form.subjectName.trim() || !form.date || !form.startTime) {
+      setMsg({ type: 'err', text: 'Subject, date, and start time are required.' });
+      return;
+    }
+    setSaving(true);
+    try {
+      await staffApi('/teacher/scheduled-classes', {
+        method: 'POST',
+        body: {
+          subjectName: form.subjectName.trim(),
+          grade: form.grade,
+          date: form.date,
+          startTime: form.startTime,
+          endTime: form.endTime,
+          classType: form.classType,
+          location: form.location.trim(),
+          topic: form.topic.trim(),
+        },
+      });
+      setMsg({ type: 'ok', text: 'Class scheduled! Your students can now see it in their timetable & My Classes.' });
+      setForm((f) => ({ ...f, topic: '', location: '' }));
+      load();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to schedule class.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateStatus = async (id, status) => {
+    try {
+      await staffApi(`/teacher/scheduled-classes/${id}`, { method: 'PUT', body: { status } });
+      setClasses((prev) => prev.map((c) => (c._id === id ? { ...c, status } : c)));
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to update status.' });
+    }
+  };
+
+  const removeClass = async (id) => {
+    if (!window.confirm('Remove this scheduled class?')) return;
+    try {
+      await staffApi(`/teacher/scheduled-classes/${id}`, { method: 'DELETE' });
+      setClasses((prev) => prev.filter((c) => c._id !== id));
+      setMsg({ type: 'ok', text: 'Class removed.' });
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to remove class.' });
+    }
+  };
+
+  return (
+    <div className="space-y-5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Schedule a Class &amp; My Timetable</h2>
+          <p className="text-slate-500">Classes you schedule here appear automatically for students in your class.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link to="/teacher/timetable/upcoming" className="px-3 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg font-semibold inline-flex items-center gap-1.5">
+            <Video className="w-3.5 h-3.5" /> Live Zoom Classes
+          </Link>
+          <button type="button" onClick={load} className="px-3 py-2 border border-slate-200 bg-white rounded-lg font-semibold inline-flex items-center gap-1.5">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
+      </div>
+
+      {msg.text && (
+        <div className={`p-3 rounded-xl border font-semibold flex items-center gap-2 ${
+          msg.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'
+        }`}>
+          {msg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          <span>{msg.text}</span>
+        </div>
+      )}
+
+      {/* Schedule Form */}
+      <form onSubmit={handleSchedule} className="bg-white p-5 rounded-xl border border-violet-200 shadow-sm space-y-4">
+        <div className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+          <Plus className="w-4 h-4 text-violet-600" /> Schedule New Class
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Subject *</span>
+            <input
+              type="text"
+              required
+              list="teacher-my-subjects"
+              value={form.subjectName}
+              onChange={(e) => setForm((f) => ({ ...f, subjectName: e.target.value }))}
+              placeholder="e.g. Mathematics"
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+            <datalist id="teacher-my-subjects">
+              {mySubjects.map((s) => <option key={s} value={s} />)}
+            </datalist>
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Grade *</span>
+            <select
+              value={form.grade}
+              onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            >
+              {GRADE_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Date *</span>
+            <input
+              type="date"
+              required
+              value={form.date}
+              onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Mode</span>
+            <select
+              value={form.classType}
+              onChange={(e) => setForm((f) => ({ ...f, classType: e.target.value }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            >
+              <option value="Physical">Physical</option>
+              <option value="Online">Online</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Start Time *</span>
+            <input
+              type="time"
+              required
+              value={form.startTime}
+              onChange={(e) => setForm((f) => ({ ...f, startTime: e.target.value }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">End Time</span>
+            <input
+              type="time"
+              value={form.endTime}
+              onChange={(e) => setForm((f) => ({ ...f, endTime: e.target.value }))}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">{form.classType === 'Online' ? 'Platform / Note' : 'Room / Hall'}</span>
+            <input
+              type="text"
+              value={form.location}
+              onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+              placeholder={form.classType === 'Online' ? 'Use Live Zoom Classes for link' : 'e.g. Hall A / Room 5'}
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+          </label>
+          <label className="block">
+            <span className="block font-semibold text-slate-600 mb-1">Topic / Lesson</span>
+            <input
+              type="text"
+              value={form.topic}
+              onChange={(e) => setForm((f) => ({ ...f, topic: e.target.value }))}
+              placeholder="e.g. Quadratic Equations"
+              className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+            />
+          </label>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Calendar className="w-3.5 h-3.5" /> {saving ? 'Scheduling...' : 'Schedule Class'}
+          </button>
+        </div>
+      </form>
+
+      {/* Scheduled Classes Table */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
+            <tr>
+              <th className="p-3.5">Date &amp; Time</th>
+              <th className="p-3.5">Subject / Grade</th>
+              <th className="p-3.5">Topic</th>
+              <th className="p-3.5">Mode / Location</th>
+              <th className="p-3.5">Status</th>
+              <th className="p-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-500">Loading classes...</td></tr>
+            ) : classes.length === 0 ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-500">No classes scheduled yet. Use the form above to schedule your first class.</td></tr>
+            ) : classes.map((c) => (
+              <tr key={c._id} className="hover:bg-slate-50/70">
+                <td className="p-3.5 whitespace-nowrap">
+                  <div className="font-bold text-slate-900">{c.date}</div>
+                  <div className="text-slate-500 inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {c.startTime || c.time}{c.endTime ? ` – ${c.endTime}` : ''}
+                  </div>
+                </td>
+                <td className="p-3.5">
+                  <div className="font-semibold text-slate-900">{c.subjectName || c.subjectId?.name || 'Class'}</div>
+                  <div className="text-violet-700 font-semibold">{c.grade || c.subjectId?.grade || '—'}</div>
+                </td>
+                <td className="p-3.5 text-slate-600">{c.topic || '—'}</td>
+                <td className="p-3.5">
+                  <span className={`inline-flex items-center gap-1 font-semibold ${c.classType === 'Online' ? 'text-blue-700' : 'text-emerald-700'}`}>
+                    {c.classType === 'Online' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                    {c.classType}
+                  </span>
+                  {c.location && <div className="text-slate-500">{c.location}</div>}
+                </td>
+                <td className="p-3.5">
+                  <select
+                    value={c.status || 'scheduled'}
+                    onChange={(e) => updateStatus(c._id, e.target.value)}
+                    className="border border-slate-200 rounded-lg px-2 py-1 font-semibold capitalize bg-white"
+                  >
+                    <option value="scheduled">Scheduled</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </td>
+                <td className="p-3.5 text-right">
+                  <button
+                    type="button"
+                    onClick={() => removeClass(c._id)}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 const LIVE_SESSIONS_KEY = 'edvora_upcoming_live_sessions';
 
@@ -353,60 +653,8 @@ export function TimetableView({ subtab }) {
     );
   }
 
-  // Default: My Timetable (read-only weekly grid)
-  return (
-    <div className="space-y-4">
-      <div className="bg-violet-50 border border-violet-200 rounded-xl px-4 py-2.5 text-xs text-violet-700 flex items-center gap-2">
-        <Lock className="w-3.5 h-3.5 shrink-0" />
-        <span>Read-only — master timetable editing is managed in Super Admin&apos;s timetable management.</span>
-      </div>
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-        <table className="w-full text-center text-xs">
-          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
-            <tr>
-              <th className="p-3 text-left">Time</th>
-              <th className="p-3">Mon</th>
-              <th className="p-3">Tue</th>
-              <th className="p-3">Wed</th>
-              <th className="p-3">Thu</th>
-              <th className="p-3">Fri</th>
-              <th className="p-3">Sat</th>
-              
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr>
-              <td className="p-3 text-left font-bold">08:00 – 09:00</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-semibold">10-E</span></td>
-            </tr>
-            <tr>
-              <td className="p-3 text-left font-bold">10:00 – 11:00</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-sky-50 text-sky-700 font-semibold">10-B</span></td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-sky-50 text-sky-700 font-semibold">10-B</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-sky-50 text-sky-700 font-semibold">10-B</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3 text-slate-300">—</td>
-            </tr>
-            <tr>
-              <td className="p-3 text-left font-bold">13:00 – 14:00</td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold">11-A</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold">11-A</span></td>
-              <td className="p-3 text-slate-300">—</td>
-              <td className="p-3 text-slate-300">—</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  // Default: My Timetable (real class scheduler)
+  return <TeacherScheduledClassesView />;
 }
 
 export function StudentsView({ subtab }) {

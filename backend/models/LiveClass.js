@@ -8,6 +8,13 @@ const liveClassSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
   description: { type: String, trim: true, default: '' },
   topic: { type: String, trim: true, default: '' },
+  materials: [{
+    name: { type: String, trim: true, default: '' },
+    url: { type: String, trim: true, default: '' },
+    mimetype: { type: String, trim: true, default: '' },
+    size: { type: Number, default: 0 },
+    uploadedAt: { type: Date, default: Date.now },
+  }],
   startAt: { type: Date, required: true },
   durationMinutes: { type: Number, default: 60, min: 5, max: 600 },
   // Students may join this many minutes before the start time

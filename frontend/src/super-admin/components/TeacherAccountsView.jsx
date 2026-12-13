@@ -1,14 +1,30 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Edit, KeyRound, X, CheckCircle2, Copy, MessageSquare, Wand2, Power, BookOpen, Users } from 'lucide-react';
 import { staffApi } from '../../utils/videoApi';
+import API_CONFIG from '../../config/api';
+
+const GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
+const DEFAULT_AL_STREAMS = ['Physical Science', 'Biological Science', 'Commerce', 'Arts', 'Technology', 'Common'];
+
+const canonicalStream = (s) => {
+  const v = String(s || '').trim().toLowerCase();
+  if (v === 'mathematics' || v === 'maths' || v === 'combined maths') return 'physical science';
+  if (v === 'science' || v === 'bio' || v === 'biology') return 'biological science';
+  return v;
+};
+
+const getSubjectStreams = (s) => {
+  if (Array.isArray(s?.streams) && s.streams.length > 0) return s.streams.filter(Boolean);
+  if (s?.stream) return String(s.stream).split(',').map((x) => x.trim()).filter(Boolean);
+  return [];
+};
 
 const EMPTY_FORM = {
   name: '',
   nameSinhala: '',
   email: '',
   phone: '',
-  subjects: '',
-  subjectStream: '',
+  teachingAssignments: [], // [{ grade, streams: [], subjects: [] }]
   qualifications: '',
   bio: '',
   password: '',
@@ -109,11 +125,100 @@ function CredentialsModal({ result, smsConfigured, onClose, onSent }) {
   );
 }
 
-function TeacherForm({ initial, editing, onClose, onSaved }) {
+function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose, onSaved }) {
   const [form, setForm] = useState(initial);
+  const [customSubjectInputs, setCustomSubjectInputs] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+
+  const allStreams = useMemo(() => {
+    const s = new Set(streamOptions?.length ? streamOptions : DEFAULT_AL_STREAMS);
+    subjectCatalog.forEach((sub) => {
+      if (sub.grade === 'A/L') getSubjectStreams(sub).forEach((st) => s.add(st));
+    });
+    (form.teachingAssignments || []).forEach((a) => {
+      (a.streams || []).forEach((st) => s.add(st));
+    });
+    return Array.from(s);
+  }, [subjectCatalog, streamOptions, form.teachingAssignments]);
+
+  const toggleGrade = (grade) => {
+    setForm((f) => {
+      const exists = f.teachingAssignments.some((a) => a.grade === grade);
+      if (exists) {
+        return { ...f, teachingAssignments: f.teachingAssignments.filter((a) => a.grade !== grade) };
+      }
+      return {
+        ...f,
+        teachingAssignments: [
+          ...f.teachingAssignments,
+          { grade, streams: [], subjects: [] },
+        ].sort((a, b) => GRADE_OPTIONS.indexOf(a.grade) - GRADE_OPTIONS.indexOf(b.grade)),
+      };
+    });
+  };
+
+  const toggleStreamForGrade = (grade, stream) => {
+    setForm((f) => ({
+      ...f,
+      teachingAssignments: f.teachingAssignments.map((a) => {
+        if (a.grade !== grade) return a;
+        const has = (a.streams || []).includes(stream);
+        return {
+          ...a,
+          streams: has ? a.streams.filter((x) => x !== stream) : [...(a.streams || []), stream],
+        };
+      }),
+    }));
+  };
+
+  const toggleSubjectForGrade = (grade, subjectName) => {
+    setForm((f) => ({
+      ...f,
+      teachingAssignments: f.teachingAssignments.map((a) => {
+        if (a.grade !== grade) return a;
+        const has = (a.subjects || []).includes(subjectName);
+        return {
+          ...a,
+          subjects: has ? a.subjects.filter((x) => x !== subjectName) : [...(a.subjects || []), subjectName],
+        };
+      }),
+    }));
+  };
+
+  const addCustomSubjectForGrade = (grade) => {
+    const val = String(customSubjectInputs[grade] || '').trim();
+    if (!val) return;
+    setForm((f) => ({
+      ...f,
+      teachingAssignments: f.teachingAssignments.map((a) => {
+        if (a.grade !== grade) return a;
+        if ((a.subjects || []).includes(val)) return a;
+        return { ...a, subjects: [...(a.subjects || []), val] };
+      }),
+    }));
+    setCustomSubjectInputs((p) => ({ ...p, [grade]: '' }));
+  };
+
+  const getSuggestedSubjects = (assignment) => {
+    const names = new Set();
+    const selectedCanon = (assignment.streams || []).map(canonicalStream);
+    subjectCatalog.forEach((sub) => {
+      if (String(sub.grade || '').trim().toLowerCase() !== assignment.grade.trim().toLowerCase()) return;
+      if (assignment.grade === 'A/L' && selectedCanon.length > 0) {
+        const subStreams = getSubjectStreams(sub).map(canonicalStream);
+        // Show subject if it has no stream set, belongs to Common, or matches ANY selected stream
+        if (subStreams.length > 0 && !subStreams.includes('common')) {
+          const matches = selectedCanon.some((st) => subStreams.includes(st));
+          if (!matches) return;
+        }
+      }
+      if (sub.name) names.add(sub.name.trim());
+    });
+    (assignment.subjects || []).forEach((s) => names.add(s));
+    return Array.from(names);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -121,15 +226,32 @@ function TeacherForm({ initial, editing, onClose, onSaved }) {
     if (!form.name.trim()) return setError('Name is required.');
     if (!form.email.trim()) return setError('Email is required. It is the teacher login.');
     if (!editing && form.password && form.password.length < 6) return setError('Password must be at least 6 characters.');
+    if (form.teachingAssignments.length === 0) {
+      return setError('Please select at least one grade this teacher teaches.');
+    }
+    const alEntry = form.teachingAssignments.find((a) => a.grade === 'A/L');
+    if (alEntry && (!alEntry.streams || alEntry.streams.length === 0)) {
+      return setError('Please select at least one A/L stream.');
+    }
+    const missingSubjects = form.teachingAssignments.find((a) => !a.subjects || a.subjects.length === 0);
+    if (missingSubjects) {
+      return setError(`Please select at least one subject for ${missingSubjects.grade}.`);
+    }
+
     setSaving(true);
     try {
+      const flattenedGrades = form.teachingAssignments.map((a) => a.grade);
+      const flattenedSubjects = [...new Set(form.teachingAssignments.flatMap((a) => a.subjects || []))];
+      const flattenedStreams = [...new Set(form.teachingAssignments.flatMap((a) => a.streams || []))].join(', ');
       const body = {
         name: form.name,
         nameSinhala: form.nameSinhala,
         email: form.email,
         phone: form.phone,
-        subjects: form.subjects,
-        subjectStream: form.subjectStream,
+        grades: flattenedGrades,
+        subjects: flattenedSubjects,
+        subjectStream: flattenedStreams,
+        teachingAssignments: form.teachingAssignments,
         qualifications: form.qualifications,
         bio: form.bio,
         status: form.status,
@@ -154,8 +276,8 @@ function TeacherForm({ initial, editing, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <form onSubmit={submit} className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-3 text-sm max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
+      <form onSubmit={submit} className="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-5 space-y-4 text-sm max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
           <h2 className="font-bold text-slate-900">{editing ? 'Edit teacher' : 'Register new teacher'}</h2>
           <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-4 h-4" /></button>
         </div>
@@ -164,9 +286,147 @@ function TeacherForm({ initial, editing, onClose, onSaved }) {
           <div><label className={label}>Name in Sinhala</label><input className={input} value={form.nameSinhala} onChange={set('nameSinhala')} /></div>
           <div><label className={label}>Login email *</label><input type="email" className={input} value={form.email} onChange={set('email')} /></div>
           <div><label className={label}>Phone (for SMS)</label><input className={input} value={form.phone} onChange={set('phone')} placeholder="07XXXXXXXX" /></div>
-          <div><label className={label}>Subjects (comma separated)</label><input className={input} value={form.subjects} onChange={set('subjects')} placeholder="Maths, Combined Maths" /></div>
-          <div><label className={label}>Stream</label><input className={input} value={form.subjectStream} onChange={set('subjectStream')} placeholder="O/L, A/L Science" /></div>
         </div>
+
+        {/* Step 1: Teaching Grades (Multi-select) */}
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+          <div>
+            <label className="block text-xs font-bold text-slate-900 mb-0.5">
+              1. Teaching Grade(s) *
+            </label>
+            <p className="text-[11px] text-slate-500">Select one or more grades this teacher teaches.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {GRADE_OPTIONS.map((g) => {
+              const selected = form.teachingAssignments.some((a) => a.grade === g);
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => toggleGrade(g)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50'
+                  }`}
+                >
+                  {selected ? '✓ ' : ''}{g}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Step 2: Per-grade Streams (A/L) & Subjects */}
+          {form.teachingAssignments.length > 0 && (
+            <div className="space-y-3 pt-2 border-t border-slate-200">
+              <div className="text-xs font-bold text-slate-900">
+                2. Select Subjects for Each Grade *
+              </div>
+              {form.teachingAssignments.map((assignment) => {
+                const isAL = assignment.grade === 'A/L';
+                const suggested = getSuggestedSubjects(assignment);
+                return (
+                  <div
+                    key={assignment.grade}
+                    className="p-3 bg-white border border-slate-200 rounded-xl space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs">
+                        {assignment.grade}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        {(assignment.subjects || []).length} subject{(assignment.subjects || []).length === 1 ? '' : 's'} selected
+                      </span>
+                    </div>
+
+                    {isAL && (
+                      <div className="space-y-1.5 p-2.5 bg-blue-50/70 border border-blue-200 rounded-lg">
+                        <div className="text-[11px] font-semibold text-blue-900">
+                          A/L Stream(s) * <span className="font-normal text-blue-700">(select one or more)</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {allStreams.map((st) => {
+                            const has = (assignment.streams || []).includes(st);
+                            return (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => toggleStreamForGrade('A/L', st)}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                                  has
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
+                                }`}
+                              >
+                                {has ? '✓ ' : ''}{st}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-semibold text-slate-700">
+                        Subjects taught in {assignment.grade}:
+                      </div>
+                      {suggested.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {suggested.map((subName) => {
+                            const has = (assignment.subjects || []).includes(subName);
+                            return (
+                              <button
+                                key={subName}
+                                type="button"
+                                onClick={() => toggleSubjectForGrade(assignment.grade, subName)}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                                  has
+                                    ? 'bg-emerald-600 text-white border-emerald-600'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
+                                }`}
+                              >
+                                {has ? '✓ ' : ''}{subName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-amber-700">
+                          {isAL && !(assignment.streams || []).length
+                            ? 'Select an A/L stream above to view matching subjects.'
+                            : `No subjects configured for ${assignment.grade} yet. You can add one below.`}
+                        </p>
+                      )}
+                      <div className="flex gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          value={customSubjectInputs[assignment.grade] || ''}
+                          onChange={(e) => setCustomSubjectInputs((p) => ({ ...p, [assignment.grade]: e.target.value }))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addCustomSubjectForGrade(assignment.grade);
+                            }
+                          }}
+                          placeholder={`Add custom subject for ${assignment.grade}...`}
+                          className="flex-1 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => addCustomSubjectForGrade(assignment.grade)}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div><label className={label}>Qualifications</label><input className={input} value={form.qualifications} onChange={set('qualifications')} /></div>
         <div><label className={label}>Short bio (shown on the public profile)</label><textarea rows={2} className={input} value={form.bio} onChange={set('bio')} /></div>
         {!editing && (
@@ -191,7 +451,7 @@ function TeacherForm({ initial, editing, onClose, onSaved }) {
           </label>
         </div>
         {error && <div className="text-rose-700 text-xs font-semibold">{error}</div>}
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="flex justify-end gap-2 pt-1 border-t border-slate-100">
           <button type="button" onClick={onClose} className="px-4 py-2 border border-slate-200 rounded-lg text-xs">Cancel</button>
           <button type="submit" disabled={saving} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold disabled:opacity-50">
             {saving ? 'Saving...' : editing ? 'Save changes' : 'Create teacher login'}
@@ -213,6 +473,42 @@ export default function TeacherAccountsView() {
   const [formState, setFormState] = useState(null); // { initial, editing }
   const [credentials, setCredentials] = useState(null);
   const [busyId, setBusyId] = useState('');
+  const [subjectCatalog, setSubjectCatalog] = useState([]);
+  const [streamOptions, setStreamOptions] = useState(DEFAULT_AL_STREAMS);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch(`${API_CONFIG.API_URL}/subjects`).then((r) => r.json()).catch(() => ({})),
+      staffApi('/super-admin/academic/grades').catch(() => ({})),
+      staffApi('/super-admin/academic/subjects').catch(() => ({})),
+    ]).then(([pubRes, gradesRes, acSubRes]) => {
+      if (!active) return;
+      const gradeMap = new Map((gradesRes?.data || []).map((g) => [String(g._id), g.name]));
+      if (Array.isArray(gradesRes?.streams) && gradesRes.streams.length) {
+        setStreamOptions(gradesRes.streams);
+      }
+      const merged = new Map();
+      const addItem = (item) => {
+        const grade = String(item.grade || gradeMap.get(String(item.gradeId)) || '').trim();
+        const name = String(item.name || '').trim();
+        if (!name) return;
+        const key = `${grade.toLowerCase()}__${name.toLowerCase()}`;
+        const existing = merged.get(key);
+        const streams = [...new Set([...(existing?.streams || []), ...getSubjectStreams(item)])];
+        merged.set(key, {
+          name,
+          grade,
+          streams,
+          stream: streams.join(', '),
+        });
+      };
+      (pubRes?.data || []).forEach(addItem);
+      (acSubRes?.data || []).forEach(addItem);
+      setSubjectCatalog(Array.from(merged.values()));
+    });
+    return () => { active = false; };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -237,23 +533,40 @@ export default function TeacherAccountsView() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const openAdd = () => setFormState({ initial: { ...EMPTY_FORM }, editing: null });
-  const openEdit = (t) => setFormState({
-    editing: t.id,
-    initial: {
-      ...EMPTY_FORM,
-      name: t.name,
-      nameSinhala: t.nameSinhala,
-      email: t.email,
-      phone: t.phone,
-      subjects: (t.subjects || []).join(', '),
-      subjectStream: t.subjectStream,
-      qualifications: t.qualifications,
-      bio: t.bio,
-      status: t.status,
-      isPublicProfile: t.isPublicProfile,
-    },
-  });
+  const openAdd = () => setFormState({ initial: { ...EMPTY_FORM, teachingAssignments: [] }, editing: null });
+  const openEdit = (t) => {
+    let assignments = Array.isArray(t.teachingAssignments) && t.teachingAssignments.length > 0
+      ? t.teachingAssignments.map((a) => ({
+          grade: a.grade,
+          streams: Array.isArray(a.streams) ? a.streams : [],
+          subjects: Array.isArray(a.subjects) ? a.subjects : [],
+        }))
+      : [];
+    // Backward compatibility: seed from legacy grades/subjects/subjectStream if teachingAssignments is empty
+    if (assignments.length === 0 && Array.isArray(t.grades) && t.grades.length > 0) {
+      const legacyStreams = String(t.subjectStream || '').split(',').map((x) => x.trim()).filter(Boolean);
+      assignments = t.grades.map((g) => ({
+        grade: g,
+        streams: g === 'A/L' ? legacyStreams : [],
+        subjects: Array.isArray(t.subjects) ? t.subjects : [],
+      }));
+    }
+    setFormState({
+      editing: t.id,
+      initial: {
+        ...EMPTY_FORM,
+        name: t.name,
+        nameSinhala: t.nameSinhala,
+        email: t.email,
+        phone: t.phone,
+        teachingAssignments: assignments,
+        qualifications: t.qualifications,
+        bio: t.bio,
+        status: t.status,
+        isPublicProfile: t.isPublicProfile,
+      },
+    });
+  };
 
   const onSaved = (teacher, creds) => {
     setFormState(null);
@@ -326,7 +639,7 @@ export default function TeacherAccountsView() {
                 <th className="p-3">Teacher ID</th>
                 <th className="p-3">Name</th>
                 <th className="p-3">Login email</th>
-                <th className="p-3">Subjects</th>
+                <th className="p-3">Grades &amp; Subjects</th>
                 <th className="p-3">Courses / students</th>
                 <th className="p-3">Last login</th>
                 <th className="p-3">Status</th>
@@ -344,6 +657,13 @@ export default function TeacherAccountsView() {
                   </td>
                   <td className="p-3">{t.email}</td>
                   <td className="p-3">
+                    <div className="flex flex-wrap gap-1 mb-1">
+                      {(t.grades || []).map((g) => (
+                        <span key={g} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[10.5px]">
+                          {g}
+                        </span>
+                      ))}
+                    </div>
                     <div className="flex flex-wrap gap-1">
                       {(t.subjects || []).map((s) => <span key={s} className="px-2 py-0.5 rounded-full bg-slate-100 font-semibold text-[11px]">{s}</span>)}
                       {!t.subjects?.length && <span className="text-slate-400">{t.subjectStream || '-'}</span>}
@@ -377,7 +697,7 @@ export default function TeacherAccountsView() {
         </div>
       </div>
 
-      {formState && <TeacherForm initial={formState.initial} editing={formState.editing} onClose={() => setFormState(null)} onSaved={onSaved} />}
+      {formState && <TeacherForm initial={formState.initial} editing={formState.editing} subjectCatalog={subjectCatalog} streamOptions={streamOptions} onClose={() => setFormState(null)} onSaved={onSaved} />}
       {credentials && <CredentialsModal result={credentials} smsConfigured={smsConfigured} onClose={() => setCredentials(null)} onSent={load} />}
     </div>
   );

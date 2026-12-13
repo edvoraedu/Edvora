@@ -1,16 +1,19 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { Play, Lock, X, AlertTriangle, RefreshCw, CheckCircle2, Video, Search, Clock, Eye } from 'lucide-react';
+import { Play, Lock, X, AlertTriangle, RefreshCw, CheckCircle2, Video, Search, Clock, Eye, Paperclip, ExternalLink } from 'lucide-react';
 import SecureVideoPlayer from '../../../components/SecureVideoPlayer';
 import { studentApi, studentImageUrl, formatDuration } from '../../../utils/videoApi';
+import { getImageUrl } from '../../../utils/imageUtils';
 
 // Student: recorded lesson videos of the teachers the student is enrolled with.
 // Filters by teacher, subject and topic. Shows each video's lock state
 // (time period / remaining views) set by the teacher.
 
 const LOCK_TEXT = {
-  ACCESS_EXPIRED: 'කාල සීමාව අවසන්',
-  NOT_YET_OPEN: 'තවම විවෘත කර නැත',
-  VIEW_LIMIT_REACHED: 'නැරඹුම් වාර අවසන්',
+  ACCESS_EXPIRED: 'Access Period Expired',
+  NOT_YET_OPEN: 'Not Yet Open',
+  VIEW_LIMIT_REACHED: 'View Limit Reached',
+  REGISTRATION_PAYMENT_REQUIRED: 'Registration Fee Required',
+  MONTHLY_PAYMENT_REQUIRED: 'Monthly Fee Required',
 };
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('si-LK', { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -55,14 +58,14 @@ function LessonThumb({ lesson, locked }) {
 function AccessLine({ access }) {
   if (!access) return null;
   if (access.locked) {
-    return <div className="text-rose-600 font-semibold flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> {LOCK_TEXT[access.code] || 'Lock කර ඇත'}</div>;
+    return <div className="text-rose-600 font-semibold flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> {LOCK_TEXT[access.code] || 'Locked'}</div>;
   }
   const bits = [];
   if (access.specialAccess) {
-    bits.push(<span key="sp" className="text-emerald-700">විශේෂ අවසරය: {fmtDate(access.specialAccess.endsAt)} දක්වා</span>);
+    bits.push(<span key="sp" className="text-emerald-700">Special access until {fmtDate(access.specialAccess.endsAt)}</span>);
   } else {
-    if (access.accessEndAt) bits.push(<span key="end" className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {fmtDate(access.accessEndAt)} දක්වා</span>);
-    if (access.viewsLeft !== null && access.viewsLeft !== undefined) bits.push(<span key="v" className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> තව වාර {access.viewsLeft}ක්</span>);
+    if (access.accessEndAt) bits.push(<span key="end" className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Until {fmtDate(access.accessEndAt)}</span>);
+    if (access.viewsLeft !== null && access.viewsLeft !== undefined) bits.push(<span key="v" className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {access.viewsLeft} views left</span>);
   }
   if (!bits.length) return null;
   return <div className="text-slate-500 flex flex-wrap gap-x-3 gap-y-1">{bits}</div>;
@@ -128,7 +131,7 @@ export default function RecordedLessonsView() {
   if (loading) {
     return (
       <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-xs text-slate-500">
-        <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> ඔබගේ පාඩම් වීඩියෝ පූරණය වෙමින්...
+        <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> Loading your lesson videos...
       </div>
     );
   }
@@ -138,7 +141,7 @@ export default function RecordedLessonsView() {
       <div className="bg-white p-6 rounded-xl border border-rose-200 text-center text-xs space-y-3">
         <AlertTriangle className="w-6 h-6 text-rose-500 mx-auto" />
         <p className="text-slate-700">{error}</p>
-        <button type="button" onClick={load} className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold">නැවත උත්සාහ කරන්න</button>
+        <button type="button" onClick={load} className="px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold">Retry</button>
       </div>
     );
   }
@@ -154,7 +157,7 @@ export default function RecordedLessonsView() {
               <div className="font-bold text-sm text-slate-900 truncate">{active.lesson.title}</div>
               <div className="text-slate-500">{active.course.title}{active.course.teacher ? ` · ${active.course.teacher.nameSinhala || active.course.teacher.name}` : ''}</div>
             </div>
-            <button type="button" onClick={() => setActive(null)} className="p-1.5 text-slate-500 hover:text-slate-800" aria-label="වසන්න">
+            <button type="button" onClick={() => setActive(null)} className="p-1.5 text-slate-500 hover:text-slate-800" aria-label="Close">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -168,7 +171,7 @@ export default function RecordedLessonsView() {
           <AccessLine access={active.lesson.access} />
           {active.lesson.description && <p className="text-slate-600 whitespace-pre-line">{active.lesson.description}</p>}
           <p className="text-[11px] text-slate-400 flex items-center gap-1">
-            <Lock className="w-3 h-3" /> පාඩම් වීඩියෝ ඔබගේ පුද්ගලික අධ්‍යයනය සඳහා පමණි. Screen Record කිරීම හෝ බෙදාගැනීම තහනම් වන අතර වීඩියෝවේ ඔබගේ නම සහ ID සටහන් වේ.
+            <Lock className="w-3 h-3" /> Lesson videos are for your personal study only. Screen recording or sharing is prohibited and your name and ID are watermarked on the video.
           </p>
         </div>
       )}
@@ -176,81 +179,116 @@ export default function RecordedLessonsView() {
       {courses.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500 space-y-2">
           <Video className="w-6 h-6 mx-auto text-slate-400" />
-          <p>තවම පාඩම් වීඩියෝ නැත. ඔබ පාඨමාලාවකට අනුමත වී ගුරුවරයා වීඩියෝ එක් කළ පසු ඒවා මෙහි පෙන්වයි.</p>
+          <p>No lesson videos yet. Once you are approved in a course and your teacher adds videos, they will appear here.</p>
         </div>
       ) : (
         <>
           <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
             <div className="flex items-center gap-2">
               <Search className="w-4 h-4 text-slate-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="වීඩියෝ සොයන්න..." className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search videos..." className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg" />
             </div>
             {teachers.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">ගුරුවරයා:</span>
-                <button type="button" onClick={() => setTeacher('all')} className={chip(teacher === 'all')}>සියල්ල</button>
+                <span className="text-slate-500 self-center shrink-0">Teacher:</span>
+                <button type="button" onClick={() => setTeacher('all')} className={chip(teacher === 'all')}>All</button>
                 {teachers.map((t) => <button key={t._id} type="button" onClick={() => setTeacher(String(t._id))} className={chip(teacher === String(t._id))}>{t.nameSinhala || t.name}</button>)}
               </div>
             )}
             {subjects.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">විෂය:</span>
-                <button type="button" onClick={() => setSubject('all')} className={chip(subject === 'all')}>සියල්ල</button>
+                <span className="text-slate-500 self-center shrink-0">Subject:</span>
+                <button type="button" onClick={() => setSubject('all')} className={chip(subject === 'all')}>All</button>
                 {subjects.map((s) => <button key={s} type="button" onClick={() => setSubject(s)} className={chip(subject === s)}>{s}</button>)}
               </div>
             )}
             {topics.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">මාතෘකාව:</span>
-                <button type="button" onClick={() => setTopic('all')} className={chip(topic === 'all')}>සියල්ල</button>
+                <span className="text-slate-500 self-center shrink-0">Topic:</span>
+                <button type="button" onClick={() => setTopic('all')} className={chip(topic === 'all')}>All</button>
                 {topics.map((t) => <button key={t} type="button" onClick={() => setTopic(t)} className={chip(topic === t)}>{t}</button>)}
               </div>
             )}
           </div>
 
-          {visible.length === 0 && <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">මෙම පෙරහන් වලට ගැළපෙන වීඩියෝ නැත.</div>}
+          {visible.length === 0 && <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">No videos match these filters.</div>}
 
-          {visible.map((course) => (
-            <div key={course._id} className="space-y-2">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <h3 className="font-bold text-slate-900 text-sm">{course.title}</h3>
-                <span className="text-slate-500">{[course.subject, course.teacher ? (course.teacher.nameSinhala || course.teacher.name) : ''].filter(Boolean).join(' · ')}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {course.lessons.map((lesson) => {
-                  const pct = lesson.progress?.completionPercentage || 0;
-                  const unavailable = lesson.videoStatus && lesson.videoStatus !== 'available';
-                  const locked = lesson.access?.locked;
-                  return (
-                    <button
-                      type="button"
-                      key={lesson._id}
-                      disabled={locked}
-                      onClick={() => setActive({ lesson, course })}
-                      className={`text-left bg-white rounded-xl border shadow-sm overflow-hidden ${locked ? 'cursor-not-allowed opacity-90' : 'hover:border-blue-400'} ${active?.lesson._id === lesson._id ? 'border-blue-500' : 'border-slate-200'}`}
-                    >
-                      <LessonThumb lesson={lesson} locked={locked} />
-                      <div className="p-3 space-y-2">
-                        <div className="font-bold text-slate-900 line-clamp-2">{lesson.title}</div>
-                        {unavailable ? (
-                          <div className="text-amber-600 font-semibold">තාවකාලිකව ලබාගත නොහැක</div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                              <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                            </div>
-                            <span className="text-slate-500 tabular-nums">{pct}%</span>
-                            {lesson.progress?.isCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
+          {visible.map((course) => {
+            const topicGroups = new Map();
+            course.lessons.forEach((l) => {
+              const key = String(l.topic || '').trim() || 'General';
+              if (!topicGroups.has(key)) topicGroups.set(key, []);
+              topicGroups.get(key).push(l);
+            });
+            return (
+              <div key={course._id} className="space-y-3">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <h3 className="font-bold text-slate-900 text-sm">{course.title}</h3>
+                  <span className="text-slate-500">{[course.subject, course.teacher ? (course.teacher.nameSinhala || course.teacher.name) : ''].filter(Boolean).join(' · ')}</span>
+                </div>
+                {Array.from(topicGroups.entries()).map(([topicName, groupLessons]) => (
+                  <div key={topicName} className="space-y-2">
+                    <div className="text-xs font-bold text-violet-800 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
+                      Main Topic: {topicName} <span className="text-violet-500 font-normal">({groupLessons.length})</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {groupLessons.map((lesson) => {
+                        const pct = lesson.progress?.completionPercentage || 0;
+                        const unavailable = lesson.videoStatus && lesson.videoStatus !== 'available';
+                        const locked = lesson.access?.locked;
+                        const mats = Array.isArray(lesson.materials) ? lesson.materials : [];
+                        return (
+                          <div
+                            key={lesson._id}
+                            className={`text-left bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col ${locked ? 'opacity-90' : 'hover:border-blue-400'} ${active?.lesson._id === lesson._id ? 'border-blue-500' : 'border-slate-200'}`}
+                          >
+                            <button
+                              type="button"
+                              disabled={locked}
+                              onClick={() => setActive({ lesson, course })}
+                              className={`text-left flex-1 ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                            >
+                              <LessonThumb lesson={lesson} locked={locked} />
+                              <div className="p-3 space-y-2">
+                                <div className="font-bold text-slate-900 line-clamp-2">{lesson.title}</div>
+                                {unavailable ? (
+                                  <div className="text-amber-600 font-semibold">Temporarily unavailable</div>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                      <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                                    </div>
+                                    <span className="text-slate-500 tabular-nums">{pct}%</span>
+                                    {lesson.progress?.isCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
+                                  </div>
+                                )}
+                                <AccessLine access={lesson.access} />
+                              </div>
+                            </button>
+                            {mats.length > 0 && (
+                              <div className="px-3 pb-3 pt-1 border-t border-slate-100 flex flex-wrap gap-1.5">
+                                {mats.map((m, i) => (
+                                  <a
+                                    key={`${m.url}-${i}`}
+                                    href={getImageUrl(m.url)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[10.5px]"
+                                  >
+                                    <Paperclip className="w-3 h-3" /> {m.name || 'Material'} <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        )}
-                        <AccessLine access={lesson.access} />
-                      </div>
-                    </button>
-                  );
-                })}
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </>
       )}
     </div>

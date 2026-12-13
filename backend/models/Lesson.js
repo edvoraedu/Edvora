@@ -88,6 +88,14 @@ const lessonSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  // Study materials (PDF, images, docs) attached to this lesson
+  materials: [{
+    name: { type: String, trim: true, default: '' },
+    url: { type: String, trim: true, default: '' },
+    mimetype: { type: String, trim: true, default: '' },
+    size: { type: Number, default: 0 },
+    uploadedAt: { type: Date, default: Date.now },
+  }],
   // Teacher-set viewing window. Outside it the video is locked.
   // null = no limit on that side.
   accessStartAt: {

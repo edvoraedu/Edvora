@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Send, Edit, Trash2, Users, X, Search, Clock, Eye, Unlock, RefreshCw, FileText } from 'lucide-react';
+import { Plus, Save, Send, Edit, Trash2, Users, X, Search, Clock, Eye, Unlock, RefreshCw, FileText, Upload, Paperclip, ExternalLink } from 'lucide-react';
 import { staffApi } from '../../../utils/videoApi';
+import API_CONFIG from '../../../config/api';
+import { getImageUrl } from '../../../utils/imageUtils';
 
 // Teacher > Learning Content > Create New Lessons
 // Save as draft or publish, see drafts, set the viewing window and view limit,
@@ -15,7 +17,7 @@ const btnPrimary = `${btn} bg-violet-600 hover:bg-violet-700 text-white`;
 const btnLight = `${btn} bg-white border border-slate-200 hover:bg-slate-50 text-slate-700`;
 const iconBtn = 'p-1.5 rounded-md hover:bg-slate-100 text-slate-500 disabled:opacity-40';
 
-const EMPTY = { courseId: '', title: '', topic: '', youtubeUrl: '', durationMinutes: '', description: '', accessStartAt: '', accessEndAt: '', maxViewsPerStudent: '' };
+const EMPTY = { courseId: '', title: '', topic: '', youtubeUrl: '', durationMinutes: '', description: '', accessStartAt: '', accessEndAt: '', maxViewsPerStudent: '', materials: [] };
 
 const toLocalInput = (d) => {
   if (!d) return '';
@@ -170,6 +172,8 @@ function StudentAccessPanel({ lesson, onClose, onChanged }) {
 export default function TeacherLessonBuilderView() {
   const [courses, setCourses] = useState([]);
   const [lessons, setLessons] = useState([]);
+  const [topics, setTopics] = useState([]);
+  const [uploadingMat, setUploadingMat] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [editingStatus, setEditingStatus] = useState('draft');
@@ -179,6 +183,10 @@ export default function TeacherLessonBuilderView() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [accessLesson, setAccessLesson] = useState(null);
+
+  const loadTopics = useCallback(() => {
+    staffApi('/teacher/topics').then((r) => setTopics(r.data || [])).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -194,7 +202,35 @@ export default function TeacherLessonBuilderView() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); loadTopics(); }, [load, loadTopics]);
+
+  const uploadMaterial = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMat(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const token = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+      const res = await fetch(`${API_CONFIG.API_URL}/teacher/materials/upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.message || 'Upload failed');
+      setForm((f) => ({ ...f, materials: [...(f.materials || []), json.data] }));
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Upload failed' });
+    } finally {
+      setUploadingMat(false);
+    }
+  };
+
+  const removeMaterial = (idx) => {
+    setForm((f) => ({ ...f, materials: (f.materials || []).filter((_, i) => i !== idx) }));
+  };
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -212,7 +248,8 @@ export default function TeacherLessonBuilderView() {
       courseId: String(l.courseId), title: l.title, topic: l.topic, youtubeUrl: l.youtubeUrl,
       durationMinutes: l.durationMinutes || '', description: l.description,
       accessStartAt: toLocalInput(l.accessStartAt), accessEndAt: toLocalInput(l.accessEndAt),
-      maxViewsPerStudent: l.maxViewsPerStudent || ''
+      maxViewsPerStudent: l.maxViewsPerStudent || '',
+      materials: Array.isArray(l.materials) ? l.materials : []
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -232,11 +269,13 @@ export default function TeacherLessonBuilderView() {
       const res = editingId
         ? await staffApi(`/teacher/lesson-builder/${editingId}`, { method: 'PUT', body })
         : await staffApi('/teacher/lesson-builder', { method: 'POST', body });
-      setNotice({ type: 'ok', text: res.message || 'Saved' });
+      const smsNote = res?.sms?.sent ? ` SMS sent to ${res.sms.sent} student(s).` : '';
+      setNotice({ type: 'ok', text: `${res.message || 'Saved'}${smsNote}` });
       setEditingId(res.data._id);
       setEditingStatus(res.data.status);
       setTab(res.data.status);
       await load();
+      loadTopics();
     } catch (err) {
       setNotice({ type: 'error', text: err.message });
     } finally {
@@ -290,7 +329,10 @@ export default function TeacherLessonBuilderView() {
       h(Field, { title: 'Course' }, h('select', { className: input, value: form.courseId, onChange: set('courseId') },
         courses.map((c) => h('option', { key: c._id, value: c._id }, `${c.title}${c.grade ? ` (${c.grade})` : ''}`)))),
       h(Field, { title: 'Lesson title' }, h('input', { className: input, value: form.title, placeholder: 'e.g. 1.3 Quadratic Equations', onChange: set('title') })),
-      h(Field, { title: 'Topic / module (optional)' }, h('input', { className: input, value: form.topic, placeholder: 'e.g. Algebra', onChange: set('topic') })),
+      h(Field, { title: 'Main Topic (auto-suggested from your topics)' },
+        h('div', null,
+          h('input', { list: 'teacher-lesson-main-topics', className: input, value: form.topic, placeholder: 'e.g. Database Systems', onChange: set('topic') }),
+          h('datalist', { id: 'teacher-lesson-main-topics' }, topics.map((t) => h('option', { key: t, value: t }))))),
       h(Field, { title: 'YouTube video link (needed to publish)' }, h('input', { className: input, value: form.youtubeUrl, placeholder: 'https://youtu.be/...', onChange: set('youtubeUrl') })),
       h(Field, { title: 'Video length in minutes (optional)' }, h('input', { type: 'number', min: 0, className: input, value: form.durationMinutes, onChange: set('durationMinutes') })),
       h(Field, { title: 'Views allowed per student', hint: 'How many times one student can press Play. Empty or 0 = unlimited.' },
@@ -299,6 +341,20 @@ export default function TeacherLessonBuilderView() {
       h(Field, { title: 'Students can watch until', hint: 'Empty = no end date.' }, h('input', { type: 'datetime-local', className: input, value: form.accessEndAt, onChange: set('accessEndAt') }))),
     h(Field, { title: 'Description / notes for students (optional)' },
       h('textarea', { rows: 3, className: input, value: form.description, placeholder: 'Add instructions or a summary for students...', onChange: set('description') })),
+    h('div', { className: 'p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2' },
+      h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
+        h('span', { className: 'text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5' },
+          h(Paperclip, { className: 'w-3.5 h-3.5 text-violet-600' }), 'Lesson Materials (PDF, Images, Slides, Docs)'),
+        h('label', { className: 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-violet-50 rounded-lg text-xs font-semibold cursor-pointer text-violet-700' },
+          h(Upload, { className: 'w-3.5 h-3.5' }), uploadingMat ? 'Uploading...' : 'Upload Material',
+          h('input', { type: 'file', className: 'hidden', disabled: uploadingMat, onChange: uploadMaterial }))),
+      (form.materials || []).length > 0
+        ? h('div', { className: 'flex flex-wrap gap-1.5' },
+          form.materials.map((m, idx) => h('span', { key: `${m.url}-${idx}`, className: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px]' },
+            h('a', { href: getImageUrl(m.url), target: '_blank', rel: 'noreferrer', className: 'text-violet-700 hover:underline inline-flex items-center gap-1 font-medium' },
+              m.name, h(ExternalLink, { className: 'w-3 h-3' })),
+            h('button', { type: 'button', onClick: () => removeMaterial(idx), className: 'text-rose-500 hover:text-rose-700' }, h(X, { className: 'w-3 h-3' })))))
+        : null),
     h('div', { className: 'flex flex-wrap justify-end gap-2 pt-1' },
       editingId && editingStatus === 'published'
         ? h('button', { type: 'button', className: btnLight, disabled: busy, onClick: () => save('draft') }, h(Save, { className: 'w-3.5 h-3.5' }), 'Move to Draft')

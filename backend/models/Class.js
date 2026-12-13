@@ -4,7 +4,18 @@ const classSchema = new mongoose.Schema({
   subjectId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Subject',
-    required: [true, 'Subject ID is required']
+    required: false,
+    default: null
+  },
+  subjectName: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  location: {
+    type: String,
+    trim: true,
+    default: ''
   },
   teacherId: {
     type: mongoose.Schema.Types.ObjectId,

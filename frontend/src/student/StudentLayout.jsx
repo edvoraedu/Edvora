@@ -23,7 +23,7 @@ export default function StudentLayout() {
     }
   }, [navigate]);
 
-  let currentTitle = 'මුල් පිටුව / ඉගෙනුම් සාරාංශය';
+  let currentTitle = 'Dashboard / Overview';
   for (const group of STUDENT_NAV) {
     const found = group.tabs.find((t) => location.pathname === t.path);
     if (found) {
@@ -33,7 +33,7 @@ export default function StudentLayout() {
   }
 
   return (
-    <div lang="si" className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
+    <div lang="en" className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
       <StudentSidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -58,7 +58,7 @@ export default function StudentLayout() {
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#EDE5F5] flex items-center justify-around py-2 z-30 md:hidden">
         {[
           { to: '/student/dashboard/overview', label: 'Home', icon: Home },
-          { to: '/student/learning/courses', label: 'Learning', icon: BookOpen },
+          { to: '/student/courses/all', label: 'Courses', icon: BookOpen },
           { to: '/student/assignments/pending', label: 'Assignments', icon: FileText },
           { to: '/student/payments/fees', label: 'Fees', icon: CreditCard },
         ].map((item) => {

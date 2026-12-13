@@ -40,14 +40,16 @@ const YT_ERRORS = {
 };
 
 const UNAVAILABLE_MESSAGES = {
-  VIDEO_NOT_FOUND: 'මෙම වීඩියෝව දැනට ලබාගත නොහැක. ගුරුවරයාට මේ ගැන දැනුම් දී ඇත.',
-  EMBED_BLOCKED: 'මෙම වීඩියෝව දැන් නැරඹිය නොහැක. ගුරුවරයා විසින් embedding සක්‍රිය කළ යුතුය.',
-  VIDEO_UNAVAILABLE: 'ගුරුවරයා මෙම වීඩියෝව තාවකාලිකව අක්‍රිය කර ඇත. පසුව නැවත බලන්න.',
-  VIDEO_PROCESSING: 'මෙම වීඩියෝව තවම සකස් වෙමින් පවතී. පසුව නැවත බලන්න.',
-  NOT_ENROLLED: 'ඔබ මෙම පාඨමාලාවට ලියාපදිංචි වී නැත.',
-  ACCESS_EXPIRED: 'මෙම වීඩියෝව නැරඹිය හැකි කාල සීමාව අවසන් වී ඇත. විශේෂ ඉල්ලීමක් සඳහා ආයතනය අමතන්න.',
-  NOT_YET_OPEN: 'මෙම වීඩියෝව තවම නැරඹීමට විවෘත කර නැත.',
-  VIEW_LIMIT_REACHED: 'මෙම වීඩියෝව නැරඹිය හැකි උපරිම වාර ගණන අවසන් වී ඇත. විශේෂ ඉල්ලීමක් සඳහා ආයතනය අමතන්න.',
+  VIDEO_NOT_FOUND: 'This video is currently unavailable. Your teacher has been notified.',
+  EMBED_BLOCKED: 'This video cannot be played right now. Your teacher needs to enable embedding.',
+  VIDEO_UNAVAILABLE: 'Your teacher has temporarily disabled this video. Please try again later.',
+  VIDEO_PROCESSING: 'This video is still processing. Please check back later.',
+  NOT_ENROLLED: 'You are not enrolled in this course.',
+  ACCESS_EXPIRED: 'The viewing period for this video has expired. Contact the institute for special access.',
+  NOT_YET_OPEN: 'This video is not open for viewing yet.',
+  VIEW_LIMIT_REACHED: 'You have reached the maximum number of views for this video. Contact the institute for special access.',
+  REGISTRATION_PAYMENT_REQUIRED: 'Please pay your one-time registration fee and upload your slip in My Payments to unlock videos.',
+  MONTHLY_PAYMENT_REQUIRED: 'Please pay your monthly fee for this subject and upload your slip in My Payments to unlock videos.',
 };
 
 // ---------- YouTube IFrame API loader (singleton) ----------
@@ -205,7 +207,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
         sendEvent('error', { code, message: `${msg} (gave up after ${MAX_AUTO_RETRIES} automatic retries)`, fatal: true });
       }
       setPhase('error');
-      setMessage(`${msg}. ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර "නැවත උත්සාහ කරන්න" ඔබන්න.`);
+      setMessage(`${msg}. Please check your internet connection and click "Try Again".`);
       return;
     }
 
@@ -467,7 +469,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
       if (k === 'printscreen' && e.type !== 'keyup') return;
       if (e.type === 'keyup' && k !== 'printscreen') return;
       if (k === 'printscreen') {
-        flagSecurity('printscreen', 'පාඩම් වීඩියෝ Screenshot හෝ Screen Record කිරීමට අවසර නැත. වීඩියෝවේ ඔබගේ නම සහ ID සටහන් වී ඇත.');
+        flagSecurity('printscreen', 'Screenshots and screen recording are not allowed. Your name and ID are watermarked on this video.');
         setBlackout(true);
         clearTimer('blackout');
         timersRef.current.blackout = setTimeout(() => setBlackout(!document.hasFocus() || document.hidden), 4000);
@@ -482,13 +484,13 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
           // ignore
         }
       } else if (e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(k)) {
-        flagSecurity('screenshot_shortcut', 'පාඩම් අතරතුර Screen capture කෙටිමං භාවිතා කිරීමට අවසර නැත.');
+        flagSecurity('screenshot_shortcut', 'Screen capture shortcuts are disabled during lessons.');
         setBlackout(true);
       } else if (mod && (k === 's' || k === 'u' || k === 'p')) {
         e.preventDefault();
       } else if (k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k))) {
         e.preventDefault();
-        flagSecurity('devtools_shortcut', 'පාඩමක් අතරතුර Developer tools භාවිතා කිරීමට අවසර නැත.');
+        flagSecurity('devtools_shortcut', 'Developer tools are disabled during lessons.');
       }
     };
     const pause = () => {
@@ -632,7 +634,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
               <Play className="w-8 h-8 ml-1" />
             </span>
             <span className="text-sm font-semibold">{title}</span>
-            <span className="text-[11px] text-slate-400 flex items-center gap-1"><Lock className="w-3 h-3" /> ආරක්ෂිත පාඩම් වීඩියෝව</span>
+            <span className="text-[11px] text-slate-400 flex items-center gap-1"><Lock className="w-3 h-3" /> Secure Lesson Video</span>
           </button>
         )}
 
@@ -642,11 +644,11 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
             <RefreshCw className="w-10 h-10 text-violet-400 animate-spin" />
             {phase === 'retrying' ? (
               <>
-                <p className="text-sm font-semibold">සම්බන්ධතා ගැටලුවක්, නැවත උත්සාහ කරමින්{retryIn ? ` (තත්පර ${retryIn})` : ''}...</p>
+                <p className="text-sm font-semibold">Connection issue, retrying{retryIn ? ` (${retryIn}s)` : ''}...</p>
                 {message && <p className="text-xs text-slate-400">{message}</p>}
               </>
             ) : (
-              <p className="text-sm text-slate-300">ආරක්ෂිත වීඩියෝව පූරණය වෙමින්...</p>
+              <p className="text-sm text-slate-300">Loading secure video...</p>
             )}
           </div>
         )}
@@ -655,14 +657,14 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
         {['error', 'unavailable'].includes(phase) && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-slate-900 text-white text-center p-6">
             <AlertTriangle className={`w-10 h-10 ${phase === 'unavailable' ? 'text-amber-400' : 'text-rose-400'}`} />
-            <p className="text-sm font-semibold">{phase === 'unavailable' ? 'වීඩියෝව නැරඹිය නොහැක' : 'වීඩියෝව පූරණය කළ නොහැකි විය'}</p>
+            <p className="text-sm font-semibold">{phase === 'unavailable' ? 'Video Unavailable' : 'Could Not Load Video'}</p>
             <p className="text-xs text-slate-300 max-w-md">{message}</p>
             {!LOCK_CODES.includes(errorCode) && <button
               type="button"
               onClick={() => runAttempt(true)}
               className="mt-1 px-4 py-2 bg-violet-600 hover:bg-violet-700 rounded-lg text-sm font-semibold inline-flex items-center gap-2"
             >
-              <RefreshCw className="w-4 h-4" /> නැවත උත්සාහ කරන්න
+              <RefreshCw className="w-4 h-4" /> Try Again
             </button>}
           </div>
         )}
@@ -682,8 +684,8 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
         {blackout && showPlayer && (
           <div className="absolute inset-0 z-[45] bg-black flex flex-col items-center justify-center gap-2 text-center p-6" onClick={() => setBlackout(false)}>
             <ShieldAlert className="w-8 h-8 text-slate-500" />
-            <p className="text-sm text-slate-300 font-semibold">වීඩියෝව සඟවා ඇත</p>
-            <p className="text-xs text-slate-500 max-w-sm">ආරක්ෂාව සඳහා, ඔබ වෙනත් window එකකට ගිය විට හෝ screenshot ගැනීමට උත්සාහ කළ විට වීඩියෝව කළු වේ. නැවත නැරඹීමට මෙතන ක්ලික් කරන්න.</p>
+            <p className="text-sm text-slate-300 font-semibold">Video Hidden</p>
+            <p className="text-xs text-slate-500 max-w-sm">For security, the video turns black when you switch windows or try to take a screenshot. Click here to resume watching.</p>
           </div>
         )}
 
@@ -710,7 +712,7 @@ export default function SecureVideoPlayer({ lessonId, title, onProgress, onLocke
                 {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
               <span className="text-xs tabular-nums">{formatClock(time.current)} / {formatClock(time.duration)}</span>
-              <span className="ml-auto text-[11px] text-white/70 flex items-center gap-1"><Lock className="w-3 h-3" /> ආරක්ෂිතයි</span>
+              <span className="ml-auto text-[11px] text-white/70 flex items-center gap-1"><Lock className="w-3 h-3" /> Protected</span>
               <button type="button" onClick={toggleFullscreen} className="hover:text-violet-300" aria-label="Fullscreen">
                 {fullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
               </button>

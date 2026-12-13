@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Lock, Download, Printer, ChevronLeft, ChevronRight, Calendar, Video, MapPin, ExternalLink, Copy, Check, X, Clock, Link2 } from 'lucide-react';
 import { STUDENT_COURSES } from '../../studentData';
+import { studentApi } from '../../../utils/videoApi';
 
 export function StudentResultsView({ subtab }) {
   if (subtab === 'certificates') {
@@ -418,6 +420,150 @@ const EXAM_TIMETABLE_DATA = [
 ];
 
 export function StudentTimetableView({ subtab }) {
+  const [liveClasses, setLiveClasses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [upcomingFilter, setUpcomingFilter] = useState('all');
+
+  useEffect(() => {
+    studentApi('/students/scheduled-classes')
+      .then((r) => setLiveClasses(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setLiveClasses([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (subtab === 'exams') {
+    return (
+      <div className="space-y-4">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <h2 className="text-sm font-bold text-slate-900">Exam Timetable</h2>
+          </div>
+          <div className="p-5">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="px-4 py-3.5">Date</th>
+                    <th className="px-4 py-3.5">Subject</th>
+                    <th className="px-4 py-3.5">Start</th>
+                    <th className="px-4 py-3.5">Duration</th>
+                    <th className="px-4 py-3.5">Venue</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {EXAM_TIMETABLE_DATA.map((row) => (
+                    <tr key={row.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-4 py-3.5 font-bold text-slate-900">{row.date}</td>
+                      <td className="px-4 py-3.5">{row.subject}</td>
+                      <td className="px-4 py-3.5 font-semibold">{row.start}</td>
+                      <td className="px-4 py-3.5">{row.duration}</td>
+                      <td className="px-4 py-3.5">{row.venue}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const filteredClasses = liveClasses.filter((c) => {
+    if (upcomingFilter === 'today') return c.date === todayStr;
+    return true;
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/50">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+              {subtab === 'upcoming' ? 'Upcoming Classes' : 'Scheduled Classes'}
+            </h2>
+            <p className="text-xs text-slate-500">Only classes scheduled by your enrolled teachers are shown here.</p>
+          </div>
+          <select
+            value={upcomingFilter}
+            onChange={(e) => setUpcomingFilter(e.target.value)}
+            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+          >
+            <option value="all">All scheduled</option>
+            <option value="today">Today only</option>
+          </select>
+        </div>
+
+        <div className="p-5">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="px-4 py-3.5">Date &amp; Time</th>
+                  <th className="px-4 py-3.5">Subject / Grade</th>
+                  <th className="px-4 py-3.5">Teacher</th>
+                  <th className="px-4 py-3.5">Topic</th>
+                  <th className="px-4 py-3.5">Mode / Location</th>
+                  <th className="px-4 py-3.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {loading ? (
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">Loading timetable...</td></tr>
+                ) : filteredClasses.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                      No classes scheduled yet.
+                      <Link to="/student/learning/subjects" className="text-violet-700 font-semibold ml-1.5 hover:underline">
+                        Select Subjects →
+                      </Link>
+                    </td>
+                  </tr>
+                ) : filteredClasses.map((c) => (
+                  <tr key={c._id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <div className="font-bold text-slate-900">{c.date}</div>
+                      <div className="text-slate-500 inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {c.startTime || c.time}{c.endTime ? ` – ${c.endTime}` : ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="font-semibold text-slate-900">{c.subjectName}</div>
+                      {c.grade && <div className="text-violet-700 font-semibold">{c.grade}</div>}
+                    </td>
+                    <td className="px-4 py-3.5 font-medium">{c.teacherName}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{c.topic || '—'}</td>
+                    <td className="px-4 py-3.5">
+                      <span className={`inline-flex items-center gap-1 font-semibold ${c.classType === 'Online' ? 'text-blue-700' : 'text-emerald-700'}`}>
+                        {c.classType === 'Online' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                        {c.classType}
+                      </span>
+                      {c.location && <div className="text-slate-500">{c.location}</div>}
+                      {c.classType === 'Online' && (
+                        <Link to="/student/online/live" className="text-blue-600 font-semibold hover:underline block mt-0.5">
+                          Live Zoom →
+                        </Link>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right capitalize font-semibold text-emerald-700">{c.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="text-center text-xs text-slate-500 italic flex items-center justify-center gap-1.5 pt-3">
+            <Lock className="w-3.5 h-3.5 text-slate-400" />
+            <span>(read-only; managed by your teacher)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Legacy helper kept unused to avoid breaking imports if any
+function _UnusedStudentTimetableBackup({ subtab }) {
   const [weekIdx, setWeekIdx] = useState(1);
   const [upcomingFilter, setUpcomingFilter] = useState('next3');
   const [zoomModal, setZoomModal] = useState(null);

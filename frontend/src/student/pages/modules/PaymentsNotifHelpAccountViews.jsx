@@ -1,706 +1,598 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Send, Download, X, User, Phone, Mail, MapPin, Calendar, ShieldCheck, Bell, CheckCircle2 } from 'lucide-react';
-import { STUDENT_FEES } from '../../studentData';
+import {
+  Lock,
+  Send,
+  Download,
+  X,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  Calendar,
+  ShieldCheck,
+  Bell,
+  CheckCircle2,
+  Upload,
+  FileText,
+  ExternalLink,
+  AlertTriangle,
+  Clock,
+  RefreshCw,
+} from 'lucide-react';
+import API_CONFIG from '../../../config/api';
+import { studentApi } from '../../../utils/videoApi';
+import { getImageUrl } from '../../../utils/imageUtils';
 
-const PAYMENT_HISTORY_DATA = [
-  { id: 'ph-1', date: '10 Apr', year: '2026', amount: '5,000', method: 'Card', reference: '#P-001', term: 'T2 Term Fee', time: '14:22', status: 'Paid' },
-  { id: 'ph-2', date: '10 Jan', year: '2026', amount: '5,000', method: 'Card', reference: '#P-002', term: 'T1 Term Fee', time: '10:15', status: 'Paid' },
-  { id: 'ph-3', date: '15 Dec', year: '2025', amount: '5,000', method: 'Bank Transfer', reference: '#P-003', term: 'Registration & Admin', time: '11:40', status: 'Paid' },
-];
+const fmtMoney = (n) => `LKR ${Number(n || 0).toLocaleString()}`;
+const fmtDate = (d) =>
+  d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
-const RECEIPTS_DATA = [
-  { id: 'rec-1', receipt: '#P-001', term: 'T2', amount: '5,000', date: '10 Apr' },
-  { id: 'rec-2', receipt: '#P-002', term: 'T1', amount: '5,000', date: '10 Jan' },
-  { id: 'rec-3', receipt: '#P-000', term: 'Reg', amount: '2,500', date: '15 Dec' },
-];
-
-const OUTSTANDING_FEES_DATA = [
-  { id: 'out-1', term: 'T3', amount: '5,000', dueDate: '10 Jul', daysOverdue: '15' },
-];
+const STATUS_BADGE = {
+  approved: { label: 'Unlocked / Paid', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  pending: { label: 'Pending Approval', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  grace_due: { label: 'Due by 10th', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  locked: { label: 'Locked (Unpaid)', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  Approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  Pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  Rejected: { label: 'Rejected', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+};
 
 export function StudentPaymentsView({ subtab }) {
-  const [termChoice, setTermChoice] = useState('t3');
-  const [customAmount, setCustomAmount] = useState('5000');
-  const [payMethod, setPayMethod] = useState('Card');
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
-  const [agreeTerms, setAgreeTerms] = useState(true);
-  const [paidMsg, setPaidMsg] = useState('');
-  const [historyYear, setHistoryYear] = useState('2026');
-  const [receiptModal, setReceiptModal] = useState(null);
-  const [downloadToast, setDownloadToast] = useState('');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  // Make a Payment matching wireframe:
-  // ┌─ Make a Payment ────────────────────────────────────────────────────┐
-  // │ Select term: (●) T3 · LKR 5,000  ( ) Custom amount [____]           │
-  // │ Payment method: (●) Card ( ) Bank transfer ( ) Cash at office       │
-  // │ ┌─ Card details ─────────────────────────────────────────────────┐  │
-  // │ │ [Card number] [Expiry] [CVV]                                   │  │
-  // │ └─────────────────────────────────────────────────────────────────┘  │
-  // │ I agree to the payment terms                                     │
-  // │                                     [Cancel] [Pay LKR 5,000]        │
-  // └────────────────────────────────────────────────────────────────────┘
-  if (subtab === 'pay') {
-    const payableAmount = termChoice === 't3' ? 5000 : (Number(customAmount) || 0);
+  // Upload modal / active target
+  const [uploadTarget, setUploadTarget] = useState(null); // { type: 'Registration Fee' | 'Monthly Fee', subject?, amount }
+  const [slipFile, setSlipFile] = useState(null);
+  const [amountInput, setAmountInput] = useState('');
+  const [referenceInput, setReferenceInput] = useState('');
+  const [notesInput, setNotesInput] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
+  const loadStatus = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await studentApi('/students/payments/my-status');
+      setData(res.data || null);
+    } catch (err) {
+      setError(err.message || 'Failed to load payment status.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStatus();
+  }, [loadStatus]);
+
+  const openUploadModal = (target) => {
+    setError('');
+    setNotice('');
+    setSlipFile(null);
+    setReferenceInput('');
+    setNotesInput('');
+    setAmountInput(String(target.amount || ''));
+    setUploadTarget(target);
+  };
+
+  const handleUploadSubmit = async (e) => {
+    e.preventDefault();
+    if (!uploadTarget) return;
+    if (!slipFile) {
+      setError('Please select a payment slip image or PDF.');
+      return;
+    }
+    const amt = Number(amountInput) || 0;
+    if (amt <= 0) {
+      setError('Please enter a valid payment amount.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    setNotice('');
+    try {
+      const fd = new FormData();
+      fd.append('slip', slipFile);
+      fd.append('paymentType', uploadTarget.type);
+      fd.append('amount', String(amt));
+      if (uploadTarget.type === 'Monthly Fee' && uploadTarget.subject) {
+        fd.append('subjectId', uploadTarget.subject.subjectId || '');
+        fd.append('subjectName', uploadTarget.subject.name || '');
+        fd.append('billingMonth', data?.billingMonth || '');
+      }
+      if (referenceInput.trim()) fd.append('reference', referenceInput.trim());
+      if (notesInput.trim()) fd.append('notes', notesInput.trim());
+
+      const token = localStorage.getItem('studentToken') || '';
+      const res = await fetch(`${API_CONFIG.API_URL}/students/payments/upload-slip`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        throw new Error(json.message || 'Failed to upload payment slip.');
+      }
+
+      setUploadTarget(null);
+      setNotice(json.message || 'Payment slip uploaded! Waiting for Super Admin approval.');
+      await loadStatus();
+    } catch (err) {
+      setError(err.message || 'Upload failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const payments = data?.payments || [];
+  const subjects = data?.subjects || [];
+  const regPaid = Boolean(data?.registrationPaid);
+  const regPending = Boolean(data?.registrationPending);
+  const latestReg = data?.latestRegistrationPayment || null;
+  const regRejected = !regPaid && !regPending && latestReg?.approvalStatus === 'Rejected';
+
+  const isHistoryOnly = subtab === 'history' || subtab === 'receipts';
+  const isOutstandingOnly = subtab === 'outstanding';
+  const unpaidSubjects = subjects.filter((s) => s.status !== 'approved');
+
+  const renderUploadModal = () => {
+    if (!uploadTarget) return null;
+    const isReg = uploadTarget.type === 'Registration Fee';
     return (
-      <div className="space-y-4 max-w-2xl">
-        {paidMsg && (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2">
-              <span>{paidMsg}</span>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+        <form
+          onSubmit={handleUploadSubmit}
+          className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-xs"
+        >
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm">
+                Upload Payment Slip
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {isReg
+                  ? 'One-Time Registration Fee'
+                  : `${uploadTarget.subject?.name} · ${data?.monthName || ''} (${data?.billingMonth || ''})`}
+              </p>
             </div>
             <button
               type="button"
-              onClick={() => setPaidMsg('')}
-              className="p-1 rounded-md text-emerald-600 hover:text-emerald-900 cursor-pointer"
+              onClick={() => setUploadTarget(null)}
+              className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-        )}
 
-        {/* Outer Card matching wireframe */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Make a Payment
-              </h2>
-            </div>
-            <span className="text-xs text-slate-500 font-medium">Secure Checkout</span>
-          </div>
-
-          <div className="p-5 space-y-5 text-xs text-slate-700">
-            {/* Select Term */}
-            <div className="space-y-2">
-              <label className="block font-bold text-slate-900 text-xs">
-                Select term:
-              </label>
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-800">
-                  <input
-                    type="radio"
-                    name="term"
-                    checked={termChoice === 't3'}
-                    onChange={() => setTermChoice('t3')}
-                    className="w-4 h-4 text-violet-600 focus:ring-violet-500 cursor-pointer"
-                  />
-                  <span>T3 · LKR 5,000</span>
-                </label>
-
-                <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-800">
-                  <input
-                    type="radio"
-                    name="term"
-                    checked={termChoice === 'custom'}
-                    onChange={() => setTermChoice('custom')}
-                    className="w-4 h-4 text-violet-600 focus:ring-violet-500 cursor-pointer"
-                  />
-                  <span>Custom amount</span>
-                  <input
-                    type="number"
-                    min="100"
-                    step="100"
-                    disabled={termChoice !== 'custom'}
-                    value={customAmount}
-                    onChange={(e) => setCustomAmount(e.target.value)}
-                    placeholder="LKR"
-                    className="w-28 px-2.5 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:bg-slate-100 disabled:text-slate-400"
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Payment Method */}
-            <div className="space-y-2">
-              <label className="block font-bold text-slate-900 text-xs">
-                Payment method:
-              </label>
-              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                {['Card', 'Bank transfer', 'Cash at office'].map((m) => (
-                  <label key={m} className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-800">
-                    <input
-                      type="radio"
-                      name="pm"
-                      checked={payMethod === m}
-                      onChange={() => setPayMethod(m)}
-                      className="w-4 h-4 text-violet-600 focus:ring-violet-500 cursor-pointer"
-                    />
-                    <span>{m}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Card Details Box */}
-            {payMethod === 'Card' && (
-              <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-3">
-                <div className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center justify-between">
-                  <span>Card details</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Visa / Mastercard / Amex</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                  <input
-                    type="text"
-                    placeholder="Card number"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    className="sm:col-span-2 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-violet-500/20"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Expiry (MM/YY)"
-                    value={expiry}
-                    onChange={(e) => setExpiry(e.target.value)}
-                    className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-violet-500/20"
-                  />
-                  <input
-                    type="password"
-                    placeholder="CVV"
-                    maxLength={4}
-                    value={cvv}
-                    onChange={(e) => setCvv(e.target.value)}
-                    className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-violet-500/20"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Bank Transfer Box */}
-            {payMethod === 'Bank transfer' && (
-              <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-2">
-                <div className="text-xs font-bold text-slate-900">Bank Transfer Details</div>
-                <p className="text-slate-600">Bank: Bank of Ceylon · Account: 123456789 · Ref: EDV-STU-00001</p>
-                <div className="pt-1">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 bg-white rounded-lg text-xs font-medium cursor-pointer hover:bg-slate-50">
-                    <span>Upload Bank Deposit Slip</span>
-                    <input type="file" className="hidden" />
-                  </label>
-                </div>
-              </div>
-            )}
-
-            {/* Cash at Office Box */}
-            {payMethod === 'Cash at office' && (
-              <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-1">
-                <div className="text-xs font-bold text-slate-900">Cash Payment at Office</div>
-                <p className="text-slate-600">Please visit the institute finance counter (Mon–Fri 09:00–16:00) with your Student ID.</p>
-              </div>
-            )}
-
-            {/* Terms checkbox */}
+          <div className="p-5 space-y-4">
             <div>
-              <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+              <label className="block font-semibold text-slate-700 mb-1">
+                Amount Paid (LKR)
+              </label>
+              <input
+                type="number"
+                required
+                min="1"
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                placeholder="e.g. 2500"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Bank / Receipt Reference (optional)
+              </label>
+              <input
+                type="text"
+                value={referenceInput}
+                onChange={(e) => setReferenceInput(e.target.value)}
+                placeholder="e.g. BOC-123456"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Payment Slip (Image or PDF, max 10 MB)
+              </label>
+              <label className="flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-300 hover:border-violet-400 bg-slate-50/70 rounded-xl p-4 cursor-pointer transition-colors">
+                <Upload className="w-5 h-5 text-violet-600" />
+                <span className="font-semibold text-slate-700 text-center">
+                  {slipFile ? slipFile.name : 'Click to attach bank slip (JPG / PNG / PDF)'}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {slipFile ? `${(slipFile.size / 1024).toFixed(0)} KB` : 'Super Admin will verify and unlock access'}
+                </span>
                 <input
-                  type="checkbox"
-                  checked={agreeTerms}
-                  onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="w-4 h-4 text-violet-600 rounded focus:ring-violet-500 cursor-pointer"
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) => setSlipFile(e.target.files?.[0] || null)}
                 />
-                <span>I agree to the payment terms and refund policy</span>
               </label>
             </div>
 
-            {/* Action buttons: [Cancel] [Pay LKR 5,000] */}
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Notes (optional)
+              </label>
+              <input
+                type="text"
+                value={notesInput}
+                onChange={(e) => setNotesInput(e.target.value)}
+                placeholder="Any note for admin"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => {
-                  setTermChoice('t3');
-                  setCustomAmount('5000');
-                  setPayMethod('Card');
-                  setCardNumber('');
-                  setExpiry('');
-                  setCvv('');
-                  setPaidMsg('');
-                }}
-                className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 transition-colors cursor-pointer text-xs"
+                onClick={() => setUploadTarget(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                type="button"
-                disabled={!agreeTerms || payableAmount <= 0}
-                onClick={() => {
-                  setPaidMsg(`Payment of LKR ${payableAmount.toLocaleString()} submitted via ${payMethod}! Receipt #P-003 generated.`);
-                }}
-                className="px-5 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white rounded-lg font-semibold shadow-xs transition-colors cursor-pointer text-xs"
+                type="submit"
+                disabled={submitting || !slipFile}
+                className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                Pay LKR {payableAmount.toLocaleString()}
+                <Upload className="w-3.5 h-3.5" />
+                {submitting ? 'Uploading…' : 'Submit Slip'}
               </button>
             </div>
           </div>
-        </div>
+        </form>
       </div>
     );
-  }
+  };
 
-  // Payment History matching wireframe:
-  // ┌─ Payment History ───────────────────────────────────────────────────┐
-  // │ [Year ▾]                                                            │
-  // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ Date │ Amount │ Method │ Reference │ Receipt │                  ││
-  // │ │ 10 Apr│ 5,000 │ Card   │ #P-001    │ [PDF] │                  ││
-  // │ └─────────────────────────────────────────────────────────────────┘│
-  // └────────────────────────────────────────────────────────────────────┘
-  if (subtab === 'history') {
-    const filteredHistory = PAYMENT_HISTORY_DATA.filter((item) => {
-      if (historyYear === 'all') return true;
-      return item.year === historyYear;
-    });
-
-    return (
-      <div className="space-y-4 max-w-4xl">
-        {/* Receipt Modal */}
-        {receiptModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-slate-900 text-sm">Payment Receipt · {receiptModal.reference}</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReceiptModal(null)}
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-5 space-y-4 text-xs">
-                <div className="p-4 bg-violet-50/50 rounded-xl border border-violet-100 space-y-2">
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Receipt No</span>
-                    <span className="font-mono font-bold text-slate-800">{receiptModal.reference}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Payment Date</span>
-                    <span className="font-medium text-slate-800">{receiptModal.date} {receiptModal.year}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Description</span>
-                    <span className="font-medium text-slate-800">{receiptModal.term}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Payment Method</span>
-                    <span className="font-medium text-slate-800">{receiptModal.method}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-slate-500">
-                    <span>Status</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      {receiptModal.status}
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t border-violet-200/60 flex justify-between items-center">
-                    <span className="font-bold text-slate-900">Total Paid</span>
-                    <span className="text-base font-black text-violet-700">LKR {receiptModal.amount}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setReceiptModal(null)}
-                    className="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50 cursor-pointer"
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      alert(`Downloading receipt ${receiptModal.reference}.pdf...`);
-                      setReceiptModal(null);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold shadow-xs cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download PDF</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Outer Card */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Payment History
-              </h2>
-            </div>
-            <span className="text-xs text-slate-500 font-medium">All completed transactions</span>
-          </div>
-
-          <div className="p-5 space-y-4">
-            {/* Filter: [Year ▾] */}
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <select
-                  value={historyYear}
-                  onChange={(e) => setHistoryYear(e.target.value)}
-                  className="appearance-none bg-white border border-slate-200 rounded-lg pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-500/20 cursor-pointer"
-                >
-                  <option value="2026">2026</option>
-                  <option value="2025">2025</option>
-                  <option value="all">All Years</option>
-                </select>
-                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-                  ▾
-                </span>
-              </div>
-            </div>
-
-            {/* Inner Table matching wireframe: Date | Amount | Method | Reference | Receipt */}
-            <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Method</th>
-                    <th className="px-4 py-3">Reference</th>
-                    <th className="px-4 py-3 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredHistory.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
-                        {item.date}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">
-                        {item.amount}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700 font-medium">
-                        {item.method}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-700">
-                        {item.reference}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setReceiptModal(item)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg transition-colors cursor-pointer shadow-2xs"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>PDF</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredHistory.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                        No payments found for this period.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Download Receipts matching wireframe:
-  // ┌─ Download Receipts ─────────────────────────────────────────────────┐
-  // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ Receipt │ Term │ Amount │ Date │ [Download PDF]              ││
-  // │ │ #P-001  │ T2   │ 5,000  │ 10 Apr│ []                         ││
-  // │ └─────────────────────────────────────────────────────────────────┘│
-  // └────────────────────────────────────────────────────────────────────┘
-  if (subtab === 'receipts') {
-    return (
-      <div className="space-y-4 max-w-4xl">
-        {downloadToast && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-2">
-              <span>{downloadToast}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDownloadToast('')}
-              className="p-1 rounded-md text-emerald-600 hover:text-emerald-900 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Outer Card */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Download Receipts
-              </h2>
-            </div>
-            <span className="text-xs text-slate-500 font-medium">Official Payment Receipts</span>
-          </div>
-
-          <div className="p-5">
-            {/* Table matching wireframe */}
-            <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
-                    <th className="px-4 py-3">Receipt</th>
-                    <th className="px-4 py-3">Term</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3 text-right">
-                      <span className="inline-flex items-center gap-1.5 text-slate-700">
-                        <Download className="w-3.5 h-3.5 text-violet-600" />
-                        <span>Download PDF</span>
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {RECEIPTS_DATA.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3 font-mono font-bold text-slate-900">
-                        {row.receipt}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-slate-700">
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-800 rounded font-semibold text-[11px]">
-                          {row.term}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">
-                        {row.amount}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 font-medium">
-                        {row.date}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDownloadToast(`Receipt ${row.receipt} downloaded (${row.term} · LKR ${row.amount}).pdf`);
-                          }}
-                          title={`Download ${row.receipt} PDF`}
-                          className="inline-flex items-center justify-center px-3 py-1.5 text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg transition-colors cursor-pointer shadow-2xs font-semibold text-xs gap-1"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>PDF</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Outstanding Fees matching wireframe:
-  // ┌─ Outstanding Fees ──────────────────────────────────────────────────┐
-  // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ Term │ Amount │ Due date │ Days overdue │ Action               ││
-  // │ │ T3   │ 5,000  │ 10 Jul   │ 15           │ [Pay now]            ││
-  // │ └─────────────────────────────────────────────────────────────────┘│
-  // │ Please settle outstanding fees to avoid service interruption.    │
-  // └────────────────────────────────────────────────────────────────────┘
-  if (subtab === 'outstanding') {
-    return (
-      <div className="space-y-4 max-w-4xl">
-        {/* Outer Card */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Outstanding Fees
-              </h2>
-            </div>
-            <span className="text-xs text-rose-600 font-semibold bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
-              Action Required
-            </span>
-          </div>
-
-          <div className="p-5 space-y-4">
-            {/* Table matching wireframe */}
-            <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
-                    <th className="px-4 py-3">Term</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Due date</th>
-                    <th className="px-4 py-3">Days overdue</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {OUTSTANDING_FEES_DATA.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-800 rounded font-semibold text-[11px]">
-                          {row.term}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">
-                        {row.amount}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 font-medium">
-                        {row.dueDate}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[11px]">
-                          {row.daysOverdue} days
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Link
-                          to="/student/payments/pay"
-                          className="inline-flex items-center justify-center px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold text-xs shadow-xs transition-colors cursor-pointer"
-                        >
-                          Pay now
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                  {OUTSTANDING_FEES_DATA.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-slate-500 font-medium">
-                        No outstanding fees. All payments are up to date!
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Warning banner: Please settle outstanding fees to avoid service interruption. */}
-            <div className="p-3.5 bg-amber-50/80 rounded-xl border border-amber-200/90 flex items-center gap-2.5 text-xs text-amber-900 font-medium">
-              <span>Please settle outstanding fees to avoid service interruption.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const totalDue = STUDENT_FEES.reduce((a, b) => a + b.amount, 0);
-  const totalPaid = STUDENT_FEES.reduce((a, b) => a + b.paid, 0);
-
-  // Payments › My Fee Details matching wireframe:
-  // ┌─ Payments › My Fee Details ───────────────────────────────────────┐
-  // │ ┌ KPI: Total due │ Paid │ Outstanding ┐                           │
-  // │ │ 15,000         │ 7,500│ 7,500       │                           │
-  // │ ┌───────────────────────────────────────────────────────────────┐ │
-  // │ │ Term │ Amount │ Due date │ Paid │ Status │                   │ │
-  // │ │ T1   │ 5,000  │ 10 Jan   │ 5,000│ Paid│                   │ │
-  // │ │ T2   │ 5,000  │ 10 Apr   │ 5,000│ Paid│                   │ │
-  // │ │ T3   │ 5,000  │ 10 Jul   │ 0    │ Due │                   │ │
-  // │ └───────────────────────────────────────────────────────────────┘ │
-  // └───────────────────────────────────────────────────────────────────┘
   return (
-    <div className="space-y-4">
-      {/* Outer Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-              Payments › My Fee Details
-            </h2>
-          </div>
-          <span className="text-xs text-slate-500 font-medium">Academic Year 2026</span>
-        </div>
+    <div className="space-y-5">
+      {renderUploadModal()}
 
-        <div className="p-5 space-y-4">
-          {/* KPI box: ┌ KPI: Total due │ Paid │ Outstanding ┐ */}
-          <div className="bg-slate-50/80 rounded-xl border border-slate-200/90 overflow-hidden shadow-xs">
-            <div className="px-4 py-2 border-b border-slate-200/60 bg-slate-100/60 text-[11px] font-semibold text-slate-600 flex items-center justify-between uppercase tracking-wider">
-              <span className="flex items-center gap-1.5">
-                <span>KPI: Total due · Paid · Outstanding</span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-medium">LKR Currency</span>
-            </div>
-            <div className="grid grid-cols-3 divide-x divide-slate-200/80 text-center p-3 sm:p-4">
-              <div className="px-2">
-                <div className="text-[11px] text-slate-500 font-medium">Total due</div>
-                <div className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">
-                  {totalDue.toLocaleString()}
-                </div>
-              </div>
-              <div className="px-2">
-                <div className="text-[11px] text-emerald-700 font-medium">Paid</div>
-                <div className="text-lg sm:text-xl font-black text-emerald-600 mt-0.5">
-                  {totalPaid.toLocaleString()}
-                </div>
-              </div>
-              <div className="px-2">
-                <div className="text-[11px] text-rose-700 font-medium">Outstanding</div>
-                <div className="text-lg sm:text-xl font-black text-rose-600 mt-0.5">
-                  {(totalDue - totalPaid).toLocaleString()}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Table matching wireframe */}
-          <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-xs">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="px-4 py-3.5">Term</th>
-                  <th className="px-4 py-3.5">Amount</th>
-                  <th className="px-4 py-3.5">Due date</th>
-                  <th className="px-4 py-3.5">Paid</th>
-                  <th className="px-4 py-3.5">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {STUDENT_FEES.map((f) => (
-                  <tr key={f.term} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3.5 font-bold text-slate-900">
-                      {f.term}
-                    </td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-800">
-                      {f.amount.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-600 font-medium">
-                      {f.dueDate}
-                    </td>
-                    <td className="px-4 py-3.5 font-semibold text-slate-800">
-                      {f.paid.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {f.status === 'Paid' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span>Paid</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                          <span>Due</span>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 tracking-tight">
+            My Payments
+          </h2>
+          <p className="text-xs text-slate-500">
+            One-time registration fee &amp; monthly subject fees (pay between 1st–10th of each month).
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={loadStatus}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer self-start"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
       </div>
+
+      {notice && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {notice}
+          </span>
+          <button type="button" onClick={() => setNotice('')} className="cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            {error}
+          </span>
+          <button type="button" onClick={() => setError('')} className="cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {loading && !data ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+          Loading payment status…
+        </div>
+      ) : (
+        <>
+          {/* 1. One-Time Registration Fee Card */}
+          {!isHistoryOnly && (
+            <div
+              className={`bg-white rounded-xl border shadow-sm overflow-hidden ${
+                regPaid
+                  ? 'border-emerald-200'
+                  : regPending
+                  ? 'border-amber-200'
+                  : 'border-rose-200'
+              }`}
+            >
+              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className={`w-4 h-4 ${regPaid ? 'text-emerald-600' : 'text-violet-600'}`} />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Step 1 · One-Time Registration Fee
+                  </h3>
+                </div>
+                {regPaid ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Approved · Full LMS Access Active
+                  </span>
+                ) : regPending ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                    Pending Super Admin Approval
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    Payment Required
+                  </span>
+                )}
+              </div>
+
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                <div className="space-y-1">
+                  <div className="text-lg font-black text-slate-900">
+                    {fmtMoney(data?.registrationFeeAmount || 1000)}
+                  </div>
+                  <p className="text-slate-600">
+                    {regPaid
+                      ? 'Your registration fee is approved. You can access your LMS dashboard and subjects.'
+                      : regPending
+                      ? 'Your payment slip has been uploaded and is waiting for Super Admin verification.'
+                      : 'Upload your one-time registration fee bank slip (image or PDF) to unlock full LMS access.'}
+                  </p>
+                  {regRejected && latestReg?.rejectionReason && (
+                    <div className="mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium">
+                      Last slip rejected: {latestReg.rejectionReason}
+                    </div>
+                  )}
+                </div>
+
+                {!regPaid && !regPending && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openUploadModal({
+                        type: 'Registration Fee',
+                        amount: data?.registrationFeeAmount || 1000,
+                      })
+                    }
+                    className="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {regRejected ? 'Re-upload Slip' : 'Upload Registration Slip'}
+                  </button>
+                )}
+                {regPending && latestReg?.slipUrl && (
+                  <a
+                    href={getImageUrl(latestReg.slipUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    View Uploaded Slip
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 2. Monthly Subject Fees Cycle (1st–10th) */}
+          {!isHistoryOnly && (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Step 2 · Monthly Subject Fees ({data?.monthName || ''} · {data?.billingMonth || ''})
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Videos unlock for the month once Super Admin approves your slip. Cycle repeats every month.
+                  </p>
+                </div>
+                {data?.isFreeCard ? (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Free Card · Exempt from monthly fees
+                  </span>
+                ) : data?.inGraceWindow ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                    <Clock className="w-3.5 h-3.5" />
+                    Day {data.dayOfMonth} · Payment Window (1st–10th)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    <Lock className="w-3.5 h-3.5" />
+                    Day {data?.dayOfMonth} · Past 10th (unpaid videos locked)
+                  </span>
+                )}
+              </div>
+
+              <div className="p-5">
+                {!isOutstandingOnly && subjects.length === 0 ? (
+                  <div className="text-center py-8 text-xs text-slate-500 space-y-2">
+                    <p>No subjects selected yet.</p>
+                    <Link
+                      to="/student/learning/subjects"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-violet-600 text-white rounded-lg font-semibold"
+                    >
+                      Go to My Subjects
+                    </Link>
+                  </div>
+                ) : (isOutstandingOnly ? unpaidSubjects : subjects).length === 0 ? (
+                  <div className="text-center py-6 text-xs text-emerald-700 font-semibold">
+                    All subject payments for {data?.monthName} are up to date!
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(isOutstandingOnly ? unpaidSubjects : subjects).map((sub) => {
+                      const badge = STATUS_BADGE[sub.status] || STATUS_BADGE.locked;
+                      const rejected =
+                        sub.status !== 'approved' &&
+                        sub.status !== 'pending' &&
+                        sub.lastPayment?.approvalStatus === 'Rejected';
+                      return (
+                        <div
+                          key={sub.subjectId || sub.name}
+                          className={`rounded-xl border p-4 flex flex-col justify-between gap-3 text-xs ${
+                            sub.status === 'locked'
+                              ? 'border-rose-200 bg-rose-50/20'
+                              : sub.status === 'approved'
+                              ? 'border-emerald-200 bg-emerald-50/15'
+                              : 'border-slate-200 bg-white'
+                          }`}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="font-bold text-slate-900 text-sm leading-tight">
+                                {sub.name}
+                              </h4>
+                              <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${badge.cls}`}>
+                                {badge.label}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {[sub.grade, sub.stream, sub.teacherName].filter(Boolean).join(' · ') || 'Enrolled Subject'}
+                            </div>
+                            <div className="text-base font-black text-slate-900 pt-1">
+                              {sub.monthlyFee > 0 ? fmtMoney(sub.monthlyFee) : 'Monthly Fee'}
+                              <span className="text-[11px] font-medium text-slate-400"> / month</span>
+                            </div>
+                            {rejected && sub.lastPayment?.rejectionReason && (
+                              <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+                                Rejected: {sub.lastPayment.rejectionReason}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                            {sub.status === 'approved' ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]">
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Videos Unlocked
+                              </span>
+                            ) : sub.status === 'pending' ? (
+                              <a
+                                href={getImageUrl(sub.lastPayment?.slipUrl)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-amber-800 hover:underline font-semibold text-[11px]"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" /> Slip Pending Review
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openUploadModal({
+                                    type: 'Monthly Fee',
+                                    subject: sub,
+                                    amount: sub.monthlyFee || '',
+                                  })
+                                }
+                                className="w-full px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                {rejected ? 'Re-upload Slip' : 'Upload Slip (Image / PDF)'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 3. Payment Slip History Table */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-violet-600" />
+                Payment Slip History
+              </h3>
+              <span className="text-[11px] text-slate-500 font-medium">
+                {payments.length} record{payments.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                  <tr>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Subject</th>
+                    <th className="px-4 py-3">Month</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Slip</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {payments.map((p) => {
+                    const st = p.approvalStatus || (p.paymentStatus === 'Paid' ? 'Approved' : 'Pending');
+                    const badge = STATUS_BADGE[st] || STATUS_BADGE.Pending;
+                    return (
+                      <tr key={p._id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 whitespace-nowrap">{fmtDate(p.paymentDate || p.createdAt)}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{p.paymentType}</td>
+                        <td className="px-4 py-3">{p.subjectName || '—'}</td>
+                        <td className="px-4 py-3 font-mono text-[11px]">{p.billingMonth || p.month || '—'}</td>
+                        <td className="px-4 py-3 font-bold whitespace-nowrap">{fmtMoney(p.totalAmount)}</td>
+                        <td className="px-4 py-3">
+                          {p.slipUrl ? (
+                            <a
+                              href={getImageUrl(p.slipUrl)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-violet-700 hover:underline font-semibold"
+                            >
+                              <ExternalLink className="w-3 h-3" /> View Slip
+                            </a>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded-full border text-[10.5px] font-bold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                          {st === 'Rejected' && p.rejectionReason && (
+                            <div className="text-[10.5px] text-rose-600 mt-1 max-w-[200px]">
+                              {p.rejectionReason}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {payments.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                        No payment slips uploaded yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -1102,17 +994,32 @@ export function StudentHelpView({ subtab }) {
 }
 
 export function StudentAccountView() {
+  const cachedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('studentUser') || '{}') || {};
+    } catch {
+      return {};
+    }
+  })();
+
+  const [profile, setProfile] = useState(cachedUser);
+  const [loading, setLoading] = useState(true);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+
   const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
   const [passwordMsg, setPasswordMsg] = useState('');
+  const [passwordErr, setPasswordErr] = useState('');
   const [settingsMsg, setSettingsMsg] = useState('');
 
-  // Form states (Profile & Personal)
-  const [fullName, setFullName] = useState('Nimal Perera');
-  const [email, setEmail] = useState('nimal@edvora.lk');
-  const [phone, setPhone] = useState('077 234 5678');
-  const [dob, setDob] = useState('2010-05-14');
-  const [gender, setGender] = useState('Male');
-  const [address, setAddress] = useState('45 Temple Road, Nugegoda, Colombo');
+  // Form states (Profile & Personal) — populated from real API
+  const [fullName, setFullName] = useState(cachedUser.name || '');
+  const [email, setEmail] = useState(cachedUser.email || '');
+  const [phone, setPhone] = useState(cachedUser.phone || cachedUser.mobile || '');
+  const [dob, setDob] = useState(cachedUser.birthday ? String(cachedUser.birthday).slice(0, 10) : '');
+  const [gender, setGender] = useState(cachedUser.gender || 'Other');
+  const [address, setAddress] = useState(cachedUser.address || '');
 
   // Password states
   const [currentPw, setCurrentPw] = useState('');
@@ -1124,27 +1031,110 @@ export function StudentAccountView() {
   const [smsNotifs, setSmsNotifs] = useState(true);
   const [language, setLanguage] = useState('English');
 
-  const handleProfileSave = (e) => {
+  const applyUser = useCallback((u) => {
+    if (!u) return;
+    setProfile(u);
+    setFullName(u.name || '');
+    setEmail(u.email || '');
+    setPhone(u.phone || u.mobile || '');
+    setDob(u.birthday ? String(u.birthday).slice(0, 10) : '');
+    setGender(u.gender || 'Other');
+    setAddress(u.address || '');
+    try {
+      const existing = JSON.parse(localStorage.getItem('studentUser') || '{}') || {};
+      localStorage.setItem('studentUser', JSON.stringify({ ...existing, ...u }));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    studentApi('/students/me')
+      .then((res) => {
+        if (!active) return;
+        const u = res?.data?.user || res?.data || null;
+        if (u) applyUser(u);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProfileErr(err.message || 'Could not load profile details.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applyUser]);
+
+  const handleProfileSave = async (e) => {
     e?.preventDefault();
-    setProfileMsg('Personal information updated successfully!');
-    setTimeout(() => setProfileMsg(''), 4000);
+    setProfileMsg('');
+    setProfileErr('');
+    setSavingProfile(true);
+    try {
+      const res = await studentApi('/students/me', {
+        method: 'PUT',
+        body: {
+          name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          birthday: dob || undefined,
+          gender,
+          address: address.trim(),
+        },
+      });
+      const updated = res?.data?.user || res?.data || null;
+      if (updated) applyUser(updated);
+      setProfileMsg('Personal information updated successfully!');
+      setTimeout(() => setProfileMsg(''), 4000);
+    } catch (err) {
+      setProfileErr(err.message || 'Failed to update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
-  const handlePasswordUpdate = (e) => {
+  const handlePasswordUpdate = async (e) => {
     e?.preventDefault();
+    setPasswordMsg('');
+    setPasswordErr('');
     if (!currentPw || !newPw || !confirmPw) {
-      setPasswordMsg('Please fill in all password fields.');
+      setPasswordErr('Please fill in all password fields.');
+      return;
+    }
+    if (newPw.length < 6) {
+      setPasswordErr('New password must be at least 6 characters.');
       return;
     }
     if (newPw !== confirmPw) {
-      setPasswordMsg('New passwords do not match.');
+      setPasswordErr('New passwords do not match.');
       return;
     }
-    setPasswordMsg('Password changed successfully!');
-    setCurrentPw('');
-    setNewPw('');
-    setConfirmPw('');
-    setTimeout(() => setPasswordMsg(''), 4000);
+    setSavingPassword(true);
+    try {
+      await studentApi('/students/me', {
+        method: 'PUT',
+        body: {
+          name: fullName.trim() || profile.name,
+          email: email.trim() || profile.email,
+          phone: phone.trim() || profile.phone || '',
+          currentPassword: currentPw,
+          newPassword: newPw,
+        },
+      });
+      setPasswordMsg('Password changed successfully!');
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+      setTimeout(() => setPasswordMsg(''), 4000);
+    } catch (err) {
+      setPasswordErr(err.message || 'Failed to update password.');
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   const handleSettingsSave = (e) => {
@@ -1153,6 +1143,21 @@ export function StudentAccountView() {
     setTimeout(() => setSettingsMsg(''), 4000);
   };
 
+  const displayName = fullName || profile.name || 'Student';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('') || 'ST';
+  const gradeLabel = [profile.grade, profile.stream].filter(Boolean).join(' · ') || 'Not assigned';
+  const enrolledLabel = profile.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+    : '—';
+  const hasGuardian = Boolean(
+    profile.guardianName || profile.guardianTelephone || profile.guardianEmail
+  );
+
   return (
     <div className="space-y-6 max-w-5xl">
       {/* 1. Header Profile Banner */}
@@ -1160,33 +1165,43 @@ export function StudentAccountView() {
         <div className="h-24 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-700 relative">
           <div className="absolute top-3 right-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md text-white rounded-full text-xs font-semibold">
-              Active Student · 2026
+              {profile.status || 'Active'} Student · {new Date().getFullYear()}
             </span>
           </div>
         </div>
         <div className="px-6 pb-6 pt-0 relative flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 -mt-12 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-md border border-slate-100 flex-shrink-0">
-              <div className="w-full h-full rounded-xl bg-violet-100 flex items-center justify-center text-3xl font-extrabold text-violet-700">
-                NP
-              </div>
+            <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-md border border-slate-100 flex-shrink-0 overflow-hidden">
+              {profile.profileImage ? (
+                <img
+                  src={getImageUrl(profile.profileImage)}
+                  alt={displayName}
+                  className="w-full h-full rounded-xl object-cover"
+                />
+              ) : (
+                <div className="w-full h-full rounded-xl bg-violet-100 flex items-center justify-center text-3xl font-extrabold text-violet-700">
+                  {initials}
+                </div>
+              )}
             </div>
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-slate-900">{fullName}</h2>
+              <h2 className="text-xl font-bold text-slate-900">
+                {loading && !displayName ? 'Loading...' : displayName}
+              </h2>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-medium">
                 <span className="bg-slate-100 px-2.5 py-0.5 rounded-md text-slate-700 font-semibold">
-                  Class 10-A
+                  {gradeLabel}
                 </span>
                 <span>•</span>
-                <span>Student ID: <strong className="text-slate-800">EDV-STU-00001 (S01)</strong></span>
+                <span>Student ID: <strong className="text-slate-800">{profile.studentId || '—'}</strong></span>
                 <span>•</span>
-                <span>Enrolled: Jan 2024</span>
+                <span>Enrolled: {enrolledLabel}</span>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">
-              Good Standing
+              {profile.cardType || 'Full Card'}
             </span>
           </div>
         </div>
@@ -1212,12 +1227,18 @@ export function StudentAccountView() {
                   <span>{profileMsg}</span>
                 </div>
               )}
+              {profileErr && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl font-semibold">
+                  {profileErr}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
                   <label className="font-semibold text-slate-700">Full Name</label>
                   <input
                     type="text"
+                    required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50/60 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20"
@@ -1228,6 +1249,7 @@ export function StudentAccountView() {
                   <label className="font-semibold text-slate-700">Email Address</label>
                   <input
                     type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50/60 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20"
@@ -1268,14 +1290,26 @@ export function StudentAccountView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">Class &amp; Section</label>
+                  <label className="font-semibold text-slate-700">Grade &amp; Stream</label>
                   <input
                     type="text"
-                    value="Grade 10 · Class 10-A"
+                    value={gradeLabel}
                     readOnly
                     className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
                   />
                 </div>
+
+                {profile.school && (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="font-semibold text-slate-700">School</label>
+                    <input
+                      type="text"
+                      value={profile.school}
+                      readOnly
+                      className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -1291,9 +1325,10 @@ export function StudentAccountView() {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-semibold shadow-xs transition-colors cursor-pointer"
+                  disabled={savingProfile}
+                  className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white rounded-xl font-semibold shadow-xs transition-colors cursor-pointer"
                 >
-                  Save Profile Changes
+                  {savingProfile ? 'Saving...' : 'Save Profile Changes'}
                 </button>
               </div>
             </form>
@@ -1317,23 +1352,21 @@ export function StudentAccountView() {
                 <span>Editing restricted — please contact the institute registrar to update guardian records.</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-1.5">
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Primary Guardian (Father)</div>
-                  <div className="text-sm font-bold text-slate-900">Sunil Perera</div>
-                  <div className="text-slate-600">077 234 5678</div>
-                  <div className="text-slate-600">sunil@edvora.lk</div>
-                  <div className="text-slate-500 text-[11px]">Occupation: Civil Engineer</div>
+              {hasGuardian ? (
+                <div className="p-4 bg-slate-50/60 rounded-xl border border-slate-200 space-y-1.5">
+                  <div className="text-[10px] uppercase font-bold text-slate-400">
+                    Primary Guardian {profile.guardianRelationship ? `(${profile.guardianRelationship})` : ''}
+                  </div>
+                  <div className="text-sm font-bold text-slate-900">{profile.guardianName || '—'}</div>
+                  {profile.guardianTelephone && <div className="text-slate-600">{profile.guardianTelephone}</div>}
+                  {profile.guardianEmail && <div className="text-slate-600">{profile.guardianEmail}</div>}
+                  {profile.guardianAddress && <div className="text-slate-500 text-[11px]">{profile.guardianAddress}</div>}
                 </div>
-
-                <div className="p-3.5 bg-slate-50/60 rounded-xl border border-slate-200 space-y-1.5">
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Secondary Guardian (Mother)</div>
-                  <div className="text-sm font-bold text-slate-900">Kumari Perera</div>
-                  <div className="text-slate-600">071 987 6543</div>
-                  <div className="text-slate-600">kumari@edvora.lk</div>
-                  <div className="text-slate-500 text-[11px]">Emergency Contact: Active</div>
+              ) : (
+                <div className="p-4 bg-slate-50/60 rounded-xl border border-slate-200 text-slate-500">
+                  No parent/guardian details were provided during registration. Contact the institute admin to add them.
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -1352,13 +1385,14 @@ export function StudentAccountView() {
 
             <form onSubmit={handlePasswordUpdate} className="p-5 space-y-3.5 text-xs">
               {passwordMsg && (
-                <div className={`p-3 rounded-xl font-semibold flex items-center gap-2 ${
-                  passwordMsg.includes('successfully')
-                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                    : 'bg-rose-50 border border-rose-200 text-rose-800'
-                }`}>
-                  <span>{passwordMsg.includes('successfully') ? '' : ''}</span>
+                <div className="p-3 rounded-xl font-semibold flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{passwordMsg}</span>
+                </div>
+              )}
+              {passwordErr && (
+                <div className="p-3 rounded-xl font-semibold bg-rose-50 border border-rose-200 text-rose-700">
+                  {passwordErr}
                 </div>
               )}
 
@@ -1398,9 +1432,10 @@ export function StudentAccountView() {
               <div className="pt-1">
                 <button
                   type="submit"
-                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold shadow-xs transition-colors cursor-pointer"
+                  disabled={savingPassword}
+                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white rounded-xl font-semibold shadow-xs transition-colors cursor-pointer"
                 >
-                  Update Password
+                  {savingPassword ? 'Updating...' : 'Update Password'}
                 </button>
               </div>
             </form>
@@ -1459,15 +1494,11 @@ export function StudentAccountView() {
                   onChange={(e) => setLanguage(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50/60 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20"
                 >
-                  <option value="English">English (US)</option>
-                  <option value="Sinhala">සිංහල (Sinhala)</option>
+                  <option value="English">English</option>
                 </select>
               </div>
 
               <div className="pt-2 border-t border-slate-100">
-                <div className="text-[11px] text-slate-500 mb-2">
-                  Active Session: <strong>Chrome on Windows</strong> · Colombo, LK
-                </div>
                 <button
                   type="submit"
                   className="w-full py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl font-semibold transition-colors cursor-pointer"

@@ -8,6 +8,7 @@ import VideoSession from '../models/VideoSession.js';
 import VideoAccessTracking from '../models/VideoAccessTracking.js';
 import VideoAccessGrant from '../models/VideoAccessGrant.js';
 import { extractYouTubeId, youTubeThumbnailUrl } from '../utils/youtube.js';
+import { getStudentPaymentAccess } from '../services/paymentAccessService.js';
 
 // ============================================================================
 // Secure video playback (YouTube-hosted, best-effort protection)
@@ -151,7 +152,22 @@ export const evaluateVideoAccess = ({ lesson, viewsUsed = 0, grant = null, grant
 const LOCK_MESSAGES = {
   NOT_YET_OPEN: 'මෙම වීඩියෝව තවම නැරඹීමට විවෘත කර නැත.',
   ACCESS_EXPIRED: 'මෙම වීඩියෝව නැරඹිය හැකි කාල සීමාව අවසන් වී ඇත.',
-  VIEW_LIMIT_REACHED: 'මෙම වීඩියෝව නැරඹිය හැකි උපරිම වාර ගණන අවසන් වී ඇත.'
+  VIEW_LIMIT_REACHED: 'මෙම වීඩියෝව නැරඹිය හැකි උපරිම වාර ගණන අවසන් වී ඇත.',
+  REGISTRATION_PAYMENT_REQUIRED: 'කරුණාකර පළමුව Registration Fee එක ගෙවා payment slip එක upload කර admin approval ලබාගන්න.',
+  MONTHLY_PAYMENT_REQUIRED: 'මෙම මාසයේ (1–10) පන්ති ගාස්තුව ගෙවා admin approve කළ පසු වීඩියෝ නැවත unlock වේ.'
+};
+
+const applyPaymentLock = (access, paymentAccess, subjectName = '') => {
+  if (!access || access.specialAccess || !paymentAccess) return access;
+  if (!paymentAccess.registrationPaid) {
+    return { ...access, locked: true, code: 'REGISTRATION_PAYMENT_REQUIRED', paymentRequired: 'registration' };
+  }
+  const key = String(subjectName || '').toLowerCase().trim();
+  const subStatus = key ? paymentAccess.subjectStatuses?.[key] : null;
+  if (subStatus && subStatus.status === 'locked') {
+    return { ...access, locked: true, code: 'MONTHLY_PAYMENT_REQUIRED', paymentRequired: 'monthly', billingMonth: paymentAccess.billingMonth };
+  }
+  return access;
 };
 
 // Loads counts + grant and evaluates access for one student and lesson
@@ -195,7 +211,7 @@ const authorizeStudentLesson = async (student, lessonId, { skipAccessRules = fal
     throw httpError(404, 'NO_VIDEO', 'This lesson has no video');
   }
 
-  const course = await Course.findById(lesson.courseId).select('title teacherId status');
+  const course = await Course.findById(lesson.courseId).select('title teacherId status subjectId').populate('subjectId', 'name');
   if (!course || course.status === 'archived') {
     throw httpError(404, 'NOT_FOUND', 'This course is not available');
   }
@@ -213,9 +229,13 @@ const authorizeStudentLesson = async (student, lessonId, { skipAccessRules = fal
     throw httpError(409, 'VIDEO_PROCESSING', 'This video is still being prepared. Please check again later.');
   }
 
-  // Time window / special grant (view limit is checked when a new view starts)
+  // Time window / special grant / payment cycle lock
   if (skipAccessRules) return { lesson, course, access: null };
-  const access = await loadVideoAccess(student._id, lesson);
+  const [rawAccess, paymentAccess] = await Promise.all([
+    loadVideoAccess(student._id, lesson),
+    getStudentPaymentAccess(student)
+  ]);
+  const access = applyPaymentLock(rawAccess, paymentAccess, course.subjectId?.name || course.title || '');
   assertVideoOpen(access);
 
   return { lesson, course, access };
@@ -276,13 +296,16 @@ export const getStudentVideoLibrary = async (req, res) => {
     const trackMap = new Map(tracking.map((t) => [String(t.lessonId), t]));
 
     const now = new Date();
-    const grants = await VideoAccessGrant.find({
-      studentId,
-      lessonId: { $in: lessons.map((l) => l._id) },
-      revokedAt: null,
-      startsAt: { $lte: now },
-      endsAt: { $gte: now }
-    }).sort({ endsAt: -1 });
+    const [grants, paymentAccess] = await Promise.all([
+      VideoAccessGrant.find({
+        studentId,
+        lessonId: { $in: lessons.map((l) => l._id) },
+        revokedAt: null,
+        startsAt: { $lte: now },
+        endsAt: { $gte: now }
+      }).sort({ endsAt: -1 }),
+      getStudentPaymentAccess(req.student, now)
+    ]);
     const grantMap = new Map();
     grants.forEach((g) => { if (!grantMap.has(String(g.lessonId))) grantMap.set(String(g.lessonId), g); });
     const grantViewCounts = new Map();
@@ -313,14 +336,19 @@ export const getStudentVideoLibrary = async (req, res) => {
             durationSeconds: lessonDurationSeconds(l),
             videoStatus: l.videoStatus,
             topic: l.topic || '',
+            materials: Array.isArray(l.materials) ? l.materials : [],
             createdAt: l.createdAt,
-            access: evaluateVideoAccess({
-              lesson: l,
-              viewsUsed: t?.userInitiatedAttempts || 0,
-              grant: grantMap.get(String(l._id)) || null,
-              grantViewsUsed: grantViewCounts.get(String(l._id)) || 0,
-              now
-            }),
+            access: applyPaymentLock(
+              evaluateVideoAccess({
+                lesson: l,
+                viewsUsed: t?.userInitiatedAttempts || 0,
+                grant: grantMap.get(String(l._id)) || null,
+                grantViewsUsed: grantViewCounts.get(String(l._id)) || 0,
+                now
+              }),
+              paymentAccess,
+              c.subjectId?.name || c.title || ''
+            ),
             // Custom thumbnails are fine to share; YouTube thumbnails would reveal
             // the video id, so those are served through the thumbnail endpoint.
             customThumbnail: l.videoThumbnail && !/ytimg\.com|youtube\.com/.test(l.videoThumbnail)

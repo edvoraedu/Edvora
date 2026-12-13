@@ -5,6 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
+import GradeSubject from '../models/GradeSubject.js';
+import '../models/Grade.js';
 import Payment from '../models/Payment.js';
 import Expense from '../models/Expense.js';
 import Admin from '../models/Admin.js';
@@ -49,6 +51,22 @@ const getStudentProfileData = (student) => ({
   name: student.name,
   email: student.email || '',
   phone: student.mobile || '',
+  whatsappNumber: student.whatsappNumber || '',
+  birthday: student.birthday || null,
+  gender: student.gender || '',
+  address: student.address || '',
+  city: student.city || '',
+  district: student.district || '',
+  school: student.school || '',
+  stream: student.stream || '',
+  medium: student.medium || '',
+  status: student.status || 'Active',
+  createdAt: student.createdAt || null,
+  guardianName: student.guardianName || '',
+  guardianRelationship: student.guardianRelationship || '',
+  guardianTelephone: student.guardianTelephone || '',
+  guardianEmail: student.guardianEmail || '',
+  guardianAddress: student.guardianAddress || '',
   studentId: student.studentId,
   username: student.username || '',
   profileImage: student.profileImage || '',
@@ -113,7 +131,7 @@ export const updateStudentProfile = async (req, res) => {
       });
     }
 
-    const { name, email, phone, currentPassword, newPassword } = req.body;
+    const { name, email, phone, birthday, gender, address, currentPassword, newPassword } = req.body;
     const cleanName = name?.trim();
     const cleanEmail = email?.trim().toLowerCase();
     const cleanPhone = phone?.trim() || '';
@@ -135,6 +153,16 @@ export const updateStudentProfile = async (req, res) => {
     student.name = cleanName;
     student.email = cleanEmail;
     student.mobile = cleanPhone;
+    if (birthday) {
+      const parsedDob = new Date(birthday);
+      if (!Number.isNaN(parsedDob.getTime())) student.birthday = parsedDob;
+    }
+    if (['Male', 'Female', 'Other'].includes(gender)) {
+      student.gender = gender;
+    }
+    if (address !== undefined) {
+      student.address = String(address || '').trim();
+    }
 
     if (newPassword) {
       if (!currentPassword) {
@@ -1171,6 +1199,7 @@ export const studentAuthSignup = async (req, res) => {
       district,
       selectedTeachers,
       selectedSubjects,
+      selectedSubjectNames,
       selectedClasses,
       courseId, // New: Course ID for enrollment request
       promoCode
@@ -1204,7 +1233,9 @@ export const studentAuthSignup = async (req, res) => {
       : [];
 
     let resolvedSubjectIds = [...rawSubjectIds];
-    let resolvedSubjectNames = [];
+    let resolvedSubjectNames = Array.isArray(selectedSubjectNames)
+      ? selectedSubjectNames.map((n) => String(n || '').trim()).filter(Boolean)
+      : [];
     let resolvedTeacherNames = [];
     let resolvedSubjectPrices = [];
     let resolvedTotalPrice = 0;
@@ -1230,7 +1261,9 @@ export const studentAuthSignup = async (req, res) => {
       const matchedSubjects = await Subject.find({ _id: { $in: resolvedSubjectIds } })
         .populate('conductedBy', 'name');
       matchedSubjects.forEach((subj) => {
-        if (subj.name) resolvedSubjectNames.push(subj.name);
+        if (subj.name && !resolvedSubjectNames.includes(subj.name)) {
+          resolvedSubjectNames.push(subj.name);
+        }
         if (subj.conductedBy?.name && !resolvedTeacherNames.includes(subj.conductedBy.name)) {
           resolvedTeacherNames.push(subj.conductedBy.name);
         }
@@ -1239,6 +1272,7 @@ export const studentAuthSignup = async (req, res) => {
         resolvedTotalPrice += price;
       });
     }
+    resolvedSubjectNames = Array.from(new Set(resolvedSubjectNames));
 
     if (rawTeacherIds.length > 0) {
       const matchedTeachers = await Employee.find({ _id: { $in: rawTeacherIds } }).select('name');
@@ -1304,13 +1338,17 @@ export const studentAuthSignup = async (req, res) => {
         student.subjects = Array.from(
           new Set([...(student.subjects || []).map(String), ...resolvedSubjectIds])
         );
-        if (resolvedSubjectNames.length > 0) {
-          student.subject = resolvedSubjectNames.join(', ');
-        }
         if (resolvedSubjectPrices.length > 0 && (!student.subjectPrices || student.subjectPrices.length === 0)) {
           student.subjectPrices = resolvedSubjectPrices;
           student.totalPrice = resolvedTotalPrice;
         }
+      }
+      if (resolvedSubjectNames.length > 0) {
+        const existingNames = String(student.subject || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean);
+        student.subject = Array.from(new Set([...existingNames, ...resolvedSubjectNames])).join(', ');
       }
       if (resolvedTeacherNames.length > 0) {
         student.teacherName = resolvedTeacherNames.join(', ');
@@ -1998,19 +2036,114 @@ export const studentSelfEnrollSubject = async (req, res) => {
 
     const {
       subjectId,
+      subjectName: reqSubjectName,
+      teacherName: reqTeacherName,
       paymentDetails,
       classType: reqClassType,
       classDay: reqClassDay,
       classTime: reqClassTime,
       classLocation: reqClassLocation
     } = req.body;
-    if (!subjectId) {
-      return res.status(400).json({ success: false, message: 'Subject ID is required' });
+
+    // Support selecting a teacher's subject by name when no Subject doc exists yet
+    if (!subjectId && reqSubjectName && String(reqSubjectName).trim()) {
+      const cleanName = String(reqSubjectName).trim();
+      const existingNames = String(student.subject || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const alreadyByName = existingNames.some((n) => n.toLowerCase() === cleanName.toLowerCase());
+      if (!alreadyByName) {
+        student.subject = [...existingNames, cleanName].join(', ');
+        if (!Array.isArray(student.enrolledSubjects)) student.enrolledSubjects = [];
+        student.enrolledSubjects.push({
+          subjectName: cleanName,
+          teacherName: String(reqTeacherName || '').trim(),
+          classType: reqClassType || student.classType || 'Online',
+          registrationDate: new Date(),
+          registrationStatus: 'Active',
+          paymentStatus: 'Pending',
+          enrolledAt: new Date(),
+        });
+        if (reqTeacherName && String(reqTeacherName).trim()) {
+          const existingTeachers = String(student.teacherName || '')
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean);
+          student.teacherName = Array.from(new Set([...existingTeachers, String(reqTeacherName).trim()])).join(', ');
+        }
+        await student.save();
+      }
+      const populatedStudent = await Student.findById(student._id)
+        .populate('subjects', 'name category price description duration image');
+      return res.status(200).json({
+        success: true,
+        message: alreadyByName ? `You are already enrolled in ${cleanName}` : `${cleanName} added to your subjects!`,
+        data: {
+          student: getStudentProfileData(populatedStudent)
+        }
+      });
     }
 
-    const subject = await Subject.findById(subjectId).populate('conductedBy', 'name');
+    if (!subjectId) {
+      return res.status(400).json({ success: false, message: 'Subject ID or Subject Name is required' });
+    }
+
+    let subject = await Subject.findById(subjectId).populate('conductedBy', 'name');
     if (!subject) {
-      return res.status(404).json({ success: false, message: 'Subject not found' });
+      // Fallback: check GradeSubject catalog (from Academic Management > Grades & Subjects)
+      const catalogSubject = await GradeSubject.findById(subjectId).populate('gradeId', 'name');
+      if (!catalogSubject) {
+        return res.status(404).json({ success: false, message: 'Subject not found' });
+      }
+      const catalogGrade = String(catalogSubject.gradeId?.name || '').trim();
+      // Reuse a matching Subject allocation if one exists
+      subject = await Subject.findOne({
+        $or: [
+          { gradeSubjectId: catalogSubject._id },
+          {
+            name: new RegExp(`^${catalogSubject.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+            ...(catalogGrade ? { grade: new RegExp(`^${catalogGrade.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } : {}),
+          },
+        ],
+      }).populate('conductedBy', 'name');
+
+      if (!subject) {
+        // Enroll student by catalog subject name & fee (no teacher allocated yet)
+        const cleanName = String(catalogSubject.name).trim();
+        const fee = Number(catalogSubject.monthlyFee) || 0;
+        const existingNames = String(student.subject || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean);
+        const alreadyByName = existingNames.some((n) => n.toLowerCase() === cleanName.toLowerCase());
+        if (!alreadyByName) {
+          student.subject = [...existingNames, cleanName].join(', ');
+          if (!Array.isArray(student.enrolledSubjects)) student.enrolledSubjects = [];
+          student.enrolledSubjects.push({
+            subjectName: cleanName,
+            teacherName: String(reqTeacherName || '').trim(),
+            monthlyClassFee: fee,
+            classType: reqClassType || student.classType || 'Online',
+            registrationDate: new Date(),
+            registrationStatus: 'Active',
+            paymentStatus: 'Pending',
+            enrolledAt: new Date(),
+          });
+          await student.save();
+        }
+        const populatedStudent = await Student.findById(student._id)
+          .populate('subjects', 'name category price description duration image');
+        return res.status(200).json({
+          success: true,
+          message: alreadyByName
+            ? `You are already enrolled in ${cleanName}`
+            : `Enrolled successfully in ${cleanName}!`,
+          data: {
+            student: getStudentProfileData(populatedStudent),
+          },
+        });
+      }
     }
 
     // Check if student is already enrolled in this subject
@@ -2085,6 +2218,25 @@ export const studentSelfEnrollSubject = async (req, res) => {
     student.totalPrice = student.totalFee;
 
     await student.save();
+
+    // 5b. Auto-create CourseEnrollment for any matching published Course
+    try {
+      const courseOr = [{ subjectId: subject._id }];
+      if (subject.name) {
+        const subRx = new RegExp(subject.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        courseOr.push({ title: subRx });
+      }
+      const matchingCourses = await Course.find({ $or: courseOr, status: { $ne: 'archived' } }).select('_id').lean();
+      for (const mc of matchingCourses) {
+        await CourseEnrollment.updateOne(
+          { studentId: student._id, courseId: mc._id },
+          { $setOnInsert: { studentId: student._id, courseId: mc._id, status: 'approved', enrolledAt: new Date() } },
+          { upsert: true }
+        );
+      }
+    } catch (ceErr) {
+      console.error('Auto CourseEnrollment sync error:', ceErr.message);
+    }
 
     // 6. Record Payment in Payment collection
     let createdPayment = null;
@@ -3468,6 +3620,118 @@ export const enrollInCourse = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// @desc    Get scheduled classes for the logged-in student (only from their teachers/subjects/courses)
+// @route   GET /api/students/scheduled-classes
+// @access  Private (Student)
+export const getStudentScheduledClasses = async (req, res) => {
+  try {
+    const student = await Student.findById(req.student._id)
+      .populate('subjects', 'name conductedBy')
+      .lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    // Collect teacher IDs and subject IDs/names tied to this student
+    const teacherIdSet = new Set();
+    const subjectIdSet = new Set();
+    const subjectNameSet = new Set();
+    const teacherNameSet = new Set();
+
+    (student.subjects || []).forEach((s) => {
+      if (!s) return;
+      if (s._id) subjectIdSet.add(String(s._id));
+      if (s.name) subjectNameSet.add(s.name.toLowerCase().trim());
+      if (s.conductedBy) teacherIdSet.add(String(s.conductedBy));
+    });
+
+    (student.enrolledSubjects || []).forEach((es) => {
+      if (es?.subjectId) subjectIdSet.add(String(es.subjectId));
+      if (es?.subjectName) subjectNameSet.add(es.subjectName.toLowerCase().trim());
+      if (es?.teacherName) teacherNameSet.add(es.teacherName.toLowerCase().trim());
+    });
+
+    String(student.subject || '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((n) => subjectNameSet.add(n));
+
+    String(student.teacherName || '')
+      .split(',')
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean)
+      .forEach((n) => teacherNameSet.add(n));
+
+    const enrollments = await CourseEnrollment.find({
+      studentId: student._id,
+      status: { $in: ['approved', 'active'] },
+    })
+      .populate('courseId', 'teacherId subjectId title')
+      .lean();
+
+    enrollments.forEach((e) => {
+      if (e.courseId?.teacherId) teacherIdSet.add(String(e.courseId.teacherId));
+      if (e.courseId?.subjectId) subjectIdSet.add(String(e.courseId.subjectId));
+    });
+
+    if (teacherNameSet.size > 0) {
+      const matchedTeachers = await Employee.find({
+        name: { $in: Array.from(teacherNameSet).map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) },
+      }).select('_id').lean();
+      matchedTeachers.forEach((t) => teacherIdSet.add(String(t._id)));
+    }
+
+    const ClassModel = mongoose.model('Class');
+    const allClasses = await ClassModel.find({
+      isDeleted: { $ne: true },
+      status: { $ne: 'cancelled' },
+    })
+      .populate('teacherId', 'name nameWeb profileImage')
+      .populate('subjectId', 'name grade')
+      .sort({ date: 1, startTime: 1, time: 1 })
+      .lean();
+
+    const filtered = allClasses.filter((c) => {
+      const tid = c.teacherId?._id ? String(c.teacherId._id) : String(c.teacherId || '');
+      const sid = c.subjectId?._id ? String(c.subjectId._id) : String(c.subjectId || '');
+      const sName = String(c.subjectName || c.subjectId?.name || '').toLowerCase().trim();
+      const tName = String(c.teacherId?.name || c.teacherId?.nameWeb || '').toLowerCase().trim();
+
+      if (tid && teacherIdSet.has(tid)) return true;
+      if (tName && teacherNameSet.has(tName)) return true;
+      if (sid && subjectIdSet.has(sid)) return true;
+      if (sName && subjectNameSet.has(sName)) return true;
+      return false;
+    });
+
+    // Never expose raw onlineLink directly to students
+    const safeData = filtered.map((c) => ({
+      _id: c._id,
+      subjectName: c.subjectName || c.subjectId?.name || 'Class',
+      grade: c.grade || c.subjectId?.grade || '',
+      teacherName: c.teacherId?.nameWeb || c.teacherId?.name || 'Teacher',
+      date: c.date,
+      time: c.startTime || c.time,
+      startTime: c.startTime || c.time,
+      endTime: c.endTime || '',
+      classType: c.classType || 'Physical',
+      location: c.location || '',
+      topic: c.topic || '',
+      status: c.status || 'scheduled',
+      hasOnlineLink: Boolean(c.onlineLink),
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: safeData.length,
+      data: safeData,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 

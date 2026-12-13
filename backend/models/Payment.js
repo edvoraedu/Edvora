@@ -15,6 +15,45 @@ const paymentSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Subject'
   }],
+  subjectName: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  billingMonth: {
+    type: String,
+    trim: true,
+    default: '' // Format: YYYY-MM for monthly fee cycle
+  },
+  slipUrl: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  slipOriginalName: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  approvalStatus: {
+    type: String,
+    enum: ['Pending', 'Approved', 'Rejected'],
+    default: 'Approved'
+  },
+  rejectionReason: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  approvedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin',
+    default: null
+  },
+  approvedAt: {
+    type: Date,
+    default: null
+  },
   totalAmount: {
     type: Number,
     required: [true, 'Total amount is required'],

@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, RefreshCw, X, Trash2, Edit, Radio, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Plus, RefreshCw, X, Trash2, Edit, Radio, ShieldCheck, AlertTriangle, Upload, Paperclip, ExternalLink } from 'lucide-react';
 import { staffApi } from '../../../utils/videoApi';
+import API_CONFIG from '../../../config/api';
+import { getImageUrl } from '../../../utils/imageUtils';
 
 // Teacher: schedule live Zoom classes for a course. Students of that course
-// see the class in the LMS and join with a "Join" button; the Zoom link is
-// never shown to them.
+// see the class in the LMS grouped by Main Topic, with downloadable materials,
+// and join with a "Join" button (the Zoom link is never exposed directly).
 
 const EMPTY = {
   courseId: '', title: '', description: '', topic: '', startAt: '', durationMinutes: '60',
   joinOpensMinutesBefore: '15', zoomJoinUrl: '', zoomMeetingId: '', zoomPasscode: '', status: 'scheduled',
+  materials: [],
 };
 
 const toLocalInput = (d) => {
@@ -28,6 +31,7 @@ const STATE = {
 export default function TeacherLiveClassesView() {
   const [courses, setCourses] = useState([]);
   const [list, setList] = useState([]);
+  const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -36,6 +40,11 @@ export default function TeacherLiveClassesView() {
   const [form, setForm] = useState(EMPTY);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingMat, setUploadingMat] = useState(false);
+
+  const loadTopics = useCallback(() => {
+    staffApi('/teacher/topics').then((r) => setTopics(r.data || [])).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,13 +62,43 @@ export default function TeacherLiveClassesView() {
   useEffect(() => {
     staffApi('/teacher/courses').then((r) => setCourses(r.data || [])).catch(() => {});
     load();
-  }, [load]);
+    loadTopics();
+  }, [load, loadTopics]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const uploadMaterial = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingMat(true);
+    setFormError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const token = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+      const res = await fetch(`${API_CONFIG.API_URL}/teacher/materials/upload`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.message || 'Upload failed');
+      setForm((f) => ({ ...f, materials: [...(f.materials || []), json.data] }));
+    } catch (err) {
+      setFormError(err.message || 'Could not upload material.');
+    } finally {
+      setUploadingMat(false);
+    }
+  };
+
+  const removeMaterial = (idx) => {
+    setForm((f) => ({ ...f, materials: (f.materials || []).filter((_, i) => i !== idx) }));
+  };
+
   const openNew = () => {
     setEditing(null);
-    setForm({ ...EMPTY, courseId: courses[0]?._id || '' });
+    setForm({ ...EMPTY, courseId: courses[0]?._id || '', materials: [] });
     setFormError('');
     setFormOpen(true);
   };
@@ -71,6 +110,7 @@ export default function TeacherLiveClassesView() {
       startAt: toLocalInput(l.startAt), durationMinutes: String(l.durationMinutes || 60),
       joinOpensMinutesBefore: String(l.joinOpensMinutesBefore ?? 15), zoomJoinUrl: l.zoomJoinUrl || '',
       zoomMeetingId: l.zoomMeetingId || '', zoomPasscode: l.zoomPasscode || '', status: l.status,
+      materials: Array.isArray(l.materials) ? l.materials : [],
     });
     setFormError('');
     setFormOpen(true);
@@ -90,11 +130,15 @@ export default function TeacherLiveClassesView() {
         await staffApi(`/teacher/live-classes/${editing._id}`, { method: 'PUT', body });
         setNotice('Live class updated.');
       } else {
-        await staffApi('/teacher/live-classes', { method: 'POST', body });
-        setNotice('Live class scheduled. Students of this course will see it in their portal.');
+        const res = await staffApi('/teacher/live-classes', { method: 'POST', body });
+        const smsNote = res?.sms?.sent
+          ? ` SMS sent to ${res.sms.sent} student(s).`
+          : (res?.sms?.targeted ? ` (${res.sms.targeted} student(s) targeted for SMS.)` : '');
+        setNotice(`Live class scheduled! Students of this course will see it in their portal.${smsNote}`);
       }
       setFormOpen(false);
       load();
+      loadTopics();
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -174,12 +218,45 @@ export default function TeacherLiveClassesView() {
             <label className="block"><span className="block font-semibold text-slate-600 mb-1">Passcode (optional)</span>
               <input value={form.zoomPasscode} onChange={set('zoomPasscode')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" />
             </label>
-            <label className="block"><span className="block font-semibold text-slate-600 mb-1">Topic</span>
-              <input value={form.topic} onChange={set('topic')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" />
+            <label className="block"><span className="block font-semibold text-slate-600 mb-1">Main Topic (auto-suggested from your topics)</span>
+              <input
+                list="teacher-live-main-topics"
+                value={form.topic}
+                onChange={set('topic')}
+                className="w-full border border-slate-200 rounded-lg px-2.5 py-2"
+                placeholder="e.g. Database Systems"
+              />
+              <datalist id="teacher-live-main-topics">
+                {topics.map((t) => <option key={t} value={t} />)}
+              </datalist>
             </label>
             <label className="block"><span className="block font-semibold text-slate-600 mb-1">Students can join (minutes before start)</span>
               <input type="number" min="0" max="120" value={form.joinOpensMinutesBefore} onChange={set('joinOpensMinutesBefore')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" />
             </label>
+            <div className="md:col-span-2 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-slate-700 inline-flex items-center gap-1.5">
+                  <Paperclip className="w-3.5 h-3.5 text-violet-600" /> Class Materials (PDF, Images, Slides, Docs)
+                </span>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-violet-50 hover:border-violet-300 rounded-lg font-semibold cursor-pointer text-violet-700">
+                  <Upload className="w-3.5 h-3.5" />
+                  {uploadingMat ? 'Uploading...' : 'Upload Material'}
+                  <input type="file" className="hidden" disabled={uploadingMat} onChange={uploadMaterial} />
+                </label>
+              </div>
+              {(form.materials || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {form.materials.map((m, idx) => (
+                    <span key={`${m.url}-${idx}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px]">
+                      <a href={getImageUrl(m.url)} target="_blank" rel="noreferrer" className="text-violet-700 hover:underline inline-flex items-center gap-1 font-medium">
+                        {m.name} <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <button type="button" onClick={() => removeMaterial(idx)} className="text-rose-500 hover:text-rose-700"><X className="w-3 h-3" /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
             <label className="block md:col-span-2"><span className="block font-semibold text-slate-600 mb-1">Notes for students</span>
               <textarea rows={2} value={form.description} onChange={set('description')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" />
             </label>
@@ -204,7 +281,17 @@ export default function TeacherLiveClassesView() {
                   const [label, cls] = STATE[l.state] || STATE.upcoming;
                   return (
                     <tr key={l._id}>
-                      <td className="p-3 font-semibold text-slate-900"><span className="inline-flex items-center gap-1.5"><Radio className="w-3.5 h-3.5 text-rose-500" />{l.title}</span>{l.topic && <div className="text-slate-500 font-normal">{l.topic}</div>}</td>
+                      <td className="p-3 font-semibold text-slate-900">
+                        <span className="inline-flex items-center gap-1.5"><Radio className="w-3.5 h-3.5 text-rose-500" />{l.title}</span>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          {l.topic && <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[10px] font-semibold">{l.topic}</span>}
+                          {(l.materials || []).length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                              <Paperclip className="w-2.5 h-2.5" /> {l.materials.length} file{l.materials.length === 1 ? '' : 's'}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="p-3">{l.courseTitle}</td>
                       <td className="p-3 whitespace-nowrap">{new Date(l.startAt).toLocaleString()}</td>
                       <td className="p-3">{l.durationMinutes} min</td>

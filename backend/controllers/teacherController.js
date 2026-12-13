@@ -9,6 +9,7 @@ import CourseEnrollment from '../models/CourseEnrollment.js';
 import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
+import Class from '../models/Class.js';
 import { uploadToS3 } from '../services/s3Service.js';
 
 const ALLOWED_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
@@ -1054,6 +1055,169 @@ export const uploadMyTeacherProfileImage = async (req, res) => {
         teacher: teacher.toJSON()
       }
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// ==================== TEACHER SCHEDULED CLASSES ====================
+
+// @desc    Get all scheduled classes for the logged-in teacher
+// @route   GET /api/teacher/scheduled-classes
+// @access  Private (Teacher)
+export const getMyScheduledClasses = async (req, res) => {
+  try {
+    const classes = await Class.find({
+      teacherId: req.user._id,
+      isDeleted: { $ne: true }
+    })
+      .populate('subjectId', 'name grade')
+      .sort({ date: 1, startTime: 1, time: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: classes.length,
+      data: classes
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Create a scheduled class for the logged-in teacher
+// @route   POST /api/teacher/scheduled-classes
+// @access  Private (Teacher)
+export const createMyScheduledClass = async (req, res) => {
+  try {
+    const {
+      subjectId,
+      subjectName,
+      grade,
+      date,
+      time,
+      startTime,
+      endTime,
+      classType = 'Physical',
+      location = '',
+      onlineLink = '',
+      topic = ''
+    } = req.body || {};
+
+    const cleanDate = String(date || '').trim();
+    const cleanStart = String(startTime || time || '').trim();
+    if (!cleanDate || !cleanStart) {
+      return res.status(400).json({
+        success: false,
+        message: 'Date and start time are required'
+      });
+    }
+
+    let resolvedSubjectId = null;
+    let resolvedSubjectName = String(subjectName || '').trim();
+
+    if (subjectId && String(subjectId).match(/^[a-f\d]{24}$/i)) {
+      const subjDoc = await Subject.findById(subjectId).select('name');
+      if (subjDoc) {
+        resolvedSubjectId = subjDoc._id;
+        if (!resolvedSubjectName) resolvedSubjectName = subjDoc.name;
+      }
+    }
+
+    if (!resolvedSubjectName && !resolvedSubjectId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select or enter a subject'
+      });
+    }
+
+    const newClass = await Class.create({
+      teacherId: req.user._id,
+      subjectId: resolvedSubjectId,
+      subjectName: resolvedSubjectName,
+      grade: String(grade || '').trim(),
+      date: cleanDate,
+      time: cleanStart,
+      startTime: cleanStart,
+      endTime: String(endTime || '').trim(),
+      classType: classType === 'Online' ? 'Online' : 'Physical',
+      location: String(location || '').trim(),
+      onlineLink: String(onlineLink || '').trim(),
+      topic: String(topic || '').trim(),
+      status: 'scheduled'
+    });
+
+    const populated = await Class.findById(newClass._id).populate('subjectId', 'name grade');
+    res.status(201).json({
+      success: true,
+      message: 'Class scheduled successfully',
+      data: populated
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update a scheduled class owned by the logged-in teacher
+// @route   PUT /api/teacher/scheduled-classes/:id
+// @access  Private (Teacher)
+export const updateMyScheduledClass = async (req, res) => {
+  try {
+    const cls = await Class.findOne({
+      _id: req.params.id,
+      teacherId: req.user._id,
+      isDeleted: { $ne: true }
+    });
+    if (!cls) {
+      return res.status(404).json({ success: false, message: 'Scheduled class not found' });
+    }
+
+    const { subjectName, grade, date, time, startTime, endTime, classType, location, onlineLink, topic, status } = req.body || {};
+    if (subjectName !== undefined) cls.subjectName = String(subjectName || '').trim();
+    if (grade !== undefined) cls.grade = String(grade || '').trim();
+    if (date !== undefined && String(date).trim()) cls.date = String(date).trim();
+    if (startTime !== undefined && String(startTime).trim()) {
+      cls.startTime = String(startTime).trim();
+      cls.time = cls.startTime;
+    } else if (time !== undefined && String(time).trim()) {
+      cls.time = String(time).trim();
+      cls.startTime = cls.time;
+    }
+    if (endTime !== undefined) cls.endTime = String(endTime || '').trim();
+    if (classType === 'Online' || classType === 'Physical') cls.classType = classType;
+    if (location !== undefined) cls.location = String(location || '').trim();
+    if (onlineLink !== undefined) cls.onlineLink = String(onlineLink || '').trim();
+    if (topic !== undefined) cls.topic = String(topic || '').trim();
+    if (status && ['scheduled', 'ongoing', 'completed', 'cancelled'].includes(status)) cls.status = status;
+
+    await cls.save();
+    const populated = await Class.findById(cls._id).populate('subjectId', 'name grade');
+    res.status(200).json({
+      success: true,
+      message: 'Class updated successfully',
+      data: populated
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Delete (soft) a scheduled class owned by the logged-in teacher
+// @route   DELETE /api/teacher/scheduled-classes/:id
+// @access  Private (Teacher)
+export const deleteMyScheduledClass = async (req, res) => {
+  try {
+    const cls = await Class.findOne({
+      _id: req.params.id,
+      teacherId: req.user._id,
+      isDeleted: { $ne: true }
+    });
+    if (!cls) {
+      return res.status(404).json({ success: false, message: 'Scheduled class not found' });
+    }
+    cls.isDeleted = true;
+    cls.deletedAt = new Date();
+    await cls.save();
+    res.status(200).json({ success: true, message: 'Scheduled class removed' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
