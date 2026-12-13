@@ -42,6 +42,17 @@ import {
   updateLiveClass,
   deleteLiveClass
 } from '../controllers/liveClassController.js';
+import { getMyAllocatedSubjects } from '../controllers/academicController.js';
+import {
+  getLessonBuilder,
+  createBuilderLesson,
+  updateBuilderLesson,
+  deleteBuilderLesson,
+  getLessonStudents,
+  getLessonGrants,
+  createLessonGrant,
+  revokeLessonGrant
+} from '../controllers/lessonBuilderController.js';
 
 const router = express.Router();
 
@@ -71,6 +82,19 @@ router.post('/profile/image', (req, res, next) => {
     next();
   });
 }, uploadMyTeacherProfileImage);
+
+// ==================== MY SUBJECTS (allocated by super admin) ====================
+router.get('/my-subjects', getMyAllocatedSubjects);
+
+// ==================== LESSON BUILDER (Create New Lessons) ====================
+router.get('/lesson-builder', getLessonBuilder);
+router.post('/lesson-builder', createBuilderLesson);
+router.delete('/lesson-builder/grants/:grantId', revokeLessonGrant);
+router.put('/lesson-builder/:id', updateBuilderLesson);
+router.delete('/lesson-builder/:id', deleteBuilderLesson);
+router.get('/lesson-builder/:id/students', getLessonStudents);
+router.get('/lesson-builder/:id/grants', getLessonGrants);
+router.post('/lesson-builder/:id/grants', createLessonGrant);
 
 // ==================== DASHBOARD ====================
 router.get('/dashboard', getTeacherDashboard);

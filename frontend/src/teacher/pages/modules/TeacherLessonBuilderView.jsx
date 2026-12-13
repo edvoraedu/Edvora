@@ -1,0 +1,348 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Save, Send, Edit, Trash2, Users, X, Search, Clock, Eye, Unlock, RefreshCw, FileText } from 'lucide-react';
+import { staffApi } from '../../../utils/videoApi';
+
+// Teacher > Learning Content > Create New Lessons
+// Save as draft or publish, see drafts, set the viewing window and view limit,
+// and give one student special access. Written with React.createElement (h) on purpose.
+const h = React.createElement;
+
+const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
+const input = 'w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500';
+const label = 'block text-[11px] font-semibold text-slate-600 mb-1';
+const btn = 'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold disabled:opacity-40';
+const btnPrimary = `${btn} bg-violet-600 hover:bg-violet-700 text-white`;
+const btnLight = `${btn} bg-white border border-slate-200 hover:bg-slate-50 text-slate-700`;
+const iconBtn = 'p-1.5 rounded-md hover:bg-slate-100 text-slate-500 disabled:opacity-40';
+
+const EMPTY = { courseId: '', title: '', topic: '', youtubeUrl: '', durationMinutes: '', description: '', accessStartAt: '', accessEndAt: '', maxViewsPerStudent: '' };
+
+const toLocalInput = (d) => {
+  if (!d) return '';
+  const x = new Date(d);
+  if (Number.isNaN(x.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+};
+const fromLocalInput = (v) => (v ? new Date(v).toISOString() : null);
+const fmt = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const inDays = (n) => toLocalInput(new Date(Date.now() + n * 24 * 3600 * 1000));
+
+function Field({ title, children, hint }) {
+  return h('div', null, h('label', { className: label }, title), children, hint ? h('div', { className: 'text-[10px] text-slate-400 mt-1' }, hint) : null);
+}
+
+function Banner({ notice, onClose }) {
+  if (!notice) return null;
+  const tone = notice.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700';
+  return h('div', { className: `p-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${tone}` },
+    h('span', null, notice.text),
+    h('button', { type: 'button', onClick: onClose }, h(X, { className: 'w-3.5 h-3.5' })));
+}
+
+function accessSummary(l) {
+  const parts = [];
+  if (l.accessStartAt || l.accessEndAt) parts.push(`${l.accessStartAt ? fmt(l.accessStartAt) : 'Now'} to ${l.accessEndAt ? fmt(l.accessEndAt) : 'no end'}`);
+  else parts.push('Any time');
+  parts.push(l.maxViewsPerStudent ? `${l.maxViewsPerStudent} views per student` : 'Unlimited views');
+  return parts.join(' \u00B7 ');
+}
+
+function StudentAccessPanel({ lesson, onClose, onChanged }) {
+  const [students, setStudents] = useState([]);
+  const [grants, setGrants] = useState([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState(null);
+  const [target, setTarget] = useState(null);
+  const [form, setForm] = useState({ startsAt: '', endsAt: inDays(3), extraViews: '2', reason: '' });
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (term = '') => {
+    setLoading(true);
+    try {
+      const [s, g] = await Promise.all([
+        staffApi(`/teacher/lesson-builder/${lesson._id}/students${term ? `?search=${encodeURIComponent(term)}` : ''}`),
+        staffApi(`/teacher/lesson-builder/${lesson._id}/grants`)
+      ]);
+      setStudents(s.data || []);
+      setGrants(g.data || []);
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }, [lesson._id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const give = async (e) => {
+    e.preventDefault();
+    if (!target) return;
+    setBusy(true);
+    try {
+      const res = await staffApi(`/teacher/lesson-builder/${lesson._id}/grants`, {
+        method: 'POST',
+        body: { studentId: target._id, startsAt: fromLocalInput(form.startsAt), endsAt: fromLocalInput(form.endsAt), extraViews: form.extraViews, reason: form.reason }
+      });
+      setNotice({ type: 'ok', text: res.message || 'Special access given' });
+      setTarget(null);
+      await load(search);
+      onChanged?.();
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revoke = async (grantId) => {
+    if (!window.confirm('Remove this special access?')) return;
+    try {
+      const res = await staffApi(`/teacher/lesson-builder/grants/${grantId}`, { method: 'DELETE' });
+      setNotice({ type: 'ok', text: res.message || 'Removed' });
+      await load(search);
+      onChanged?.();
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    }
+  };
+
+  return h('div', { className: 'fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4' },
+    h('div', { className: 'bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl' },
+      h('div', { className: 'p-4 border-b border-slate-100 flex items-start justify-between gap-3' },
+        h('div', null,
+          h('div', { className: 'text-sm font-bold text-slate-900' }, `Students and special access: ${lesson.title}`),
+          h('div', { className: 'text-[11px] text-slate-500' }, `${lesson.courseTitle} \u00B7 ${accessSummary(lesson)}`)),
+        h('button', { type: 'button', className: iconBtn, onClick: onClose }, h(X, { className: 'w-4 h-4' }))),
+      h('div', { className: 'p-4 space-y-3 overflow-y-auto' },
+        h(Banner, { notice, onClose: () => setNotice(null) }),
+        h('form', { className: 'flex gap-2', onSubmit: (e) => { e.preventDefault(); load(search); } },
+          h('div', { className: 'relative flex-1' },
+            h(Search, { className: 'w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5' }),
+            h('input', { className: `${input} pl-8`, value: search, placeholder: 'Search by name, Student ID or phone', onChange: (e) => setSearch(e.target.value) })),
+          h('button', { type: 'submit', className: btnLight }, 'Search')),
+        target ? h('form', { onSubmit: give, className: 'p-3 rounded-xl border border-violet-200 bg-violet-50/60 space-y-2' },
+          h('div', { className: 'text-xs font-bold text-violet-800' }, `Give special access to ${target.name} (${target.studentId || ''})`),
+          h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-2' },
+            h(Field, { title: 'From (empty = now)' }, h('input', { type: 'datetime-local', className: input, value: form.startsAt, onChange: (e) => setForm({ ...form, startsAt: e.target.value }) })),
+            h(Field, { title: 'Until' }, h('input', { type: 'datetime-local', required: true, className: input, value: form.endsAt, onChange: (e) => setForm({ ...form, endsAt: e.target.value }) })),
+            h(Field, { title: 'Extra views (0 = unlimited)' }, h('input', { type: 'number', min: 0, max: 100, className: input, value: form.extraViews, onChange: (e) => setForm({ ...form, extraViews: e.target.value }) }))),
+          h('input', { className: input, value: form.reason, placeholder: 'Reason (optional), e.g. was sick on the class day', onChange: (e) => setForm({ ...form, reason: e.target.value }) }),
+          h('div', { className: 'text-[10px] text-slate-500' }, 'During this time the student can watch even if the lesson time window is closed or their normal views are used up.'),
+          h('div', { className: 'flex gap-2' },
+            h('button', { type: 'submit', className: btnPrimary, disabled: busy }, h(Unlock, { className: 'w-3.5 h-3.5' }), 'Give Access'),
+            h('button', { type: 'button', className: btnLight, onClick: () => setTarget(null) }, 'Cancel'))) : null,
+        h('div', { className: 'border border-slate-200 rounded-xl overflow-hidden' },
+          h('table', { className: 'w-full text-left text-xs' },
+            h('thead', { className: 'bg-slate-50 text-slate-500 font-semibold' },
+              h('tr', null,
+                h('th', { className: 'p-2.5' }, 'Student'),
+                h('th', { className: 'p-2.5' }, 'Views used'),
+                h('th', { className: 'p-2.5' }, 'Watched'),
+                h('th', { className: 'p-2.5' }, 'Special access'),
+                h('th', { className: 'p-2.5 text-right' }, ''))),
+            h('tbody', { className: 'divide-y divide-slate-100' },
+              loading ? h('tr', null, h('td', { colSpan: 5, className: 'p-4 text-center text-slate-400' }, 'Loading...')) : null,
+              !loading && students.length === 0 ? h('tr', null, h('td', { colSpan: 5, className: 'p-4 text-center text-slate-400' }, 'No enrolled students found for this course.')) : null,
+              students.map((s) => h('tr', { key: s._id, className: 'hover:bg-slate-50' },
+                h('td', { className: 'p-2.5' }, h('div', { className: 'font-semibold text-slate-900' }, s.name), h('div', { className: 'text-[10px] text-slate-400' }, s.studentId)),
+                h('td', { className: 'p-2.5' }, `${s.viewsUsed}${lesson.maxViewsPerStudent ? ` / ${lesson.maxViewsPerStudent}` : ''}`,
+                  s.viewsLeft === 0 ? h('span', { className: 'ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold' }, 'Limit reached') : null),
+                h('td', { className: 'p-2.5 text-slate-500' }, `${s.completion || 0}%`),
+                h('td', { className: 'p-2.5' }, s.specialAccess
+                  ? h('span', { className: 'inline-flex items-center gap-1.5' },
+                    h('span', { className: 'px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold' },
+                      `Until ${fmt(s.specialAccess.endsAt)}${s.specialAccess.extraViews ? `, ${s.specialAccess.extraViews} views` : ''}`),
+                    h('button', { type: 'button', title: 'Remove special access', className: 'text-rose-500 hover:text-rose-700', onClick: () => revoke(s.specialAccess._id) }, h(X, { className: 'w-3.5 h-3.5' })))
+                  : h('span', { className: 'text-slate-300' }, 'None')),
+                h('td', { className: 'p-2.5 text-right' },
+                  h('button', { type: 'button', className: 'px-2.5 py-1 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold text-[11px] inline-flex items-center gap-1',
+                    onClick: () => { setTarget(s); setForm({ startsAt: '', endsAt: inDays(3), extraViews: '2', reason: '' }); } },
+                  h(Unlock, { className: 'w-3 h-3' }), 'Special access'))))))),
+        grants.length ? h('div', { className: 'space-y-1.5' },
+          h('div', { className: 'text-[11px] font-bold text-slate-500 uppercase tracking-wider' }, 'Special access history'),
+          grants.slice(0, 30).map((g) => h('div', { key: g._id, className: 'flex items-center justify-between gap-2 text-[11px] p-2 rounded-lg bg-slate-50' },
+            h('span', null, h('b', null, g.student?.name || 'Student'), ` \u00B7 ${fmt(g.startsAt)} to ${fmt(g.endsAt)}${g.extraViews ? ` \u00B7 ${g.extraViews} views` : ''}${g.reason ? ` \u00B7 ${g.reason}` : ''} \u00B7 by ${g.grantedByName || ''}`),
+            h('span', { className: `px-1.5 py-0.5 rounded font-semibold ${g.state === 'active' ? 'bg-emerald-50 text-emerald-700' : g.state === 'scheduled' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-500'}` }, g.state)))) : null)));
+}
+
+export default function TeacherLessonBuilderView() {
+  const [courses, setCourses] = useState([]);
+  const [lessons, setLessons] = useState([]);
+  const [form, setForm] = useState(EMPTY);
+  const [editingId, setEditingId] = useState(null);
+  const [editingStatus, setEditingStatus] = useState('draft');
+  const [tab, setTab] = useState('draft');
+  const [courseFilter, setCourseFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [accessLesson, setAccessLesson] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await staffApi('/teacher/lesson-builder');
+      setCourses(res.data?.courses || []);
+      setLessons(res.data?.lessons || []);
+      setForm((f) => (f.courseId ? f : { ...f, courseId: res.data?.courses?.[0]?._id || '' }));
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const startNew = () => {
+    setEditingId(null);
+    setEditingStatus('draft');
+    setForm({ ...EMPTY, courseId: courses[0]?._id || '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const edit = (l) => {
+    setEditingId(l._id);
+    setEditingStatus(l.status);
+    setForm({
+      courseId: String(l.courseId), title: l.title, topic: l.topic, youtubeUrl: l.youtubeUrl,
+      durationMinutes: l.durationMinutes || '', description: l.description,
+      accessStartAt: toLocalInput(l.accessStartAt), accessEndAt: toLocalInput(l.accessEndAt),
+      maxViewsPerStudent: l.maxViewsPerStudent || ''
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const save = async (status) => {
+    if (!form.courseId) return setNotice({ type: 'error', text: 'Select a course first' });
+    if (!form.title.trim()) return setNotice({ type: 'error', text: 'Enter a lesson title' });
+    setBusy(true);
+    const body = {
+      ...form,
+      status,
+      accessStartAt: fromLocalInput(form.accessStartAt),
+      accessEndAt: fromLocalInput(form.accessEndAt),
+      maxViewsPerStudent: form.maxViewsPerStudent === '' ? 0 : form.maxViewsPerStudent
+    };
+    try {
+      const res = editingId
+        ? await staffApi(`/teacher/lesson-builder/${editingId}`, { method: 'PUT', body })
+        : await staffApi('/teacher/lesson-builder', { method: 'POST', body });
+      setNotice({ type: 'ok', text: res.message || 'Saved' });
+      setEditingId(res.data._id);
+      setEditingStatus(res.data.status);
+      setTab(res.data.status);
+      await load();
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const quick = async (l, body, okText) => {
+    try {
+      const res = await staffApi(`/teacher/lesson-builder/${l._id}`, { method: 'PUT', body });
+      setNotice({ type: 'ok', text: okText || res.message });
+      if (editingId === l._id) setEditingStatus(res.data.status);
+      await load();
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    }
+  };
+
+  const remove = async (l) => {
+    if (!window.confirm(`Delete the draft "${l.title}"?`)) return;
+    try {
+      const res = await staffApi(`/teacher/lesson-builder/${l._id}`, { method: 'DELETE' });
+      setNotice({ type: 'ok', text: res.message || 'Deleted' });
+      if (editingId === l._id) startNew();
+      await load();
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    }
+  };
+
+  const shown = useMemo(() => lessons.filter((l) => l.status === tab && (!courseFilter || String(l.courseId) === courseFilter)), [lessons, tab, courseFilter]);
+  const counts = useMemo(() => ({
+    draft: lessons.filter((l) => l.status === 'draft').length,
+    published: lessons.filter((l) => l.status === 'published').length
+  }), [lessons]);
+
+  if (!loading && courses.length === 0) {
+    return h('div', { className: `${card} p-6 text-center text-xs text-slate-500 space-y-2` },
+      h(FileText, { className: 'w-8 h-8 mx-auto text-violet-500' }),
+      h('div', { className: 'font-semibold text-slate-800' }, 'You have no courses yet'),
+      h('div', null, 'A lesson belongs to a course. Ask the institute admin to assign a course to you, or create one under Dashboard, My Courses, then come back here.'));
+  }
+
+  const formCard = h('div', { className: `${card} p-5 space-y-4` },
+    h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100' },
+      h('div', null,
+        h('div', { className: 'text-sm font-bold text-slate-900' }, editingId ? `Edit lesson (${editingStatus === 'published' ? 'Published' : 'Draft'})` : 'Create New Lesson'),
+        h('div', { className: 'text-[11px] text-slate-500' }, 'Save as a draft any time. Publish when the video link is ready.')),
+      h('button', { type: 'button', className: btnPrimary, onClick: startNew }, h(Plus, { className: 'w-3.5 h-3.5' }), 'Create New Lesson')),
+    h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-3' },
+      h(Field, { title: 'Course' }, h('select', { className: input, value: form.courseId, onChange: set('courseId') },
+        courses.map((c) => h('option', { key: c._id, value: c._id }, `${c.title}${c.grade ? ` (${c.grade})` : ''}`)))),
+      h(Field, { title: 'Lesson title' }, h('input', { className: input, value: form.title, placeholder: 'e.g. 1.3 Quadratic Equations', onChange: set('title') })),
+      h(Field, { title: 'Topic / module (optional)' }, h('input', { className: input, value: form.topic, placeholder: 'e.g. Algebra', onChange: set('topic') })),
+      h(Field, { title: 'YouTube video link (needed to publish)' }, h('input', { className: input, value: form.youtubeUrl, placeholder: 'https://youtu.be/...', onChange: set('youtubeUrl') })),
+      h(Field, { title: 'Video length in minutes (optional)' }, h('input', { type: 'number', min: 0, className: input, value: form.durationMinutes, onChange: set('durationMinutes') })),
+      h(Field, { title: 'Views allowed per student', hint: 'How many times one student can press Play. Empty or 0 = unlimited.' },
+        h('input', { type: 'number', min: 0, max: 1000, className: input, value: form.maxViewsPerStudent, placeholder: 'Unlimited', onChange: set('maxViewsPerStudent') })),
+      h(Field, { title: 'Students can watch from', hint: 'Empty = from now.' }, h('input', { type: 'datetime-local', className: input, value: form.accessStartAt, onChange: set('accessStartAt') })),
+      h(Field, { title: 'Students can watch until', hint: 'Empty = no end date.' }, h('input', { type: 'datetime-local', className: input, value: form.accessEndAt, onChange: set('accessEndAt') }))),
+    h(Field, { title: 'Description / notes for students (optional)' },
+      h('textarea', { rows: 3, className: input, value: form.description, placeholder: 'Add instructions or a summary for students...', onChange: set('description') })),
+    h('div', { className: 'flex flex-wrap justify-end gap-2 pt-1' },
+      editingId && editingStatus === 'published'
+        ? h('button', { type: 'button', className: btnLight, disabled: busy, onClick: () => save('draft') }, h(Save, { className: 'w-3.5 h-3.5' }), 'Move to Draft')
+        : h('button', { type: 'button', className: btnLight, disabled: busy, onClick: () => save('draft') }, h(Save, { className: 'w-3.5 h-3.5' }), 'Save Draft'),
+      h('button', { type: 'button', className: btnPrimary, disabled: busy, onClick: () => save('published') }, h(Send, { className: 'w-3.5 h-3.5' }), editingId && editingStatus === 'published' ? 'Save Changes' : 'Publish')));
+
+  const listCard = h('div', { className: `${card} p-4 space-y-3` },
+    h('div', { className: 'flex flex-wrap items-center justify-between gap-2' },
+      h('div', { className: 'flex gap-1.5' },
+        [['draft', `Drafts (${counts.draft})`], ['published', `Published (${counts.published})`]].map(([k, t]) => h('button', {
+          key: k, type: 'button', onClick: () => setTab(k),
+          className: `px-3 py-1.5 rounded-lg text-xs font-semibold ${tab === k ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
+        }, t))),
+      h('div', { className: 'flex gap-2 items-center' },
+        h('select', { className: `${input} w-48`, value: courseFilter, onChange: (e) => setCourseFilter(e.target.value) },
+          h('option', { value: '' }, 'All courses'),
+          courses.map((c) => h('option', { key: c._id, value: c._id }, c.title))),
+        h('button', { type: 'button', className: iconBtn, title: 'Refresh', onClick: load }, h(RefreshCw, { className: `w-4 h-4 ${loading ? 'animate-spin' : ''}` })))),
+    loading && !lessons.length ? h('div', { className: 'p-4 text-center text-xs text-slate-400' }, 'Loading...') : null,
+    !loading && shown.length === 0 ? h('div', { className: 'p-6 text-center text-xs text-slate-400' }, tab === 'draft' ? 'No drafts. Lessons you save with Save Draft appear here.' : 'No published lessons yet.') : null,
+    h('div', { className: 'divide-y divide-slate-100' },
+      shown.map((l) => h('div', { key: l._id, className: `py-3 flex flex-wrap items-center justify-between gap-3 ${editingId === l._id ? 'bg-violet-50/50 -mx-2 px-2 rounded-lg' : ''}` },
+        h('div', { className: 'flex items-center gap-3 min-w-0' },
+          l.thumbnail
+            ? h('img', { src: l.thumbnail, alt: '', className: 'w-20 h-12 rounded-md object-cover bg-slate-100 shrink-0' })
+            : h('div', { className: 'w-20 h-12 rounded-md bg-slate-100 flex items-center justify-center shrink-0' }, h(FileText, { className: 'w-5 h-5 text-slate-400' })),
+          h('div', { className: 'min-w-0' },
+            h('div', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title),
+            h('div', { className: 'text-[11px] text-slate-500' }, `${l.courseTitle}${l.topic ? ` \u00B7 ${l.topic}` : ''} \u00B7 ${l.youtubeUrl ? 'Video added' : 'No video yet'}`),
+            h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Clock, { className: 'w-3 h-3' }), accessSummary(l)),
+            l.status === 'published' ? h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Eye, { className: 'w-3 h-3' }),
+              `${l.totalViews} plays by ${l.viewers} students${l.activeSpecialAccess ? ` \u00B7 ${l.activeSpecialAccess} special access active` : ''}`) : null)),
+        h('div', { className: 'flex flex-wrap items-center gap-1.5' },
+          h('button', { type: 'button', className: btnLight, onClick: () => edit(l) }, h(Edit, { className: 'w-3.5 h-3.5' }), 'Edit'),
+          l.status === 'draft'
+            ? h('button', { type: 'button', className: btnPrimary, onClick: () => quick(l, { status: 'published' }, 'Lesson published') }, h(Send, { className: 'w-3.5 h-3.5' }), 'Publish')
+            : h('button', { type: 'button', className: btnPrimary, onClick: () => setAccessLesson(l) }, h(Users, { className: 'w-3.5 h-3.5' }), 'Students and Access'),
+          l.status === 'draft'
+            ? h('button', { type: 'button', className: iconBtn, title: 'Delete draft', onClick: () => remove(l) }, h(Trash2, { className: 'w-4 h-4 text-rose-500' }))
+            : h('button', { type: 'button', className: iconBtn, title: 'Move back to draft (students stop seeing it)', onClick: () => quick(l, { status: 'draft' }, 'Moved to drafts') }, h(Save, { className: 'w-4 h-4' })))))));
+
+  return h('div', { className: 'space-y-4' },
+    h(Banner, { notice, onClose: () => setNotice(null) }),
+    formCard,
+    listCard,
+    accessLesson ? h(StudentAccessPanel, { lesson: accessLesson, onClose: () => setAccessLesson(null), onChanged: load }) : null);
+}

@@ -69,7 +69,7 @@ export const getTeacherScope = async (req) => {
 export const getTeacherSubjectIds = async (teacherId) => {
   if (!teacherId) return [];
   try {
-    const subjects = await Subject.find({ conductedBy: teacherId }).select('_id');
+    const subjects = await Subject.find({ conductedBy: teacherId, status: { $ne: 'inactive' } }).select('_id');
     return subjects.map(s => s._id);
   } catch (err) {
     console.error('Error fetching teacher subjects:', err.message);
@@ -83,7 +83,7 @@ export const getTeacherSubjectIds = async (teacherId) => {
 export const getTeacherSubjectNames = async (teacherId) => {
   if (!teacherId) return [];
   try {
-    const subjects = await Subject.find({ conductedBy: teacherId }).select('name');
+    const subjects = await Subject.find({ conductedBy: teacherId, status: { $ne: 'inactive' } }).select('name');
     return subjects.map(s => (s.name || '').trim()).filter(Boolean);
   } catch (err) {
     console.error('Error fetching teacher subject names:', err.message);

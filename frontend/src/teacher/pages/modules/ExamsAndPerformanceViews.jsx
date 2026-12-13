@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Upload, Paperclip, X, Eye, Search, ChevronRight, FileText, Download } from 'lucide-react';
 import { TEACHER_STUDENTS } from '../../teacherData';
+import noDataNotice from './noDataNotice';
 
 const EXAM_MARKS_SYNC_KEY = 'edvora_exam_marks_sync';
 
@@ -188,8 +189,8 @@ export function ExamsView({ subtab }) {
 
           <div className="space-y-1">
             <label className="block font-semibold text-slate-600">Upload Paper</label>
-            <label className="flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-200 hover:border-violet- bg-slate-50/70 hover:bg-violet-/40 rounded-lg p-3.5 cursor-pointer transition-colors text-center">
-              <Upload className="w-4 h-4 text-violet-" />
+            <label className="flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-200 hover:border-violet-300 bg-slate-50/70 hover:bg-violet-50/40 rounded-lg p-3.5 cursor-pointer transition-colors text-center">
+              <Upload className="w-4 h-4 text-violet-700" />
               <span className="font-semibold text-slate-700">Upload Paper</span>
               <span className="text-[11px] text-slate-400">Any file type</span>
               <input
@@ -203,7 +204,7 @@ export function ExamsView({ subtab }) {
               />
             </label>
             {paperFile && (
-              <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet- border border-violet- text-violet-">
+              <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-50 border border-violet-200 text-violet-700">
                 <span className="inline-flex items-center gap-1 truncate font-medium">
                   <Paperclip className="w-3 h-3 shrink-0" />
                   <span className="truncate">{paperFile}</span>
@@ -211,7 +212,7 @@ export function ExamsView({ subtab }) {
                 <button
                   type="button"
                   onClick={() => setPaperFile(null)}
-                  className="text-violet- hover:text-rose-600 shrink-0"
+                  className="text-violet-700 hover:text-rose-600 shrink-0"
                   aria-label="Remove uploaded paper"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -251,7 +252,7 @@ export function ExamsView({ subtab }) {
                 }!`
               )
             }
-            className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
           >
             Publish
           </button>
@@ -265,7 +266,7 @@ export function ExamsView({ subtab }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2 text-xs">
           <div className="font-bold text-slate-800 mb-2">My Questions</div>
-          <div className="p-3 rounded-lg bg-violet- border border-violet- font-semibold text-violet-">Q1: MCQ · Maths · Easy</div>
+          <div className="p-3 rounded-lg bg-violet-50 border border-violet-200 font-semibold text-violet-700">Q1: MCQ · Maths · Easy</div>
           <div className="p-3 rounded-lg border border-slate-200">Q2: Structured · Maths · Medium</div>
           <div className="p-3 rounded-lg border border-slate-200">Q3: MCQ · Science · Medium</div>
         </div>
@@ -370,7 +371,7 @@ export function ExamsView({ subtab }) {
                   }
                 }}
                 placeholder="Search student by ID, Name, or Phone (Press Enter)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500"
               />
               {markingLookupQuery && (
                 <button
@@ -478,7 +479,7 @@ export function ExamsView({ subtab }) {
                     onClick={() => setMarkingPage(p)}
                     className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
                       markingPage === p
-                        ? 'bg-violet- text-white border-violet-'
+                        ? 'bg-violet-600 text-white border-violet-200'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -522,7 +523,7 @@ export function ExamsView({ subtab }) {
                   setMarkingRemarks((prev) => ({ ...prev, [markingStudent.id]: e.target.value }))
                 }
                 placeholder="Enter remarks for student..."
-                className="w-full border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-"
+                className="w-full border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-500"
               />
             </div>
           </div>
@@ -590,7 +591,7 @@ export function ExamsView({ subtab }) {
               <h3 className="text-sm font-bold text-slate-900">
                 Marks Entry · Term Test · {marksEntryClass === 'All Classes' ? 'All Classes' : marksEntryClass}
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-violet- text-violet- text-[11px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-semibold">
                 Entered: {enteredCount} / {classStudents.length}
               </span>
             </div>
@@ -625,7 +626,7 @@ export function ExamsView({ subtab }) {
                   value={marksEntryQuery}
                   onChange={(e) => setMarksEntryQuery(e.target.value)}
                   placeholder="Search ID or Name..."
-                  className="bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-800 w-44 focus:outline-none focus:border-violet-"
+                  className="bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-800 w-44 focus:outline-none focus:border-violet-500"
                 />
                 {marksEntryQuery && (
                   <button
@@ -688,7 +689,7 @@ export function ExamsView({ subtab }) {
                           className="w-20 border border-slate-200 rounded-lg px-2.5 py-1 text-center font-semibold text-slate-900"
                         />
                       </td>
-                      <td className="p-3.5 font-bold text-violet-">{getGrade(marks[s.id])}</td>
+                      <td className="p-3.5 font-bold text-violet-700">{getGrade(marks[s.id])}</td>
                       <td className="p-3.5">
                         <input
                           type="text"
@@ -726,7 +727,7 @@ export function ExamsView({ subtab }) {
                 persistExamMarks(marks, markingRemarks, syncedFromMarking);
                 setNotice('Results published!');
               }}
-              className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold"
+              className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
             >
               Publish results
             </button>
@@ -754,7 +755,7 @@ export function ExamsView({ subtab }) {
           <label className="flex items-center gap-2"><input type="checkbox" defaultChecked /> Include grade &amp; remarks</label>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => setNotice('Results published to 10-A students and parents!')} className="px-4 py-2 bg-violet- text-white rounded-lg font-semibold">Publish</button>
+          <button type="button" onClick={() => setNotice('Results published to 10-A students and parents!')} className="px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold">Publish</button>
         </div>
       </div>
     );
@@ -828,7 +829,7 @@ export function ExamsView({ subtab }) {
                         <button
                           type="button"
                           onClick={() => setViewingExamSub(sub)}
-                          className="inline-flex items-center gap-1 text-violet- hover:underline font-medium"
+                          className="inline-flex items-center gap-1 text-violet-700 hover:underline font-medium"
                         >
                           <Paperclip className="w-3.5 h-3.5" />
                           <span>{sub.file}</span>
@@ -868,7 +869,7 @@ export function ExamsView({ subtab }) {
                         )}
                         <Link
                           to="/teacher/exams/marking"
-                          className="px-2.5 py-1 bg-violet- hover:bg-violet- text-white rounded-lg text-[11px] font-semibold"
+                          className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-[11px] font-semibold"
                         >
                           Mark
                         </Link>
@@ -905,7 +906,7 @@ export function ExamsView({ subtab }) {
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <Link
                 to="/teacher/exams/marking"
-                className="px-3.5 py-1.5 bg-violet- text-white rounded-lg font-semibold"
+                className="px-3.5 py-1.5 bg-violet-600 text-white rounded-lg font-semibold"
               >
                 Go to Marking
               </Link>
@@ -945,6 +946,7 @@ export function PerformanceView({ subtab }) {
       filteredStudents.find((s) => s.id === progStudentId) ||
       filteredStudents[0] ||
       TEACHER_STUDENTS[0];
+    if (!activeStudent) return noDataNotice('No students yet. Student progress appears here once students are enrolled in your classes.');
 
     const ringItems = [
       { label: 'Lessons', pct: Math.min(100, Math.round(activeStudent.attendance * 0.95)), color: '#7c3aed' },
@@ -1053,12 +1055,12 @@ export function PerformanceView({ subtab }) {
                         <span className="font-semibold text-slate-900">{m.title}</span>
                         <span className="text-[11px] text-slate-400 ml-2">{m.date}</span>
                       </div>
-                      <span className="font-bold text-violet-">{m.score}%</span>
+                      <span className="font-bold text-violet-700">{m.score}%</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
-                          m.score >= 75 ? 'bg-emerald-500' : m.score >= 60 ? 'bg-violet-' : 'bg-amber-500'
+                          m.score >= 75 ? 'bg-emerald-500' : m.score >= 60 ? 'bg-violet-500' : 'bg-amber-500'
                         }`}
                         style={{ width: `${m.score}%` }}
                       />
@@ -1092,12 +1094,12 @@ export function PerformanceView({ subtab }) {
       subjFilter === 'Science'
         ? [
             { level: 'Easy', pct: 88, color: 'bg-emerald-500' },
-            { level: 'Medium', pct: 74, color: 'bg-violet-' },
+            { level: 'Medium', pct: 74, color: 'bg-violet-500' },
             { level: 'Hard', pct: 58, color: 'bg-amber-500' },
           ]
         : [
             { level: 'Easy', pct: 85, color: 'bg-emerald-500' },
-            { level: 'Medium', pct: 71, color: 'bg-violet-' },
+            { level: 'Medium', pct: 71, color: 'bg-violet-500' },
             { level: 'Hard', pct: 52, color: 'bg-amber-500' },
           ];
 
@@ -1153,9 +1155,9 @@ export function PerformanceView({ subtab }) {
                 {filteredClassPerf.map((c) => (
                   <div key={c.className} className="flex flex-col items-center gap-1.5 h-full justify-end flex-1 max-w-[56px]">
                     <span className="text-[11px] font-bold text-slate-700">{c.avg}%</span>
-                    <div className="w-full bg-violet- rounded-t-lg overflow-hidden flex items-end h-24">
+                    <div className="w-full bg-violet-100 rounded-t-lg overflow-hidden flex items-end h-24">
                       <div
-                        className="w-full bg-violet- rounded-t-lg transition-all duration-300"
+                        className="w-full bg-violet-500 rounded-t-lg transition-all duration-300"
                         style={{ height: `${c.avg}%` }}
                       />
                     </div>
@@ -1303,7 +1305,7 @@ export function PerformanceView({ subtab }) {
                 Report preview · {repType} ({repClass} · {repPeriod})
               </span>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-md bg-violet- text-violet- font-semibold">
+                <span className="px-2.5 py-1 rounded-md bg-violet-50 text-violet-700 font-semibold">
                   Avg Mark: {avgScore}%
                 </span>
                 <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 font-semibold">
@@ -1331,7 +1333,7 @@ export function PerformanceView({ subtab }) {
                         <div className="text-[11px] font-mono text-slate-400">{s.id}</div>
                       </td>
                       <td className="p-3.5 text-slate-700">{s.className}</td>
-                      <td className="p-3.5 font-bold text-violet-">{s.avgMark}%</td>
+                      <td className="p-3.5 font-bold text-violet-700">{s.avgMark}%</td>
                       <td className="p-3.5 text-slate-700">{s.attendance}%</td>
                       <td className="p-3.5">
                         <span
@@ -1339,7 +1341,7 @@ export function PerformanceView({ subtab }) {
                             s.avgMark >= 75
                               ? 'bg-emerald-50 text-emerald-700'
                               : s.avgMark >= 50
-                                ? 'bg-violet- text-violet-'
+                                ? 'bg-violet-50 text-violet-700'
                                 : 'bg-rose-50 text-rose-700'
                           }`}
                         >
@@ -1360,7 +1362,7 @@ export function PerformanceView({ subtab }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center text-xs">
-        <div className="bg-white p-4 rounded-xl border border-slate-200"><div className="text-slate-500">Avg Mark</div><div className="text-xl font-black text-violet-">72</div></div>
+        <div className="bg-white p-4 rounded-xl border border-slate-200"><div className="text-slate-500">Avg Mark</div><div className="text-xl font-black text-violet-700">72</div></div>
         <div className="bg-white p-4 rounded-xl border border-slate-200"><div className="text-slate-500">Pass %</div><div className="text-xl font-black text-emerald-600">88%</div></div>
         <div className="bg-white p-4 rounded-xl border border-slate-200"><div className="text-slate-500">Top Mark</div><div className="text-xl font-black text-slate-900">95</div></div>
         <div className="bg-white p-4 rounded-xl border border-slate-200"><div className="text-slate-500">Bottom Mark</div><div className="text-xl font-black text-rose-600">32</div></div>
@@ -1373,7 +1375,7 @@ export function PerformanceView({ subtab }) {
           <div key={s.id} className="flex items-center gap-3 text-xs">
             <span className="w-36 font-semibold text-slate-700 truncate">{s.name}</span>
             <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-violet- rounded-full" style={{ width: `${s.avgMark}%` }} />
+              <div className="h-full bg-violet-500 rounded-full" style={{ width: `${s.avgMark}%` }} />
             </div>
             <span className="w-10 text-right font-bold text-slate-800">{s.avgMark}%</span>
           </div>

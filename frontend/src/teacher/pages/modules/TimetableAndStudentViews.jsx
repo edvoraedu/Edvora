@@ -112,7 +112,7 @@ export function TimetableView({ subtab }) {
       <form onSubmit={handleCreateLiveSession} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900">Create Live Session</h2>
-          <Link to="/teacher/timetable/upcoming" className="text-xs font-semibold text-violet- hover:underline">
+          <Link to="/teacher/timetable/upcoming" className="text-xs font-semibold text-violet-700 hover:underline">
             View Upcoming Lessons →
           </Link>
         </div>
@@ -221,7 +221,7 @@ export function TimetableView({ subtab }) {
         </div>
         <button
           type="submit"
-          className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold"
+          className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold"
         >
           Create &amp; Notify
         </button>
@@ -272,7 +272,7 @@ export function TimetableView({ subtab }) {
         <label className="flex items-center gap-2"><input type="checkbox" defaultChecked /> Remind me 15 min before each class</label>
         <label className="flex items-center gap-2"><input type="checkbox" defaultChecked /> Notify students 30 min before</label>
         <div className="pt-2">
-          <button type="button" onClick={() => setLiveNotice('Reminder preferences saved!')} className="px-4 py-2 bg-violet- text-white rounded-lg font-semibold">
+          <button type="button" onClick={() => setLiveNotice('Reminder preferences saved!')} className="px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold">
             Save Preferences
           </button>
           {liveNotice && <span className="ml-3 text-emerald-600 font-semibold">{liveNotice}</span>}
@@ -304,7 +304,7 @@ export function TimetableView({ subtab }) {
                 </td>
                 <td className="p-3.5">{s.subject}</td>
                 <td className="p-3.5">
-                  <div className="inline-flex items-center gap-1 text-violet- font-semibold">
+                  <div className="inline-flex items-center gap-1 text-violet-700 font-semibold">
                     <Video className="w-3.5 h-3.5" /> Zoom
                   </div>
                   {(s.meetingId || s.passcode) && (
@@ -321,12 +321,12 @@ export function TimetableView({ subtab }) {
                       href={s.zoomLink}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-2.5 py-1 bg-violet- hover:bg-violet- text-white rounded font-semibold inline-block"
+                      className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded font-semibold inline-block"
                     >
                       Start Class
                     </a>
                   ) : (
-                    <button type="button" className="px-2.5 py-1 bg-violet- text-white rounded font-semibold">
+                    <button type="button" className="px-2.5 py-1 bg-violet-600 text-white rounded font-semibold">
                       Start Class
                     </button>
                   )}
@@ -337,8 +337,8 @@ export function TimetableView({ subtab }) {
               <td className="p-3.5 font-semibold">Today 10:00</td>
               <td className="p-3.5">10-B</td>
               <td className="p-3.5">Maths</td>
-              <td className="p-3.5"><span className="inline-flex items-center gap-1 text-violet- font-semibold"><Video className="w-3.5 h-3.5" /> Zoom</span></td>
-              <td className="p-3.5 text-right"><button type="button" className="px-2.5 py-1 bg-violet- text-white rounded font-semibold">Start Class</button></td>
+              <td className="p-3.5"><span className="inline-flex items-center gap-1 text-violet-700 font-semibold"><Video className="w-3.5 h-3.5" /> Zoom</span></td>
+              <td className="p-3.5 text-right"><button type="button" className="px-2.5 py-1 bg-violet-600 text-white rounded font-semibold">Start Class</button></td>
             </tr>
             <tr>
               <td className="p-3.5 font-semibold">Today 13:00</td>
@@ -356,7 +356,7 @@ export function TimetableView({ subtab }) {
   // Default: My Timetable (read-only weekly grid)
   return (
     <div className="space-y-4">
-      <div className="bg-violet- border border-violet- rounded-xl px-4 py-2.5 text-xs text-violet- flex items-center gap-2">
+      <div className="bg-violet-50 border border-violet-200 rounded-xl px-4 py-2.5 text-xs text-violet-700 flex items-center gap-2">
         <Lock className="w-3.5 h-3.5 shrink-0" />
         <span>Read-only — master timetable editing is managed in Super Admin&apos;s timetable management.</span>
       </div>
@@ -377,11 +377,11 @@ export function TimetableView({ subtab }) {
           <tbody className="divide-y divide-slate-100">
             <tr>
               <td className="p-3 text-left font-bold">08:00 – 09:00</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet- text-violet- font-semibold">10-A</span></td>
+              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
               <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet- text-violet- font-semibold">10-A</span></td>
+              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
               <td className="p-3 text-slate-300">—</td>
-              <td className="p-3"><span className="px-2 py-1 rounded bg-violet- text-violet- font-semibold">10-A</span></td>
+              <td className="p-3"><span className="px-2 py-1 rounded bg-violet-50 text-violet-700 font-semibold">10-A</span></td>
               <td className="p-3"><span className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-semibold">10-E</span></td>
             </tr>
             <tr>
@@ -486,7 +486,7 @@ export function StudentsView({ subtab }) {
                 }
               }}
               placeholder="Search by Student ID, Name, or Phone (Press Enter)..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500"
             />
             {lookupQuery && (
               <button
@@ -508,15 +508,15 @@ export function StudentsView({ subtab }) {
                       key={s.id}
                       type="button"
                       onClick={() => selectStudentProfile(s)}
-                      className={`w-full text-left px-3 py-2 text-xs hover:bg-violet- flex items-center justify-between gap-2 ${
-                        selectedStudent.id === s.id ? 'bg-violet-/70' : ''
+                      className={`w-full text-left px-3 py-2 text-xs hover:bg-violet-50 flex items-center justify-between gap-2 ${
+                        selectedStudent.id === s.id ? 'bg-violet-50/70' : ''
                       }`}
                     >
                       <div>
                         <span className="font-semibold text-slate-900">{s.name}</span>
                         <span className="text-slate-400 ml-1.5">· {s.phone}</span>
                       </div>
-                      <span className="font-mono text-[11px] font-semibold text-violet- shrink-0">
+                      <span className="font-mono text-[11px] font-semibold text-violet-700 shrink-0">
                         {s.id} · {s.className}
                       </span>
                     </button>
@@ -538,7 +538,7 @@ export function StudentsView({ subtab }) {
               onClick={() => selectStudentProfile(s)}
               className={`px-2 py-0.5 rounded-full font-medium border transition-colors ${
                 selectedStudent.id === s.id
-                  ? 'bg-violet- border-violet- text-violet-'
+                  ? 'bg-violet-50 border-violet-200 text-violet-700'
                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -583,7 +583,7 @@ export function StudentsView({ subtab }) {
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-violet- text-white flex items-center justify-center text-base font-bold shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base font-bold shrink-0">
                       {selectedStudent.name
                         .split(' ')
                         .map((n) => n[0])
@@ -596,7 +596,7 @@ export function StudentsView({ subtab }) {
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
                           {selectedStudent.id}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-violet- text-violet- text-[11px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 text-[11px] font-semibold">
                           Class {selectedStudent.className}
                         </span>
                         <span
@@ -665,7 +665,7 @@ export function StudentsView({ subtab }) {
                 <div className="space-y-4">
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
-                      <User className="w-4 h-4 text-violet-" />
+                      <User className="w-4 h-4 text-violet-700" />
                       <span>Student &amp; Enrollment Details</span>
                     </div>
                     <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
@@ -692,7 +692,7 @@ export function StudentsView({ subtab }) {
 
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
-                      <Users className="w-4 h-4 text-violet-" />
+                      <Users className="w-4 h-4 text-violet-700" />
                       <span>Parent / Guardian Details</span>
                     </div>
                     <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
@@ -710,7 +710,7 @@ export function StudentsView({ subtab }) {
                       </div>
                       <div>
                         <div className="text-slate-400">Preferred Contact</div>
-                        <div className="font-semibold text-violet-">{selectedStudent.preferredContact}</div>
+                        <div className="font-semibold text-violet-700">{selectedStudent.preferredContact}</div>
                       </div>
                     </div>
                   </div>
@@ -721,7 +721,7 @@ export function StudentsView({ subtab }) {
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        <CreditCard className="w-4 h-4 text-violet-" />
+                        <CreditCard className="w-4 h-4 text-violet-700" />
                         <span>Payments &amp; Fees</span>
                       </div>
                       <span
@@ -757,10 +757,10 @@ export function StudentsView({ subtab }) {
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        <Award className="w-4 h-4 text-violet-" />
+                        <Award className="w-4 h-4 text-violet-700" />
                         <span>Marks &amp; Performance</span>
                       </div>
-                      <span className="text-xs font-bold text-violet-">Avg: {selectedStudent.avgMark}%</span>
+                      <span className="text-xs font-bold text-violet-700">Avg: {selectedStudent.avgMark}%</span>
                     </div>
                     {recentMarks.length === 0 ? (
                       <div className="text-xs text-slate-400">No recent marks recorded.</div>
@@ -777,7 +777,7 @@ export function StudentsView({ subtab }) {
                                 m.score >= 75
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : m.score >= 60
-                                    ? 'bg-violet- text-violet-'
+                                    ? 'bg-violet-50 text-violet-700'
                                     : 'bg-amber-50 text-amber-700'
                               }`}
                             >
@@ -795,7 +795,7 @@ export function StudentsView({ subtab }) {
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <Calendar className="w-4 h-4 text-violet-" />
+                    <Calendar className="w-4 h-4 text-violet-700" />
                     <span>Attendance Summary</span>
                   </div>
                   <span className="text-xs font-bold text-slate-700">
@@ -868,7 +868,7 @@ export function StudentsView({ subtab }) {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-violet-" />
+              <Calendar className="w-4 h-4 text-violet-700" />
               <h3 className="text-sm font-bold text-slate-900">
                 Student Attendance · {selectedStudent.name}
               </h3>
@@ -1005,7 +1005,7 @@ export function StudentsView({ subtab }) {
                 value={parentSearch}
                 onChange={(e) => setParentSearch(e.target.value)}
                 placeholder="Search by Student, Guardian, or Phone..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500"
               />
               {parentSearch && (
                 <button

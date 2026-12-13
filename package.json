@@ -15,6 +15,8 @@
     "build": "npm run install:backend && npm run install:frontend && npm run build:frontend",
     "start": "node backend/server.js",
     "dev:backend": "npm --prefix backend start",
-    "dev:frontend": "npm --prefix frontend run dev"
+    "dev:frontend": "npm --prefix frontend run dev",
+    "db:push": "npm --prefix backend run db:push",
+    "db:copy-from-mongo": "npm --prefix backend run db:copy-from-mongo"
   }
 }

@@ -42,6 +42,19 @@ import {
   resetTeacherPassword,
   sendTeacherCredentialsSms
 } from '../controllers/teacherAccountsController.js';
+import {
+  listGrades,
+  createGrade,
+  updateGrade,
+  deleteGrade,
+  listGradeSubjects,
+  createGradeSubject,
+  updateGradeSubject,
+  deleteGradeSubject,
+  listAllocatableTeachers,
+  assignTeacherToSubject,
+  removeTeacherFromSubject
+} from '../controllers/academicController.js';
 
 const router = express.Router();
 
@@ -98,6 +111,19 @@ router.post('/teacher-accounts', createTeacherAccount);
 router.put('/teacher-accounts/:id', updateTeacherAccount);
 router.post('/teacher-accounts/:id/reset-password', resetTeacherPassword);
 router.post('/teacher-accounts/:id/send-credentials', sendTeacherCredentialsSms);
+
+// Academic management: grades, subjects per grade, teacher allocation
+router.get('/academic/grades', listGrades);
+router.post('/academic/grades', createGrade);
+router.put('/academic/grades/:id', updateGrade);
+router.delete('/academic/grades/:id', deleteGrade);
+router.get('/academic/subjects', listGradeSubjects);
+router.post('/academic/subjects', createGradeSubject);
+router.put('/academic/subjects/:id', updateGradeSubject);
+router.delete('/academic/subjects/:id', deleteGradeSubject);
+router.get('/academic/teachers', listAllocatableTeachers);
+router.post('/academic/subjects/:id/teachers', assignTeacherToSubject);
+router.delete('/academic/subjects/:id/teachers/:teacherId', removeTeacherFromSubject);
 
 // Full teacher visibility (read only, nothing is written that teachers can see)
 router.get('/teachers/insights', getTeachersInsights);

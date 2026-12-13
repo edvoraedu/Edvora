@@ -42,7 +42,33 @@ if (uriToCheck.startsWith("mongodb+srv://")) {
   }
 }
 
+// DB_DRIVER=mysql (or a DATABASE_URL without MONGO_URI) stores everything in MySQL through
+// Prisma. DB_DRIVER=mongo keeps the old MongoDB Atlas connection.
+export const getDbDriver = () => {
+  const d = (process.env.DB_DRIVER || "").toLowerCase();
+  if (d === "mysql" || d === "mongo") return d;
+  if (process.env.DATABASE_URL && !(process.env.MONGO_URI || process.env.MONGODB_URI)) return "mysql";
+  return "mongo";
+};
+
+const connectMySQLDB = async () => {
+  try {
+    if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
+    console.log(`🔌 Attempting MySQL connection to: ${process.env.DATABASE_URL.replace(/\/\/[^@]*@/, "//***:***@")} ...`);
+    // Loaded only in MySQL mode, so the Mongo setup works without Prisma installed.
+    const { connectMySQL } = await import("../db/sql/index.js");
+    const { version } = await connectMySQL(mongoose);
+    console.log(`✅ Database Connected Successfully (MySQL ${version})`);
+    return true;
+  } catch (err) {
+    console.error("❌ MySQL connect error:", err.message);
+    console.error("   Check DATABASE_URL (mysql://USER:PASSWORD@HOST:3306/DBNAME) and that `npx prisma db push` was run.");
+    return false;
+  }
+};
+
 export const connectDB = async () => {
+  if (getDbDriver() === "mysql") return connectMySQLDB();
   try {
     let uri = process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/lms?directConnection=true";
     

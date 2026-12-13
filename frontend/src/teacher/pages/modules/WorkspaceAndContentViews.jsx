@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Eye, Plus, Upload, Edit, Trash2, Lock, Play, FileText, Video, Link2, Search, X, ShieldCheck } from 'lucide-react';
 import { TEACHER_CLASSES, TEACHER_STUDENTS } from '../../teacherData';
+import noDataNotice from './noDataNotice';
 import ProtectedYouTubePlayer, { extractYouTubeId } from '../../../components/ProtectedYouTubePlayer';
 
 export function WorkspaceView({ subtab }) {
@@ -36,7 +37,7 @@ export function WorkspaceView({ subtab }) {
                 <td className="p-3.5">{b.classes}</td>
                 <td className="p-3.5">{b.students}</td>
                 <td className="p-3.5 text-right">
-                  <Link to="/teacher/workspace/classes" className="text-violet- font-semibold hover:underline inline-flex items-center gap-1">
+                  <Link to="/teacher/workspace/classes" className="text-violet-700 font-semibold hover:underline inline-flex items-center gap-1">
                     <Eye className="w-3.5 h-3.5" /> View
                   </Link>
                 </td>
@@ -75,7 +76,7 @@ export function WorkspaceView({ subtab }) {
                 <td className="p-3.5">{s.classes}</td>
                 <td className="p-3.5">{s.students}</td>
                 <td className="p-3.5 text-right">
-                  <Link to="/teacher/content/course-content" className="text-violet- font-semibold hover:underline inline-flex items-center gap-1">
+                  <Link to="/teacher/content/course-content" className="text-violet-700 font-semibold hover:underline inline-flex items-center gap-1">
                     <Eye className="w-3.5 h-3.5" /> Content
                   </Link>
                 </td>
@@ -104,7 +105,7 @@ export function WorkspaceView({ subtab }) {
             <Link
               to="/teacher/content/course-content"
               state={{ courseTitle: c.title }}
-              className="w-full text-center py-2 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold"
+              className="w-full text-center py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold"
             >
               Open Course
             </Link>
@@ -115,6 +116,7 @@ export function WorkspaceView({ subtab }) {
   }
 
   if (subtab === 'class-details') {
+    if (!activeClass) return noDataNotice('No class selected yet. Open a class from My Classes to see its details.');
     const classStudents = TEACHER_STUDENTS.filter((s) => s.className === activeClass.name);
     return (
       <div className="space-y-4">
@@ -125,7 +127,7 @@ export function WorkspaceView({ subtab }) {
             </h2>
             <Link
               to="/teacher/workspace/classes"
-              className="text-xs font-semibold text-violet- hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-violet-700 hover:underline inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to My Classes
             </Link>
@@ -138,7 +140,7 @@ export function WorkspaceView({ subtab }) {
                 type="button"
                 onClick={() => setDetailTab(t)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                  detailTab === t ? 'bg-violet- text-white' : 'bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100'
+                  detailTab === t ? 'bg-violet-600 text-white' : 'bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {t}
@@ -182,7 +184,7 @@ export function WorkspaceView({ subtab }) {
                   ) : (
                     classStudents.map((s) => (
                       <tr key={s.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-mono text-violet- font-semibold">{s.id}</td>
+                        <td className="p-3 font-mono text-violet-700 font-semibold">{s.id}</td>
                         <td className="p-3 font-semibold text-slate-900">{s.name}</td>
                         <td className="p-3">{s.attendance}%</td>
                         <td className="p-3">{s.avgMark}%</td>
@@ -215,7 +217,7 @@ export function WorkspaceView({ subtab }) {
               </span>
               <Link
                 to="/teacher/content/course-content"
-                className="px-3 py-1.5 bg-violet- text-white rounded-lg font-semibold shrink-0"
+                className="px-3 py-1.5 bg-violet-600 text-white rounded-lg font-semibold shrink-0"
               >
                 Open Course Content
               </Link>
@@ -225,7 +227,7 @@ export function WorkspaceView({ subtab }) {
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div className="text-xs font-bold text-slate-700 uppercase">Quick actions</div>
             <div className="flex flex-wrap gap-2">
-              <Link to="/teacher/attendance/mark" className="px-3.5 py-2 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold">Mark Attendance</Link>
+              <Link to="/teacher/attendance/mark" className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold">Mark Attendance</Link>
               <Link to="/teacher/assignments/create" className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">Create Assignment</Link>
               <Link to="/teacher/content/materials" className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">Upload Material</Link>
             </div>
@@ -275,9 +277,9 @@ export function WorkspaceView({ subtab }) {
                   <td className="p-3.5 font-semibold text-slate-900">{s.name}</td>
                   <td className="p-3.5 text-slate-500">{s.id}</td>
                   <td className="p-3.5">{s.attendance}%</td>
-                  <td className="p-3.5 font-semibold text-violet-">{s.avgMark}</td>
+                  <td className="p-3.5 font-semibold text-violet-700">{s.avgMark}</td>
                   <td className="p-3.5 text-right">
-                    <Link to="/teacher/students/profiles" className="text-violet- font-semibold hover:underline">View profile</Link>
+                    <Link to="/teacher/students/profiles" className="text-violet-700 font-semibold hover:underline">View profile</Link>
                   </td>
                 </tr>
               ))}
@@ -295,7 +297,7 @@ export function WorkspaceView({ subtab }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-violet- border border-violet- rounded-xl px-4 py-2.5 text-xs text-violet- flex items-center gap-2">
+      <div className="bg-violet-50 border border-violet-200 rounded-xl px-4 py-2.5 text-xs text-violet-700 flex items-center gap-2">
         <Lock className="w-3.5 h-3.5 shrink-0" />
         <span><strong>Read-only scope:</strong> Only classes assigned to you appear here. Class creation/deletion is managed by Super Admin.</span>
       </div>
@@ -341,7 +343,7 @@ export function WorkspaceView({ subtab }) {
                 <td className="p-3.5">{c.students}</td>
                 <td className="p-3.5 text-slate-500">{c.schedule}</td>
                 <td className="p-3.5 text-right">
-                  <Link to="/teacher/workspace/class-details" state={{ classItem: c }} className="text-violet- font-semibold hover:underline">
+                  <Link to="/teacher/workspace/class-details" state={{ classItem: c }} className="text-violet-700 font-semibold hover:underline">
                     Details
                   </Link>
                 </td>
@@ -467,7 +469,7 @@ export function ContentView({ subtab }) {
             </button>
             <Link
               to="/teacher/workspace/courses"
-              className="px-2.5 py-1.5 bg-violet- hover:bg-violet- text-violet- rounded-lg text-xs font-semibold inline-flex items-center gap-1"
+              className="px-2.5 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Assigned Courses
             </Link>
@@ -540,7 +542,7 @@ export function ContentView({ subtab }) {
                   const file = e.dataTransfer.files?.[0];
                   if (file) handleDocumentSelect(file);
                 }}
-                className="block border-2 border-dashed border-slate-300 hover:border-violet- bg-slate-50/60 rounded-xl p-6 text-center cursor-pointer transition-colors"
+                className="block border-2 border-dashed border-slate-300 hover:border-violet-300 bg-slate-50/60 rounded-xl p-6 text-center cursor-pointer transition-colors"
               >
                 <input
                   type="file"
@@ -548,7 +550,7 @@ export function ContentView({ subtab }) {
                   className="hidden"
                   onChange={(e) => handleDocumentSelect(e.target.files?.[0])}
                 />
-                <Upload className="w-6 h-6 mx-auto text-violet- mb-1.5" />
+                <Upload className="w-6 h-6 mx-auto text-violet-700 mb-1.5" />
                 <div className="font-semibold text-slate-700">
                   Click to upload or drag &amp; drop a document
                 </div>
@@ -559,9 +561,9 @@ export function ContentView({ subtab }) {
             </div>
 
             {uploadedDoc && (
-              <div className="p-3 rounded-xl bg-violet-/70 border border-violet- flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-violet- text-white flex items-center justify-center font-bold text-[10px] uppercase shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-violet-600 text-white flex items-center justify-center font-bold text-[10px] uppercase shrink-0">
                     {uploadedDoc.ext || 'DOC'}
                   </div>
                   <div className="min-w-0">
@@ -573,7 +575,7 @@ export function ContentView({ subtab }) {
                   <button
                     type="button"
                     onClick={() => setDocPreviewOpen(true)}
-                    className="px-3 py-1.5 bg-white border border-violet- hover:bg-violet- text-violet- rounded-lg text-xs font-semibold inline-flex items-center gap-1"
+                    className="px-3 py-1.5 bg-white border border-violet-200 hover:bg-violet-100 text-violet-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
                   >
                     <Eye className="w-3.5 h-3.5" /> Preview
                   </button>
@@ -626,7 +628,7 @@ export function ContentView({ subtab }) {
                   <button
                     type="button"
                     onClick={() => setShowYoutubePreview((v) => !v)}
-                    className="px-3 py-2 bg-violet- hover:bg-violet- text-violet- rounded-lg font-semibold inline-flex items-center gap-1 shrink-0"
+                    className="px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg font-semibold inline-flex items-center gap-1 shrink-0"
                   >
                     <Eye className="w-3.5 h-3.5" /> {showYoutubePreview ? 'Hide Preview' : 'Preview Player'}
                   </button>
@@ -667,7 +669,7 @@ export function ContentView({ subtab }) {
                 }
                 setSavedMsg('Lesson published to assigned students!');
               }}
-              className="px-3.5 py-2 bg-violet- text-white rounded-lg text-xs font-semibold"
+              className="px-3.5 py-2 bg-violet-600 text-white rounded-lg text-xs font-semibold"
             >
               Publish
             </button>
@@ -688,7 +690,7 @@ export function ContentView({ subtab }) {
                   <a
                     href={uploadedDoc.url}
                     download={uploadedDoc.name}
-                    className="px-3 py-1.5 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold"
+                    className="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold"
                   >
                     Download
                   </a>
@@ -715,7 +717,7 @@ export function ContentView({ subtab }) {
                   </pre>
                 ) : (
                   <div className="h-[320px] flex flex-col items-center justify-center p-6 text-center space-y-3">
-                    <FileText className="w-12 h-12 text-violet-" />
+                    <FileText className="w-12 h-12 text-violet-700" />
                     <div>
                       <div className="text-sm font-bold text-slate-900">{uploadedDoc.name}</div>
                       <p className="text-xs text-slate-500 mt-1">
@@ -727,7 +729,7 @@ export function ContentView({ subtab }) {
                       target="_blank"
                       rel="noreferrer"
                       download={uploadedDoc.name}
-                      className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold"
+                      className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold"
                     >
                       Open / Download File
                     </a>
@@ -752,7 +754,7 @@ export function ContentView({ subtab }) {
         {videos.map((v) => (
           <div key={v.title} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="h-32 bg-slate-900 flex items-center justify-center text-white">
-              <Play className="w-8 h-8 text-violet-" />
+              <Play className="w-8 h-8 text-violet-700" />
             </div>
             <div className="p-4 flex items-center justify-between">
               <div>
@@ -776,8 +778,8 @@ export function ContentView({ subtab }) {
             <input type="text" placeholder="Material Title" className="border border-slate-200 rounded-lg px-2.5 py-2" />
             <select className="border border-slate-200 rounded-lg px-2.5 py-2"><option>PDF</option><option>Slides</option><option>Worksheet</option></select>
           </div>
-          <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center text-xs text-slate-500 hover:border-violet- cursor-pointer">
-            <Upload className="w-6 h-6 mx-auto text-violet- mb-2" />
+          <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center text-xs text-slate-500 hover:border-violet-300 cursor-pointer">
+            <Upload className="w-6 h-6 mx-auto text-violet-700 mb-2" />
             Drag &amp; drop file here, or click to browse
           </div>
         </div>
@@ -797,7 +799,7 @@ export function ContentView({ subtab }) {
           </Link>
           <Link
             to="/teacher/content/create-lesson"
-            className="px-3 py-1.5 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+            className="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" /> Create New Lesson
           </Link>
@@ -813,7 +815,7 @@ export function ContentView({ subtab }) {
               type="button"
               onClick={() => setSelectedModule(m)}
               className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold ${
-                selectedModule === m ? 'bg-violet- text-violet-' : 'hover:bg-slate-50 text-slate-700'
+                selectedModule === m ? 'bg-violet-50 text-violet-700' : 'hover:bg-slate-50 text-slate-700'
               }`}
             >
               ▸ {m}
@@ -822,7 +824,7 @@ export function ContentView({ subtab }) {
           <button
             type="button"
             onClick={openAddModuleModal}
-            className="mt-2 w-full inline-flex items-center justify-center gap-1 py-2 border border-dashed border-slate-300 rounded-lg text-xs font-semibold text-slate-600 hover:border-violet- hover:text-violet-"
+            className="mt-2 w-full inline-flex items-center justify-center gap-1 py-2 border border-dashed border-slate-300 rounded-lg text-xs font-semibold text-slate-600 hover:border-violet-300 hover:text-violet-600"
           >
             <Plus className="w-3.5 h-3.5" /> Add Module
           </button>
@@ -830,7 +832,7 @@ export function ContentView({ subtab }) {
         <div className="md:col-span-2 bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">Lessons in {selectedModule}</h3>
-            <Link to="/teacher/content/create-lesson" className="px-3 py-1.5 bg-violet- text-white rounded-lg text-xs font-semibold">
+            <Link to="/teacher/content/create-lesson" className="px-3 py-1.5 bg-violet-600 text-white rounded-lg text-xs font-semibold">
               + Add Lesson
             </Link>
           </div>
@@ -844,10 +846,10 @@ export function ContentView({ subtab }) {
               return (
                 <div key={l.title} className="py-3 flex items-center justify-between">
                   <span className="flex items-center gap-2 font-medium text-slate-800">
-                    <Icon className="w-4 h-4 text-violet-" /> {l.title}
+                    <Icon className="w-4 h-4 text-violet-700" /> {l.title}
                   </span>
                   <div className="flex gap-2 text-slate-400">
-                    <Eye className="w-3.5 h-3.5 hover:text-violet- cursor-pointer" />
+                    <Eye className="w-3.5 h-3.5 hover:text-violet-600 cursor-pointer" />
                     <Edit className="w-3.5 h-3.5 hover:text-amber-600 cursor-pointer" />
                     <Trash2 className="w-3.5 h-3.5 hover:text-rose-600 cursor-pointer" />
                   </div>
@@ -927,7 +929,7 @@ export function ContentView({ subtab }) {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold"
+                className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
               >
                 Create Module
               </button>

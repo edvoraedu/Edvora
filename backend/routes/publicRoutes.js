@@ -67,7 +67,7 @@ export const getPublicTeachers = async (req, res) => {
     // Fetch subjects and published courses conducted by each teacher
     const teacherIds = teachers.map(t => t._id);
     const [subjectsDocs, publishedCourses] = await Promise.all([
-      Subject.find({ conductedBy: { $in: teacherIds } }).select('conductedBy name grade code').lean(),
+      Subject.find({ conductedBy: { $in: teacherIds }, status: { $ne: 'inactive' } }).select('conductedBy name grade code').lean(),
       Course.find({ status: 'published', teacherId: { $in: teacherIds } }).select('teacherId grade subjectId title').lean()
     ]);
 
@@ -176,7 +176,7 @@ export const getPublicTeacher = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Teacher not found' });
     }
     const [assignedSubjects, courses] = await Promise.all([
-      Subject.find({ conductedBy: teacher._id }).select('name grade code').lean(),
+      Subject.find({ conductedBy: teacher._id, status: { $ne: 'inactive' } }).select('name grade code').lean(),
       Course.find({ teacherId: teacher._id, status: 'published' })
         .populate('subjectId', 'name grade')
         .select('title description grade medium classType thumbnail duration totalLessons price subjectId createdAt')
@@ -301,7 +301,7 @@ export const getPublicFilters = async (req, res) => {
     const streams = await Course.distinct('subjectStream', { status: 'published' });
 
     // Get unique subjects
-    const subjects = await Subject.find({}).select('name code grade').sort({ name: 1 });
+    const subjects = await Subject.find({ status: { $ne: 'inactive' } }).select('name code grade').sort({ name: 1 });
 
     // Get active teachers
     const teachers = await Employee.find({

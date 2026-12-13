@@ -5,6 +5,8 @@ import { WorkspaceView, ContentView } from './modules/WorkspaceAndContentViews';
 import { TeacherLessonVideosView, TeacherVideoMonitoringView } from './modules/TeacherVideoViews';
 import { TimetableView, StudentsView } from './modules/TimetableAndStudentViews';
 import TeacherLiveClassesView from './modules/TeacherLiveClassesView';
+import TeacherMySubjectsView from './modules/TeacherMySubjectsView';
+import TeacherLessonBuilderView from './modules/TeacherLessonBuilderView';
 import { AttendanceView, AssignmentsView } from './modules/AttendanceAndAssignmentViews';
 import { ExamsView, PerformanceView } from './modules/ExamsAndPerformanceViews';
 import { FeesView, CommsView, CertsView, AccountView } from './modules/FeesCommsCertsAccountViews';
@@ -34,6 +36,8 @@ export default function TeacherModulePage({ moduleId }) {
   if (moduleId === 'content' && activeSubtab === 'videos') ViewComponent = TeacherLessonVideosView;
   if (moduleId === 'content' && activeSubtab === 'video-monitoring') ViewComponent = TeacherVideoMonitoringView;
   if (moduleId === 'timetable' && (activeSubtab === 'upcoming' || activeSubtab === 'create-live')) ViewComponent = TeacherLiveClassesView;
+  if (moduleId === 'workspace' && activeSubtab === 'subjects') ViewComponent = TeacherMySubjectsView;
+  if (moduleId === 'content' && activeSubtab === 'create-lesson') ViewComponent = TeacherLessonBuilderView;
 
   return (
     <div className="space-y-5">

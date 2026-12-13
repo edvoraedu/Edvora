@@ -6,7 +6,11 @@
   "scripts": {
     "start": "nodemon -e js,mjs,cjs,json,env server.js",
     "create-admin": "node scripts/createAdmin.js",
-    "backup": "node scripts/exportBackup.js"
+    "backup": "node scripts/exportBackup.js",
+    "postinstall": "prisma generate",
+    "db:schema": "node scripts/sql/genSchema.mjs models > prisma/schema.prisma",
+    "db:push": "prisma db push",
+    "db:copy-from-mongo": "node scripts/migrateMongoToMysql.js"
   },
   "repository": {
     "type": "git",
@@ -23,13 +27,17 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.956.0",
     "@aws-sdk/s3-request-presigner": "^3.956.0",
+    "@prisma/client": "^6.19.3",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",
+    "mingo": "^6.7.2",
+    "mongodb": "^6.20.0",
     "mongoose": "^8.19.2",
-    "multer": "^1.4.5-lts.1"
+    "multer": "^1.4.5-lts.1",
+    "prisma": "^6.19.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.10"

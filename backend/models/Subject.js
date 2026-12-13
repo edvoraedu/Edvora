@@ -16,6 +16,18 @@ const subjectSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  // Set when this subject was allocated from Academic Management (Grades & Subjects)
+  gradeId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Grade',
+    default: null
+  },
+  gradeSubjectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'GradeSubject',
+    default: null,
+    index: true
+  },
   monthlyFee: {
     type: Number,
     min: 0,

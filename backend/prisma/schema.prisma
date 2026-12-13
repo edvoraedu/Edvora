@@ -1,0 +1,1012 @@
+// Generated from the Mongoose models by scripts/sql/genSchema.mjs (npm run db:schema).
+// ids are strings so existing MongoDB ObjectIds (24 hex chars) carry over unchanged.
+// Embedded arrays / sub-documents are stored as JSON columns.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider     = "mysql"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+model Admin {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  email String? @db.VarChar(255)
+  password String? @db.VarChar(255)
+  role String? @default("admin") @db.VarChar(255)
+  status String? @default("active") @db.VarChar(255)
+  profileImage String? @db.Text
+  phone String? @default("") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([email])
+
+  @@map("admins")
+}
+
+model Advance {
+  id String @id @default(cuid()) @db.VarChar(36)
+  employeeId String? @db.VarChar(36)
+  amount Float?
+  date DateTime @default(now()) @db.DateTime(3)
+  method String? @default("one month") @db.VarChar(255)
+  months Float? @default(1)
+  deductMonth String? @db.VarChar(255)
+  reason String? @db.Text
+  status String? @default("active") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+
+  @@map("advances")
+}
+
+model Assignment {
+  id String @id @default(cuid()) @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  lessonId String? @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  instructions String? @db.Text
+  attachments Json?
+  dueDate DateTime? @db.DateTime(3)
+  maxMarks Float? @default(100)
+  submissionType String? @default("file") @db.VarChar(255)
+  allowLateSubmission Boolean? @default(false)
+  latePenalty Float? @default(0)
+  status String? @default("draft") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([courseId, status])
+  @@index([teacherId, status])
+  @@index([dueDate])
+
+  @@map("assignments")
+}
+
+model AssignmentSubmission {
+  id String @id @default(cuid()) @db.VarChar(36)
+  assignmentId String? @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  textSubmission String? @db.Text
+  attachments Json?
+  submittedAt DateTime? @default(now()) @db.DateTime(3)
+  isLate Boolean? @default(false)
+  lateDays Float? @default(0)
+  marks Float?
+  maxMarks Float? @default(100)
+  grade String? @default("") @db.VarChar(255)
+  feedback String? @db.Text
+  feedbackAttachments Json?
+  gradedAt DateTime? @db.DateTime(3)
+  gradedBy String? @db.VarChar(36)
+  status String? @default("draft") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([assignmentId, studentId])
+  @@index([studentId, status])
+  @@index([assignmentId, status])
+
+  @@map("assignmentsubmissions")
+}
+
+model Attempt {
+  id String @id @default(cuid()) @db.VarChar(36)
+  classId String? @db.VarChar(36)
+  studentId String? @db.VarChar(255)
+  studentName String? @db.VarChar(255)
+  studentEmail String? @db.VarChar(255)
+  status String? @default("active") @db.VarChar(255)
+  attendance String? @default("pending") @db.VarChar(255)
+  leftAt DateTime? @db.DateTime(3)
+  attendanceMarkedAt DateTime? @db.DateTime(3)
+  sessionDate String? @db.VarChar(255)
+  classMode String? @db.VarChar(255)
+  subjectName String? @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@index([classId, studentId])
+  @@index([classId, status])
+  @@index([studentId, status])
+
+  @@map("attempts")
+}
+
+model Attendance {
+  id String @id @default(cuid()) @db.VarChar(36)
+  userId String? @db.VarChar(36)
+  userModel String? @db.VarChar(255)
+  userName String? @db.VarChar(255)
+  userEmail String? @db.VarChar(255)
+  userRole String? @default("Staff") @db.VarChar(255)
+  date String? @db.VarChar(255)
+  clockIn DateTime? @db.DateTime(3)
+  clockOut DateTime? @db.DateTime(3)
+  breaks Json?
+  totalBreakMinutes Float? @default(0)
+  workedMinutes Float? @default(0)
+  status String? @default("working") @db.VarChar(255)
+  notes String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([date])
+  @@unique([userId, date])
+
+  @@map("attendances")
+}
+
+model AuditLog {
+  id String @id @default(cuid()) @db.VarChar(36)
+  action String? @db.VarChar(255)
+  category String? @default("admin") @db.VarChar(255)
+  actorId String? @db.VarChar(36)
+  actorName String? @default("System") @db.VarChar(255)
+  actorRole String? @default("super_admin") @db.VarChar(255)
+  targetType String? @default("") @db.VarChar(255)
+  targetId String? @default("") @db.VarChar(255)
+  details String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([createdAt])
+  @@index([category])
+
+  @@map("auditlogs")
+}
+
+model ChatMessage {
+  id String @id @default(cuid()) @db.VarChar(36)
+  senderId String? @db.VarChar(36)
+  senderModel String? @db.VarChar(255)
+  senderName String? @db.VarChar(255)
+  senderRole String? @default("student") @db.VarChar(255)
+  senderAvatar String? @default("") @db.VarChar(255)
+  recipientId String? @db.VarChar(36)
+  recipientModel String? @db.VarChar(255)
+  recipientName String? @db.VarChar(255)
+  recipientRole String? @default("teacher") @db.VarChar(255)
+  recipientAvatar String? @default("") @db.VarChar(255)
+  subjectName String? @default("") @db.VarChar(255)
+  message String? @db.Text
+  fileUrl String? @db.Text
+  fileName String? @default("") @db.VarChar(255)
+  fileType String? @default("") @db.VarChar(255)
+  fileSize Float? @default(0)
+  read Boolean? @default(false)
+  readAt DateTime? @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([senderId, recipientId, createdAt])
+  @@index([recipientId, senderId, createdAt])
+  @@index([recipientId, read])
+
+  @@map("chatmessages")
+}
+
+model Class {
+  id String @id @default(cuid()) @db.VarChar(36)
+  subjectId String? @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  date String? @db.VarChar(255)
+  time String? @db.VarChar(255)
+  startTime String? @db.VarChar(255)
+  endTime String? @db.VarChar(255)
+  classType String? @default("Physical") @db.VarChar(255)
+  onlineLink String? @db.Text
+  topic String? @default("") @db.VarChar(255)
+  grade String? @default("Grade 10") @db.VarChar(255)
+  status String? @default("scheduled") @db.VarChar(255)
+  startedAt DateTime? @db.DateTime(3)
+  breakStatus String? @default("none") @db.VarChar(255)
+  breakStartTime DateTime? @db.DateTime(3)
+  breaks Json?
+  totalBreakDuration Float? @default(0)
+  isDeleted Boolean? @default(false)
+  deletedAt DateTime? @db.DateTime(3)
+  recording String? @db.Text
+  recording_thumbnail String? @db.Text
+  recording_status String? @default("draft") @db.VarChar(255)
+  published_at DateTime? @db.DateTime(3)
+  recording_title String? @default("") @db.VarChar(255)
+  recording_duration String? @default("") @db.VarChar(255)
+  recording_expires_at DateTime? @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+
+  @@map("classes")
+}
+
+model Course {
+  id String @id @default(cuid()) @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  subjectId String? @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  grade String? @default("") @db.VarChar(255)
+  medium String? @default("English") @db.VarChar(255)
+  classType String? @default("Online") @db.VarChar(255)
+  thumbnail String? @db.Text
+  duration String? @default("") @db.VarChar(255)
+  totalLessons Float? @default(0)
+  status String? @default("draft") @db.VarChar(255)
+  enrolledStudents Json?
+  enrollmentLimit Float?
+  price Float? @default(0)
+  syllabus String? @db.Text
+  prerequisites Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([teacherId, status])
+  @@index([subjectId, status])
+  @@index([grade, status])
+
+  @@map("courses")
+}
+
+model CourseEnrollment {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  enrolledBy String? @db.VarChar(36)
+  enrollmentType String? @default("self") @db.VarChar(255)
+  status String? @default("pending") @db.VarChar(255)
+  approvedBy String? @db.VarChar(36)
+  approvedAt DateTime? @db.DateTime(3)
+  rejectionReason String? @db.Text
+  progress Float? @default(0)
+  completedLessons Json?
+  totalLessons Float? @default(0)
+  enrolledAt DateTime? @default(now()) @db.DateTime(3)
+  completedAt DateTime? @db.DateTime(3)
+  lastAccessedAt DateTime? @default(now()) @db.DateTime(3)
+  certificateIssued Boolean? @default(false)
+  certificateIssuedAt DateTime? @db.DateTime(3)
+  certificateId String? @default("") @db.VarChar(255)
+  notes String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([studentId, courseId])
+  @@index([studentId, status])
+  @@index([courseId, status])
+
+  @@map("courseenrollments")
+}
+
+model Employee {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  email String? @db.VarChar(255)
+  password String? @db.VarChar(255)
+  role String? @db.VarChar(255)
+  teacherCode String? @db.VarChar(255)
+  subjects Json?
+  grades Json?
+  createdByAdmin Boolean? @default(false)
+  credentialsSmsSentAt DateTime? @db.DateTime(3)
+  lastLoginAt DateTime? @db.DateTime(3)
+  profileImage String? @db.Text
+  nameSinhala String? @default("") @db.VarChar(255)
+  nameWeb String? @default("") @db.VarChar(255)
+  qualifications String? @db.Text
+  bio String? @db.Text
+  bioSinhala String? @db.Text
+  classDescription String? @db.Text
+  classDescriptionSinhala String? @db.Text
+  subjectIntroduction String? @db.Text
+  subjectIntroductionSinhala String? @db.Text
+  classLogo String? @db.Text
+  facebookLink String? @default("") @db.VarChar(255)
+  tiktokLink String? @default("") @db.VarChar(255)
+  websiteLink String? @default("") @db.VarChar(255)
+  instagramLink String? @default("") @db.VarChar(255)
+  youtubeLink String? @default("") @db.VarChar(255)
+  subjectStream String? @default("") @db.VarChar(255)
+  isPublicProfile Boolean? @default(true)
+  phone String? @default("") @db.VarChar(255)
+  basicSalary Float? @default(0)
+  bankName String? @default("") @db.VarChar(255)
+  branchName String? @default("") @db.VarChar(255)
+  accountNumber String? @default("") @db.VarChar(255)
+  accountHolderName String? @default("") @db.VarChar(255)
+  commission Float? @default(0)
+  commissionPercentage Float? @default(60)
+  monthlyCommissions Json?
+  salaryPayments Json?
+  permissions Json?
+  status String? @default("active") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@unique([email])
+  @@unique([teacherCode])
+
+  @@map("employees")
+}
+
+model Exam {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  studentIdNumber String? @db.VarChar(255)
+  studentName String? @db.VarChar(255)
+  grade String? @db.VarChar(255)
+  subject String? @db.VarChar(255)
+  subjectId String? @db.VarChar(36)
+  examName String? @db.VarChar(255)
+  examDate DateTime? @db.DateTime(3)
+  examTime String? @db.VarChar(255)
+  startTime String? @db.VarChar(255)
+  endTime String? @db.VarChar(255)
+  examHall String? @db.VarChar(255)
+  attendance String? @default("Attended") @db.VarChar(255)
+  teacherName String? @db.VarChar(255)
+  guardianContact String? @db.VarChar(255)
+  title String? @db.VarChar(255)
+  firstName String? @db.VarChar(255)
+  lastName String? @db.VarChar(255)
+  otherNames String? @db.VarChar(255)
+  familyName String? @db.VarChar(255)
+  email String? @db.VarChar(255)
+  dateOfBirth DateTime? @db.DateTime(3)
+  birthDay String? @db.VarChar(255)
+  birthMonth String? @db.VarChar(255)
+  birthYear String? @db.VarChar(255)
+  gender String? @db.VarChar(255)
+  telephone String? @db.VarChar(255)
+  mobile String? @db.VarChar(255)
+  specialNeeds String? @db.VarChar(255)
+  specialNeedsDetails String? @db.Text
+  guardianFirstName String? @db.VarChar(255)
+  guardianLastName String? @db.VarChar(255)
+  guardianTelephone String? @db.VarChar(255)
+  guardianMobile String? @db.VarChar(255)
+  ukVisa String? @db.VarChar(255)
+  exams Json?
+  candidateIdNumber String? @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("exams")
+}
+
+model ExamPaper {
+  id String @id @default(cuid()) @db.VarChar(36)
+  title String? @db.VarChar(255)
+  subject String? @db.VarChar(255)
+  subjectId String? @db.VarChar(36)
+  grade String? @db.VarChar(255)
+  examType String? @default("1st Term Test") @db.VarChar(255)
+  targetStudentType String? @default("Online") @db.VarChar(255)
+  date DateTime? @db.DateTime(3)
+  startTime String? @db.VarChar(255)
+  endTime String? @db.VarChar(255)
+  duration Float? @default(60)
+  totalMarks Float? @default(0)
+  passMark Float? @default(0)
+  instructions String? @db.Text
+  teacherName String? @db.VarChar(255)
+  questions Json?
+  status String? @default("Published") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("exampapers")
+}
+
+model ExamPaperSubmission {
+  id String @id @default(cuid()) @db.VarChar(36)
+  examPaperId Json?
+  paperTitle String? @db.VarChar(255)
+  subject String? @db.VarChar(255)
+  grade String? @db.VarChar(255)
+  examType String? @db.VarChar(255)
+  teacherName String? @db.VarChar(255)
+  studentId String? @db.VarChar(255)
+  studentName String? @db.VarChar(255)
+  studentEmail String? @db.VarChar(255)
+  answers Json?
+  totalMarks Float? @default(0)
+  earnedMarks Float? @default(0)
+  autoGradedMarks Float? @default(0)
+  percentage Float? @default(0)
+  passed Boolean? @default(false)
+  passMark Float? @default(0)
+  status String? @default("Submitted") @db.VarChar(255)
+  tabSwitchCount Float? @default(0)
+  antiCheatFlags Json?
+  wasTerminatedForCheating Boolean? @default(false)
+  submittedAt DateTime? @default(now()) @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([studentId])
+
+  @@map("exampapersubmissions")
+}
+
+model Expense {
+  id String @id @default(cuid()) @db.VarChar(36)
+  year String? @db.VarChar(255)
+  month String? @db.VarChar(255)
+  type String? @db.VarChar(255)
+  price Float?
+  paymentStatus String? @default("Paid") @db.VarChar(255)
+  paymentMethod String? @default("Cash") @db.VarChar(255)
+  paymentDate DateTime? @default(now()) @db.DateTime(3)
+  reference String? @default("") @db.VarChar(255)
+  notes String? @db.Text
+  bankName String? @default("") @db.VarChar(255)
+  accountNumber String? @default("") @db.VarChar(255)
+  chequeNumber String? @default("") @db.VarChar(255)
+  chequeDate DateTime? @db.DateTime(3)
+  cardType String? @default("") @db.VarChar(255)
+  cardLast4 String? @default("") @db.VarChar(255)
+  cardId String? @db.VarChar(36)
+  cardName String? @default("") @db.VarChar(255)
+  onlinePlatform String? @default("") @db.VarChar(255)
+  receiptNumber String? @default("") @db.VarChar(255)
+  payeeName String? @default("") @db.VarChar(255)
+  createdBy String? @db.VarChar(36)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([year, month, type])
+
+  @@map("expenses")
+}
+
+model ExtraIncome {
+  id String @id @default(cuid()) @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  amount Float?
+  year String? @db.VarChar(255)
+  month String? @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+
+  @@map("extraincomes")
+}
+
+model Grade {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  nameKey String? @db.VarChar(255)
+  description String? @db.Text
+  order Float? @default(0)
+  status String? @default("active") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([nameKey])
+
+  @@map("grades")
+}
+
+model GradeSubject {
+  id String @id @default(cuid()) @db.VarChar(36)
+  gradeId String? @db.VarChar(36)
+  name String? @db.VarChar(255)
+  nameKey String? @db.VarChar(255)
+  description String? @db.Text
+  monthlyFee Float? @default(0)
+  status String? @default("active") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([gradeId])
+  @@unique([gradeId, nameKey])
+
+  @@map("gradesubjects")
+}
+
+model InstituteCard {
+  id String @id @default(cuid()) @db.VarChar(36)
+  cardLabel String? @db.VarChar(255)
+  bankName String? @db.VarChar(255)
+  cardType String? @default("Visa") @db.VarChar(255)
+  cardNumber String? @default("") @db.VarChar(255)
+  cardLast4 String? @db.VarChar(255)
+  cardHolder String? @default("Educo Institute") @db.VarChar(255)
+  expiry String? @default("12/28") @db.VarChar(255)
+  cardColor String? @default("blue") @db.VarChar(255)
+  isDefault Boolean? @default(false)
+  createdBy String? @db.VarChar(36)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("institutecards")
+}
+
+model LeavePolicy {
+  id String @id @default(cuid()) @db.VarChar(36)
+  role String? @db.VarChar(255)
+  allowedLeaves Float @default(2)
+  period String? @default("monthly") @db.VarChar(255)
+  deductionType String? @default("fixed") @db.VarChar(255)
+  deductionRate Float? @default(0)
+  description String? @db.Text
+  isActive Boolean? @default(true)
+  updatedBy Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([role])
+
+  @@map("leavepolicies")
+}
+
+model LeaveRequest {
+  id String @id @default(cuid()) @db.VarChar(36)
+  userId String? @db.VarChar(36)
+  userModel String? @db.VarChar(255)
+  userName String? @db.VarChar(255)
+  userEmail String? @db.VarChar(255)
+  userRole String? @default("Staff") @db.VarChar(255)
+  leaveType String @default("Annual") @db.VarChar(255)
+  startDate String? @db.VarChar(255)
+  endDate String? @db.VarChar(255)
+  totalDays Float?
+  reason String? @db.Text
+  status String? @default("Pending") @db.VarChar(255)
+  actionedBy Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("leaverequests")
+}
+
+model Lesson {
+  id String @id @default(cuid()) @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  content String? @db.Text
+  videoUrl String? @db.Text
+  videoType String? @default("none") @db.VarChar(255)
+  videoThumbnail String? @db.Text
+  originalVideoUrl String? @db.Text
+  videoProvider String? @default("none") @db.VarChar(255)
+  videoProviderId String? @default("") @db.VarChar(255)
+  videoHlsUrl String? @db.Text
+  videoDashUrl String? @db.Text
+  enableDrm Boolean? @default(false)
+  drmKey String? @default("") @db.VarChar(255)
+  videoStatus String? @default("available") @db.VarChar(255)
+  videoDurationSeconds Float? @default(0)
+  topic String? @default("") @db.VarChar(255)
+  accessStartAt DateTime? @db.DateTime(3)
+  accessEndAt DateTime? @db.DateTime(3)
+  maxViewsPerStudent Float? @default(0)
+  watermarkEnabled Boolean? @default(true)
+  downloadProtected Boolean? @default(true)
+  duration Float? @default(0)
+  order Float? @default(0)
+  materials Json?
+  isPreview Boolean? @default(false)
+  status String? @default("draft") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([courseId, order])
+  @@index([courseId, status])
+
+  @@map("lessons")
+}
+
+model LessonProgress {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  lessonId String? @db.VarChar(36)
+  completed Boolean? @default(false)
+  completedAt DateTime? @db.DateTime(3)
+  timeSpent Float? @default(0)
+  lastAccessedAt DateTime? @default(now()) @db.DateTime(3)
+  videoProgress Float? @default(0)
+  materialsViewed Json?
+  quizScore Float?
+  quizPassed Boolean? @default(false)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([studentId, courseId, lessonId])
+  @@index([studentId, courseId])
+  @@index([lessonId, completed])
+
+  @@map("lessonprogresses")
+}
+
+model LiveClass {
+  id String @id @default(cuid()) @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  topic String? @default("") @db.VarChar(255)
+  startAt DateTime? @db.DateTime(3)
+  durationMinutes Float? @default(60)
+  joinOpensMinutesBefore Float? @default(15)
+  zoomJoinUrl String? @db.Text
+  zoomMeetingId String? @default("") @db.VarChar(255)
+  zoomPasscode String? @default("") @db.VarChar(255)
+  status String? @default("scheduled") @db.VarChar(255)
+  joinCount Float? @default(0)
+  joinedStudents Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([courseId, startAt])
+  @@index([teacherId, startAt])
+
+  @@map("liveclasses")
+}
+
+model Marks {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  examType String? @default("1st Term Test") @db.VarChar(255)
+  subjects Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("marks")
+}
+
+model Notice {
+  id String @id @default(cuid()) @db.VarChar(36)
+  title String? @db.VarChar(255)
+  content String? @db.Text
+  category String? @default("General") @db.VarChar(255)
+  priority String? @default("Normal") @db.VarChar(255)
+  targetAudience String? @default("all") @db.VarChar(255)
+  targetGrade String? @db.VarChar(255)
+  targetSubject String? @db.VarChar(255)
+  targetSubjectId String? @db.VarChar(36)
+  isPinned Boolean? @default(false)
+  status String? @default("Active") @db.VarChar(255)
+  expiresAt DateTime? @db.DateTime(3)
+  attachment String? @db.Text
+  postedBy String? @default("Administration") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([status, isPinned, createdAt])
+  @@index([targetAudience, targetGrade])
+
+  @@map("notices")
+}
+
+model Notification {
+  id String @id @default(cuid()) @db.VarChar(36)
+  recipient String? @db.VarChar(36)
+  targetAudience String? @default("student") @db.VarChar(255)
+  targetGrade String? @db.VarChar(255)
+  targetSubject String? @db.VarChar(255)
+  targetSubjectId String? @db.VarChar(36)
+  title String? @db.VarChar(255)
+  message String? @db.Text
+  type String? @default("system") @db.VarChar(255)
+  relatedId String? @db.VarChar(36)
+  relatedModel String? @db.VarChar(255)
+  readBy Json?
+  read Boolean? @default(false)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@index([recipient, createdAt])
+  @@index([targetAudience, createdAt])
+
+  @@map("notifications")
+}
+
+model Payment {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  studentIdNumber String? @db.VarChar(255)
+  subjects Json?
+  totalAmount Float?
+  month String? @db.VarChar(255)
+  paymentType String? @default("Monthly Fee") @db.VarChar(255)
+  purpose String? @default("") @db.VarChar(255)
+  receiptNumber String? @default("") @db.VarChar(255)
+  admissionFee Float? @default(0)
+  monthlyFee Float? @default(0)
+  paymentStatus String? @default("Paid") @db.VarChar(255)
+  paymentMethod String @default("Cash") @db.VarChar(255)
+  paymentDate DateTime? @db.DateTime(3)
+  cardType String? @default("Full Card") @db.VarChar(255)
+  notes String? @db.Text
+  createdBy String? @db.VarChar(36)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([studentId, month])
+  @@index([paymentDate])
+
+  @@map("payments")
+}
+
+model Quiz {
+  id String @id @default(cuid()) @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  lessonId String? @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  title String? @db.VarChar(255)
+  description String? @db.Text
+  instructions String? @db.Text
+  questions Json?
+  timeLimit Float? @default(0)
+  maxAttempts Float? @default(1)
+  passingScore Float? @default(50)
+  shuffleQuestions Boolean? @default(false)
+  showResults String? @default("immediately") @db.VarChar(255)
+  allowReview Boolean? @default(true)
+  startDate DateTime? @db.DateTime(3)
+  endDate DateTime? @db.DateTime(3)
+  status String? @default("draft") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([courseId, status])
+  @@index([teacherId, status])
+  @@index([startDate, endDate])
+
+  @@map("quizzes")
+}
+
+model QuizSubmission {
+  id String @id @default(cuid()) @db.VarChar(36)
+  quizId String? @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  answers Json?
+  startTime DateTime? @default(now()) @db.DateTime(3)
+  submitTime DateTime? @db.DateTime(3)
+  timeTaken Float? @default(0)
+  totalMarks Float? @default(0)
+  maxMarks Float? @default(0)
+  percentage Float? @default(0)
+  grade String? @default("") @db.VarChar(255)
+  passed Boolean? @default(false)
+  attemptNumber Float? @default(1)
+  status String? @default("in_progress") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([quizId, studentId])
+  @@index([studentId, status])
+  @@index([quizId, status])
+
+  @@map("quizsubmissions")
+}
+
+model Role {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  description String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@unique([name])
+
+  @@map("roles")
+}
+
+model Settings {
+  id String @id @default(cuid()) @db.VarChar(36)
+  instituteName String? @default("Educo") @db.VarChar(255)
+  instituteLogo String? @db.Text
+  landingPageConfig Json?
+  themeConfig Json?
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("settings")
+}
+
+model SocialAnalytics {
+  id String @id @default(cuid()) @db.VarChar(36)
+  platforms Json?
+  lastUpdated DateTime? @default(now()) @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+
+  @@map("socialanalytics")
+}
+
+model Student {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  firstName String? @db.VarChar(255)
+  lastName String? @db.VarChar(255)
+  studentId String? @db.VarChar(255)
+  email String? @db.VarChar(255)
+  birthday DateTime? @db.DateTime(3)
+  gender String? @default("Other") @db.VarChar(255)
+  nic String? @db.VarChar(255)
+  whatsappNumber String? @db.VarChar(255)
+  school String? @db.VarChar(255)
+  grade String? @db.VarChar(255)
+  stream String? @db.VarChar(255)
+  medium String? @db.VarChar(255)
+  mobile String? @db.VarChar(255)
+  address String? @db.Text
+  city String? @db.VarChar(255)
+  district String? @db.VarChar(255)
+  profileImage String? @db.Text
+  guardianName String? @db.VarChar(255)
+  guardianRelationship String? @db.VarChar(255)
+  guardianTelephone String? @db.VarChar(255)
+  guardianEmail String? @db.VarChar(255)
+  guardianAddress String? @db.Text
+  guardianFirstName String? @db.VarChar(255)
+  guardianLastName String? @db.VarChar(255)
+  subject String? @db.VarChar(255)
+  teacherName String? @db.VarChar(255)
+  classType String? @default("Online") @db.VarChar(255)
+  classDay String? @db.VarChar(255)
+  classTime String? @db.VarChar(255)
+  classLocation String? @db.VarChar(255)
+  username String? @db.VarChar(255)
+  password String? @db.VarChar(255)
+  registrationDate DateTime? @default(now()) @db.DateTime(3)
+  registrationStatus String? @default("Pending") @db.VarChar(255)
+  cardType String? @default("Full Card") @db.VarChar(255)
+  feeConcession Json?
+  paymentStatus String? @default("Pending") @db.VarChar(255)
+  admissionFee Float? @default(0)
+  monthlyClassFee Float? @default(0)
+  totalFee Float? @default(0)
+  enrolledSubjects Json?
+  subjects Json?
+  subjectPrices Json?
+  hasSpecialNeeds Boolean? @default(false)
+  specialNeed String? @db.VarChar(255)
+  specialNeedsDetails String? @db.Text
+  paymentType String? @db.VarChar(255)
+  totalPrice Float? @default(0)
+  isRegistered Boolean? @default(false)
+  idCardNumber String? @db.VarChar(255)
+  idCardOption String? @default("has_card") @db.VarChar(255)
+  idCardStatus String? @default("None") @db.VarChar(255)
+  idCardRequested Boolean? @default(false)
+  idCardRequestDate DateTime? @db.DateTime(3)
+  idCardRequestNotes String? @db.Text
+  idCardFulfillment String? @default("none") @db.VarChar(255)
+  idCardFee Float? @default(500)
+  idCardDeliveryFee Float? @default(150)
+  idCardTotalPaid Float? @default(0)
+  idCardPaymentStatus String? @default("Not applicable") @db.VarChar(255)
+  idCardPaymentMethod String? @db.VarChar(255)
+  idCardReceiptNumber String? @db.VarChar(255)
+  idCardDeliveryDetails Json?
+  promoCode String? @default("") @db.VarChar(255)
+  approvedAt DateTime? @db.DateTime(3)
+  rejectedAt DateTime? @db.DateTime(3)
+  rejectionReason String? @db.Text
+  credentialsSmsSentAt DateTime? @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@unique([studentId])
+  @@index([promoCode])
+  @@index([registrationStatus, createdAt])
+
+  @@map("students")
+}
+
+model StudyMaterial {
+  id String @id @default(cuid()) @db.VarChar(36)
+  title String? @db.VarChar(255)
+  subject String? @db.VarChar(255)
+  subjectId String? @db.VarChar(36)
+  teacherName String? @default("Teacher") @db.VarChar(255)
+  materialType String? @default("Tute") @db.VarChar(255)
+  grade String? @default("All") @db.VarChar(255)
+  lessonTopic String? @default("") @db.VarChar(255)
+  description String? @db.Text
+  fileUrl String? @db.Text
+  fileName String? @default("") @db.VarChar(255)
+  fileSize String? @default("1.2 MB") @db.VarChar(255)
+  fileType String? @default("pdf") @db.VarChar(255)
+  status String? @default("Published") @db.VarChar(255)
+  uploadedBy String? @default("Admin") @db.VarChar(255)
+  downloadCount Float? @default(0)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([subject, grade, status])
+
+  @@map("studymaterials")
+}
+
+model Subject {
+  id String @id @default(cuid()) @db.VarChar(36)
+  name String? @db.VarChar(255)
+  conductedBy String? @db.VarChar(36)
+  grade String? @default("") @db.VarChar(255)
+  gradeId String? @db.VarChar(36)
+  gradeSubjectId String? @db.VarChar(36)
+  monthlyFee Float? @default(0)
+  price Float? @default(0)
+  image String? @db.Text
+  description String? @db.Text
+  status String? @default("active") @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  @@index([gradeSubjectId])
+
+  @@map("subjects")
+}
+
+model VideoAccessGrant {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  lessonId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  startsAt DateTime? @db.DateTime(3)
+  endsAt DateTime? @db.DateTime(3)
+  extraViews Float? @default(0)
+  reason String? @db.Text
+  grantedBy String? @db.VarChar(36)
+  grantedByName String? @default("") @db.VarChar(255)
+  revokedAt DateTime? @db.DateTime(3)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([studentId, lessonId, endsAt])
+
+  @@map("videoaccessgrants")
+}
+
+model VideoAccessTracking {
+  id String @id @default(cuid()) @db.VarChar(36)
+  studentId String? @db.VarChar(36)
+  studentName String? @db.VarChar(255)
+  studentIdNumber String? @db.VarChar(255)
+  courseId String? @db.VarChar(36)
+  courseName String? @db.VarChar(255)
+  lessonId String? @db.VarChar(36)
+  lessonTitle String? @db.VarChar(255)
+  teacherId String? @db.VarChar(36)
+  sessionId String? @default("") @db.VarChar(255)
+  userInitiatedAttempts Float? @default(0)
+  technicalRetries Float? @default(0)
+  successfulPlaybacks Float? @default(0)
+  failedPlaybacks Float? @default(0)
+  firstAccessAt DateTime? @default(now()) @db.DateTime(3)
+  lastAccessAt DateTime? @default(now()) @db.DateTime(3)
+  totalWatchDuration Float? @default(0)
+  lastWatchPosition Float? @default(0)
+  completionPercentage Float? @default(0)
+  lastError String? @db.Text
+  lastErrorAt DateTime? @db.DateTime(3)
+  errorLog Json?
+  technicalErrors Float? @default(0)
+  securityEvents Float? @default(0)
+  lastSecurityEvent String? @default("") @db.VarChar(255)
+  lastSecurityEventAt DateTime? @db.DateTime(3)
+  isCompleted Boolean? @default(false)
+  ipAddress String? @default("") @db.VarChar(255)
+  userAgent String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@index([studentId])
+  @@index([courseId])
+  @@index([lessonId])
+  @@index([teacherId])
+  @@index([studentId, lessonId])
+  @@index([teacherId, lessonId])
+  @@index([courseId, lastAccessAt])
+
+  @@map("videoaccesstrackings")
+}
+
+model VideoSession {
+  id String @id @default(cuid()) @db.VarChar(36)
+  sessionId String? @db.VarChar(255)
+  attemptId String? @db.VarChar(255)
+  studentId String? @db.VarChar(36)
+  lessonId String? @db.VarChar(36)
+  courseId String? @db.VarChar(36)
+  teacherId String? @db.VarChar(36)
+  tokenExpiresAt DateTime? @db.DateTime(3)
+  isActive Boolean? @default(true)
+  startedAt DateTime? @default(now()) @db.DateTime(3)
+  lastHeartbeatAt DateTime? @default(now()) @db.DateTime(3)
+  endedAt DateTime? @db.DateTime(3)
+  currentPosition Float? @default(0)
+  totalWatched Float? @default(0)
+  retryCount Float? @default(0)
+  lastRetryAt DateTime? @db.DateTime(3)
+  playbackSucceeded Boolean? @default(false)
+  failureCounted Boolean? @default(false)
+  ipAddress String? @default("") @db.VarChar(255)
+  userAgent String? @db.Text
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+  @@unique([sessionId])
+  @@index([studentId])
+  @@index([lessonId])
+  @@index([studentId, lessonId, attemptId])
+  @@index([isActive, lastHeartbeatAt])
+
+  @@map("videosessions")
+}

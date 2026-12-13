@@ -13,7 +13,8 @@ edvora.lk/uploads/... -> locally stored uploads (backend/uploads)
 ## What you need
 - A Hostinger plan that supports **Node.js web apps** (Business or Cloud web hosting), or a VPS.
 - The domain `edvora.lk` added to that Hostinger account.
-- A MongoDB database. Hostinger web hosting does not run MongoDB, so use **MongoDB Atlas**.
+- A database: **Hostinger MySQL** (recommended, included in the plan) or MongoDB Atlas.
+  Moving from Atlas to MySQL is described in `MYSQL_MIGRATION.md`.
 
 ## 1. Test the production build locally (optional)
 From the project root (`Edvora/`):
@@ -50,15 +51,18 @@ Add these in the app's environment variables screen (see `.env.example`):
 | Name | Value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `MONGO_URI` | your Atlas connection string |
+| `DB_DRIVER` | `mysql` (or `mongo` to stay on Atlas) |
+| `DATABASE_URL` | `mysql://USER:PASSWORD@localhost:3306/DBNAME` (from hPanel > Databases) |
+| `MONGO_URI` | only when `DB_DRIVER=mongo` |
 | `JWT_SECRET` | a long random string (32+ characters) |
 | `CORS_ORIGINS` | `https://edvora.lk,https://www.edvora.lk` |
 | `AWS_*` | only if you use S3 for uploads |
 
 Do not set `PORT`; Hostinger provides it.
 
-In MongoDB Atlas > Network Access, allow the Hostinger server's IP address
-(or `0.0.0.0/0` if you can't get a fixed IP).
+With MySQL, create the tables once before the first deploy (`npm run db:push`, see
+`MYSQL_MIGRATION.md`). With Atlas, allow the Hostinger server's IP address in
+MongoDB Atlas > Network Access (or `0.0.0.0/0` if you can't get a fixed IP).
 
 ## 5. Deploy and check
 Deploy, then open:

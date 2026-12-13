@@ -44,8 +44,7 @@ export const SUPER_ADMIN_NAV = [
     icon: GraduationCap,
     basePath: '/super-admin/academic',
     tabs: [
-      { id: 'grades', title: 'Grades & Levels', path: '/super-admin/academic/grades' },
-      { id: 'subjects', title: 'Subjects', path: '/super-admin/academic/subjects' }
+      { id: 'grades', title: 'Grades & Subjects', path: '/super-admin/academic/grades' }
     ]
   },
   {

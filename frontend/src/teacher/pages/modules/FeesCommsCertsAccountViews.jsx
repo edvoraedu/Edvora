@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2, Camera, User, CheckCircle2, GraduationCap, Globe } from 'lucide-react';
 import { TEACHER_STUDENTS } from '../../teacherData';
+import noDataNotice from './noDataNotice';
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
 import { getImageUrl } from '../../../utils/imageUtils';
@@ -49,6 +50,7 @@ export function FeesView({ subtab }) {
       setStuFeeRecentIds((prev) => [stu.id, ...prev.filter((id) => id !== stu.id)].slice(0, 4));
     };
 
+    if (!selectedFeeStudent) return noDataNotice('No students yet. Payment status appears here once students are enrolled in your classes.');
     const perTerm = Math.round(selectedFeeStudent.totalFee / 3);
     const t1Paid = Math.min(perTerm, selectedFeeStudent.paidFee);
     const t2Paid = Math.min(perTerm, Math.max(0, selectedFeeStudent.paidFee - perTerm));
@@ -104,7 +106,7 @@ export function FeesView({ subtab }) {
                   }
                 }}
                 placeholder="Search student by ID, Name, or Phone (Press Enter)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500"
               />
               {stuFeeQuery && (
                 <button
@@ -126,15 +128,15 @@ export function FeesView({ subtab }) {
                         key={s.id}
                         type="button"
                         onClick={() => selectFeeStudent(s)}
-                        className={`w-full text-left px-3 py-2 text-xs hover:bg-violet- flex items-center justify-between gap-2 ${
-                          selectedFeeStudent.id === s.id ? 'bg-violet-/70' : ''
+                        className={`w-full text-left px-3 py-2 text-xs hover:bg-violet-50 flex items-center justify-between gap-2 ${
+                          selectedFeeStudent.id === s.id ? 'bg-violet-50/70' : ''
                         }`}
                       >
                         <div>
                           <span className="font-semibold text-slate-900">{s.name}</span>
                           <span className="text-slate-400 ml-1.5">· {s.phone}</span>
                         </div>
-                        <span className="font-mono text-[11px] font-semibold text-violet- shrink-0">
+                        <span className="font-mono text-[11px] font-semibold text-violet-700 shrink-0">
                           {s.id} · {s.className}
                         </span>
                       </button>
@@ -155,7 +157,7 @@ export function FeesView({ subtab }) {
                   onClick={() => selectFeeStudent(s)}
                   className={`px-2 py-0.5 rounded-full font-medium border transition-colors ${
                     selectedFeeStudent.id === s.id
-                      ? 'bg-violet- border-violet- text-violet-'
+                      ? 'bg-violet-50 border-violet-200 text-violet-700'
                       : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -548,9 +550,9 @@ export function FeesView({ subtab }) {
             <div className="text-slate-500 font-semibold">Outstanding</div>
             <div className="text-lg font-black text-rose-600 mt-0.5">LKR {outstanding.toLocaleString()}</div>
           </div>
-          <div className="bg-violet-/50 p-4 rounded-xl border border-violet-">
+          <div className="bg-violet-50/50 p-4 rounded-xl border border-violet-200">
             <div className="text-slate-500 font-semibold">Paid students</div>
-            <div className="text-lg font-black text-violet- mt-0.5">
+            <div className="text-lg font-black text-violet-700 mt-0.5">
               {classStudents.filter((s) => s.totalFee === s.paidFee).length} / {classStudents.length}
             </div>
           </div>
@@ -815,7 +817,7 @@ export function CommsView({ subtab }) {
                 type="checkbox"
                 checked={msgUnreadOnly}
                 onChange={(e) => setMsgUnreadOnly(e.target.checked)}
-                className="rounded border-slate-300 text-violet-"
+                className="rounded border-slate-300 text-violet-700"
               />
               <span>Unread only</span>
             </label>
@@ -828,7 +830,7 @@ export function CommsView({ subtab }) {
               value={msgSearch}
               onChange={(e) => setMsgSearch(e.target.value)}
               placeholder="Search..."
-              className="bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-800 w-44 focus:outline-none focus:border-violet-"
+              className="bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-800 w-44 focus:outline-none focus:border-violet-500"
             />
             {msgSearch && (
               <button
@@ -866,13 +868,13 @@ export function CommsView({ subtab }) {
                     }}
                     className={`w-full text-left p-2.5 rounded-lg border transition-colors ${
                       isSelected
-                        ? 'bg-violet- border-violet- text-violet-'
+                        ? 'bg-violet-50 border-violet-200 text-violet-700'
                         : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold flex items-center gap-1.5">
-                        {c.unread && <span className="w-2 h-2 rounded-full bg-violet-" />}
+                        {c.unread && <span className="w-2 h-2 rounded-full bg-violet-500" />}
                         {c.name}
                       </span>
                       <span className="text-[11px] text-slate-400">{c.time}</span>
@@ -895,7 +897,7 @@ export function CommsView({ subtab }) {
                   key={i}
                   className={`p-2.5 rounded-lg max-w-md ${
                     m.sender === 'You'
-                      ? 'bg-violet- text-white ml-auto'
+                      ? 'bg-violet-600 text-white ml-auto'
                       : 'bg-slate-100 text-slate-800'
                   }`}
                 >
@@ -915,12 +917,12 @@ export function CommsView({ subtab }) {
                   }
                 }}
                 placeholder="Type a reply..."
-                className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-"
+                className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-500"
               />
               <button
                 type="button"
                 onClick={send}
-                className="px-3.5 py-1.5 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold inline-flex items-center gap-1"
+                className="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1"
               >
                 <Send className="w-3.5 h-3.5" /> Send
               </button>
@@ -1019,7 +1021,7 @@ export function CommsView({ subtab }) {
               type="checkbox"
               checked={notifInApp}
               onChange={(e) => setNotifInApp(e.target.checked)}
-              className="rounded border-slate-300 text-violet-"
+              className="rounded border-slate-300 text-violet-700"
             />
             <span>In-app</span>
           </label>
@@ -1028,7 +1030,7 @@ export function CommsView({ subtab }) {
               type="checkbox"
               checked={notifSms}
               onChange={(e) => setNotifSms(e.target.checked)}
-              className="rounded border-slate-300 text-violet-"
+              className="rounded border-slate-300 text-violet-700"
             />
             <span>SMS</span>
           </label>
@@ -1045,7 +1047,7 @@ export function CommsView({ subtab }) {
           <button
             type="button"
             onClick={handleSendNotif}
-            className="px-4 py-2 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold"
+            className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
           >
             Send
           </button>
@@ -1105,7 +1107,7 @@ export function CommsView({ subtab }) {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-violet- hover:bg-violet- text-white rounded-lg text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" />
               New Announcement
@@ -1155,7 +1157,7 @@ export function CommsView({ subtab }) {
                             type="button"
                             onClick={() => setAnnModal({ mode: 'edit', item: { ...a } })}
                             title="Edit"
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-violet- text-violet-"
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-violet-100 text-violet-700"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -1264,7 +1266,7 @@ export function CommsView({ subtab }) {
                         item: { ...prev.item, notifyParents: e.target.checked },
                       }))
                     }
-                    className="rounded border-slate-300 text-violet-"
+                    className="rounded border-slate-300 text-violet-700"
                   />
                   <span>Notify parents</span>
                 </label>
@@ -1279,7 +1281,7 @@ export function CommsView({ subtab }) {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 bg-violet- hover:bg-violet- text-white rounded-lg font-semibold"
+                    className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
                   >
                     {annModal.mode === 'create' ? 'Publish' : 'Save Changes'}
                   </button>
@@ -1324,7 +1326,7 @@ export function CertsView({ subtab }) {
           <select className="border border-slate-200 rounded-lg px-2.5 py-2"><option>Merit Certificate</option><option>Top Scorer</option></select>
         </div>
         <textarea rows={3} placeholder="Reason for recommendation..." className="w-full border border-slate-200 rounded-lg p-3" />
-        <button type="button" onClick={() => setNotice('Certificate recommendation sent to Admin!')} className="px-4 py-2 bg-violet- text-white rounded-lg font-semibold">
+        <button type="button" onClick={() => setNotice('Certificate recommendation sent to Admin!')} className="px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold">
           Recommend
         </button>
       </div>
