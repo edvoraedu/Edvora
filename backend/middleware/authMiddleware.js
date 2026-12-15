@@ -44,9 +44,29 @@ export const protectStudent = async (req, res, next) => {
         });
       }
 
+      // Single-Device Session Lock enforcement
+      if (student.activeSessionId && (!decoded.sid || decoded.sid !== student.activeSessionId)) {
+        return res.status(401).json({
+          success: false,
+          code: 'SESSION_REPLACED',
+          deviceName: student.activeDeviceName || 'another device',
+          loggedInAt: student.lastLoginAt || null,
+          message: 'You were signed out because your account was logged in on another device. Only 1 device is allowed at a time.'
+        });
+      }
+
+      if (decoded.sid && !student.activeSessionId) {
+        return res.status(401).json({
+          success: false,
+          code: 'SESSION_EXPIRED',
+          message: 'Your session has ended. Please sign in again.'
+        });
+      }
+
       req.student = student;
       req.user = student;
       req.userType = 'student';
+      req.studentSessionId = decoded.sid || '';
 
       next();
     } catch (error) {
@@ -80,10 +100,16 @@ export const protectStudentOptional = async (req, res, next) => {
         if (!decoded.userType || decoded.userType === 'student') {
           const student = await Student.findById(decoded.id);
 
-          if (student && student.registrationStatus === 'Active') {
+          if (
+            student &&
+            student.registrationStatus === 'Active' &&
+            (!student.activeSessionId || (decoded.sid && decoded.sid === student.activeSessionId)) &&
+            !(decoded.sid && !student.activeSessionId)
+          ) {
             req.student = student;
             req.user = student;
             req.userType = 'student';
+            req.studentSessionId = decoded.sid || '';
           }
         }
       } catch (err) {

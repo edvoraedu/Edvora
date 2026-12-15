@@ -24,7 +24,8 @@ const fail = (res, status, message, extra = {}) =>
 const PROFILE_FIELDS = [
   'nameSinhala', 'nameWeb', 'qualifications', 'bio', 'bioSinhala',
   'classDescription', 'classDescriptionSinhala', 'subjectStream',
-  'facebookLink', 'youtubeLink', 'tiktokLink', 'instagramLink', 'websiteLink'
+  'facebookLink', 'youtubeLink', 'tiktokLink', 'instagramLink', 'websiteLink',
+  'profileImage'
 ];
 
 const generatePassword = () => `Edv${crypto.randomInt(10000, 100000)}`;

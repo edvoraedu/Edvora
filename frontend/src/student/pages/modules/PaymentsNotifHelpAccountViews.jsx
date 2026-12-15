@@ -19,6 +19,8 @@ import {
   AlertTriangle,
   Clock,
   RefreshCw,
+  CreditCard,
+  BookOpen,
 } from 'lucide-react';
 import API_CONFIG from '../../../config/api';
 import { studentApi } from '../../../utils/videoApi';
@@ -51,6 +53,17 @@ export function StudentPaymentsView({ subtab }) {
   const [referenceInput, setReferenceInput] = useState('');
   const [notesInput, setNotesInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [activePayTab, setActivePayTab] = useState(
+    subtab === 'history' || subtab === 'receipts' ? 'history' : 'monthly'
+  );
+  const [feeFilter, setFeeFilter] = useState(subtab === 'outstanding' ? 'unpaid' : 'all');
+  const [historyFilter, setHistoryFilter] = useState('All');
+
+  useEffect(() => {
+    if (subtab === 'history' || subtab === 'receipts') setActivePayTab('history');
+    else setActivePayTab('monthly');
+    if (subtab === 'outstanding') setFeeFilter('unpaid');
+  }, [subtab]);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -136,9 +149,19 @@ export function StudentPaymentsView({ subtab }) {
   const latestReg = data?.latestRegistrationPayment || null;
   const regRejected = !regPaid && !regPending && latestReg?.approvalStatus === 'Rejected';
 
-  const isHistoryOnly = subtab === 'history' || subtab === 'receipts';
-  const isOutstandingOnly = subtab === 'outstanding';
   const unpaidSubjects = subjects.filter((s) => s.status !== 'approved');
+  const paidSubjectsCount = subjects.length - unpaidSubjects.length;
+  const totalApprovedPaid = payments
+    .filter((p) => (p.approvalStatus || (p.paymentStatus === 'Paid' ? 'Approved' : 'Pending')) === 'Approved')
+    .reduce((sum, p) => sum + Number(p.totalAmount || 0), 0);
+
+  const visibleSubjects = feeFilter === 'unpaid' ? unpaidSubjects : subjects;
+  const visiblePayments = historyFilter === 'All'
+    ? payments
+    : payments.filter((p) => {
+        const st = p.approvalStatus || (p.paymentStatus === 'Paid' ? 'Approved' : 'Pending');
+        return st === historyFilter;
+      });
 
   const renderUploadModal = () => {
     if (!uploadTarget) return null;
@@ -259,27 +282,6 @@ export function StudentPaymentsView({ subtab }) {
     <div className="space-y-5">
       {renderUploadModal()}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">
-            My Payments
-          </h2>
-          <p className="text-xs text-slate-500">
-            One-time registration fee &amp; monthly subject fees (pay between 1st–10th of each month).
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={loadStatus}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer self-start"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
-
       {notice && (
         <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between">
           <span className="flex items-center gap-2">
@@ -305,192 +307,338 @@ export function StudentPaymentsView({ subtab }) {
       )}
 
       {loading && !data ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-          Loading payment status…
+        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-violet-600" />
+          Loading your payment summary…
         </div>
       ) : (
         <>
-          {/* 1. One-Time Registration Fee Card */}
-          {!isHistoryOnly && (
-            <div
-              className={`bg-white rounded-xl border shadow-sm overflow-hidden ${
-                regPaid
-                  ? 'border-emerald-200'
-                  : regPending
-                  ? 'border-amber-200'
-                  : 'border-rose-200'
-              }`}
-            >
-              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className={`w-4 h-4 ${regPaid ? 'text-emerald-600' : 'text-violet-600'}`} />
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Step 1 · One-Time Registration Fee
-                  </h3>
-                </div>
-                {regPaid ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Approved · Full LMS Access Active
+          {/* Royal Summary Hero Banner */}
+          <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#241044] via-[#4C1D95] to-[#6D28D9] shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold">
+                  Billing Cycle · {data?.monthName || 'Current Month'} ({data?.billingMonth || ''})
+                </span>
+                {data?.isFreeCard ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold">
+                    Free Card Active
                   </span>
-                ) : regPending ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                    Pending Super Admin Approval
+                ) : data?.inGraceWindow ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-400/25 border border-sky-300/40 text-sky-100 text-[11px] font-bold">
+                    <Clock className="w-3 h-3" /> Day {data.dayOfMonth} · Open Window (1st–10th)
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                    Payment Required
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/35 border border-rose-300/40 text-rose-100 text-[11px] font-bold">
+                    <Lock className="w-3 h-3" /> Day {data?.dayOfMonth} · Past 10th (Unpaid Locked)
                   </span>
                 )}
               </div>
+              <p className="text-xs text-purple-100/90 max-w-lg leading-relaxed">
+                Pay monthly subject fees between the 1st–10th of each month. Upload your bank slip and videos unlock as soon as Super Admin approves it.
+              </p>
+            </div>
 
-              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="flex flex-wrap items-stretch gap-2.5">
+              <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[110px]">
+                <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Registration</div>
+                <div className="mt-0.5 text-sm font-black flex items-center gap-1">
+                  {regPaid ? (
+                    <span className="text-emerald-300 inline-flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Paid</span>
+                  ) : regPending ? (
+                    <span className="text-amber-300">Pending</span>
+                  ) : (
+                    <span className="text-rose-300">Unpaid</span>
+                  )}
+                </div>
+              </div>
+              <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[110px]">
+                <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Subjects Paid</div>
+                <div className="mt-0.5 text-sm font-black text-white">
+                  {paidSubjectsCount} / {subjects.length}
+                </div>
+              </div>
+              <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[125px]">
+                <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Total Paid</div>
+                <div className="mt-0.5 text-sm font-black text-white">{fmtMoney(totalApprovedPaid)}</div>
+              </div>
+              <button
+                type="button"
+                onClick={loadStatus}
+                disabled={loading}
+                title="Refresh payment status"
+                className="px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer transition"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Action Alert: Only expanded when One-Time Registration Fee is NOT yet approved */}
+          {!regPaid && (
+            <div
+              className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs shadow-xs ${
+                regPending
+                  ? 'bg-amber-50/70 border-amber-200'
+                  : 'bg-rose-50/70 border-rose-200'
+              }`}
+            >
+              <div className="flex items-start gap-3.5">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  regPending ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'
+                }`}>
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
                 <div className="space-y-1">
-                  <div className="text-lg font-black text-slate-900">
-                    {fmtMoney(data?.registrationFeeAmount || 1000)}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-900 text-sm">
+                      One-Time Registration Fee · {fmtMoney(data?.registrationFeeAmount || 1000)}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      regPending ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-rose-100 text-rose-700 border-rose-300'
+                    }`}>
+                      {regPending ? 'Pending Verification' : 'Action Required'}
+                    </span>
                   </div>
                   <p className="text-slate-600">
-                    {regPaid
-                      ? 'Your registration fee is approved. You can access your LMS dashboard and subjects.'
-                      : regPending
-                      ? 'Your payment slip has been uploaded and is waiting for Super Admin verification.'
-                      : 'Upload your one-time registration fee bank slip (image or PDF) to unlock full LMS access.'}
+                    {regPending
+                      ? 'Your registration slip has been submitted and is awaiting Super Admin verification.'
+                      : 'Upload your one-time registration fee bank slip (JPG, PNG, or PDF) to unlock full LMS access.'}
                   </p>
                   {regRejected && latestReg?.rejectionReason && (
-                    <div className="mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium">
+                    <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 font-semibold">
                       Last slip rejected: {latestReg.rejectionReason}
                     </div>
                   )}
                 </div>
+              </div>
 
-                {!regPaid && !regPending && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openUploadModal({
-                        type: 'Registration Fee',
-                        amount: data?.registrationFeeAmount || 1000,
-                      })
-                    }
-                    className="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-                  >
-                    <Upload className="w-4 h-4" />
-                    {regRejected ? 'Re-upload Slip' : 'Upload Registration Slip'}
-                  </button>
-                )}
-                {regPending && latestReg?.slipUrl && (
+              {!regPending ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUploadModal({
+                      type: 'Registration Fee',
+                      amount: data?.registrationFeeAmount || 1000,
+                    })
+                  }
+                  className="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                >
+                  <Upload className="w-4 h-4" />
+                  {regRejected ? 'Re-upload Slip' : 'Upload Registration Slip'}
+                </button>
+              ) : (
+                latestReg?.slipUrl && (
                   <a
                     href={getImageUrl(latestReg.slipUrl)}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-semibold inline-flex items-center gap-1.5 shrink-0"
+                    className="px-3.5 py-2 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-xl font-semibold inline-flex items-center gap-1.5 shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     View Uploaded Slip
                   </a>
-                )}
-              </div>
+                )
+              )}
             </div>
           )}
 
-          {/* 2. Monthly Subject Fees Cycle (1st–10th) */}
-          {!isHistoryOnly && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Step 2 · Monthly Subject Fees ({data?.monthName || ''} · {data?.billingMonth || ''})
-                  </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Videos unlock for the month once Super Admin approves your slip. Cycle repeats every month.
-                  </p>
-                </div>
-                {data?.isFreeCard ? (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Free Card · Exempt from monthly fees
-                  </span>
-                ) : data?.inGraceWindow ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                    <Clock className="w-3.5 h-3.5" />
-                    Day {data.dayOfMonth} · Payment Window (1st–10th)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                    <Lock className="w-3.5 h-3.5" />
-                    Day {data?.dayOfMonth} · Past 10th (unpaid videos locked)
+          {/* Clean 2-Tab Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs text-xs">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActivePayTab('monthly')}
+                className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+                  activePayTab === 'monthly'
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>Monthly Subject Fees</span>
+                {unpaidSubjects.length > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    activePayTab === 'monthly' ? 'bg-rose-500 text-white' : 'bg-rose-100 text-rose-700'
+                  }`}>
+                    {unpaidSubjects.length} due
                   </span>
                 )}
-              </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePayTab('history')}
+                className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+                  activePayTab === 'history'
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                <span>Payment History</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  activePayTab === 'history' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {payments.length}
+                </span>
+              </button>
+            </div>
 
-              <div className="p-5">
-                {!isOutstandingOnly && subjects.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-slate-500 space-y-2">
-                    <p>No subjects selected yet.</p>
-                    <Link
-                      to="/student/learning/subjects"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-violet-600 text-white rounded-lg font-semibold"
-                    >
-                      Go to My Subjects
-                    </Link>
-                  </div>
-                ) : (isOutstandingOnly ? unpaidSubjects : subjects).length === 0 ? (
-                  <div className="text-center py-6 text-xs text-emerald-700 font-semibold">
-                    All subject payments for {data?.monthName} are up to date!
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {(isOutstandingOnly ? unpaidSubjects : subjects).map((sub) => {
-                      const badge = STATUS_BADGE[sub.status] || STATUS_BADGE.locked;
-                      const rejected =
-                        sub.status !== 'approved' &&
-                        sub.status !== 'pending' &&
-                        sub.lastPayment?.approvalStatus === 'Rejected';
-                      return (
-                        <div
-                          key={sub.subjectId || sub.name}
-                          className={`rounded-xl border p-4 flex flex-col justify-between gap-3 text-xs ${
-                            sub.status === 'locked'
-                              ? 'border-rose-200 bg-rose-50/20'
-                              : sub.status === 'approved'
-                              ? 'border-emerald-200 bg-emerald-50/15'
-                              : 'border-slate-200 bg-white'
-                          }`}
-                        >
-                          <div className="space-y-1.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <h4 className="font-bold text-slate-900 text-sm leading-tight">
-                                {sub.name}
-                              </h4>
-                              <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${badge.cls}`}>
+            {activePayTab === 'monthly' && subjects.length > 0 && (
+              <div className="inline-flex bg-slate-100 p-1 rounded-xl text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setFeeFilter('all')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer transition ${
+                    feeFilter === 'all' ? 'bg-white text-violet-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All ({subjects.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeeFilter('unpaid')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer transition ${
+                    feeFilter === 'unpaid' ? 'bg-white text-rose-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Unpaid ({unpaidSubjects.length})
+                </button>
+              </div>
+            )}
+
+            {activePayTab === 'history' && payments.length > 0 && (
+              <div className="inline-flex bg-slate-100 p-1 rounded-xl text-[11px] font-semibold">
+                {['All', 'Approved', 'Pending', 'Rejected'].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setHistoryFilter(st)}
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                      historyFilter === st ? 'bg-white text-violet-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* TAB 1: Monthly Subject Fees Grid */}
+          {activePayTab === 'monthly' && (
+            <div>
+              {subjects.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-500 space-y-3">
+                  <BookOpen className="w-8 h-8 mx-auto text-slate-300" />
+                  <p className="font-semibold text-slate-700">No subjects enrolled yet.</p>
+                  <Link
+                    to="/student/learning/subjects"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-semibold"
+                  >
+                    Go to My Subjects
+                  </Link>
+                </div>
+              ) : visibleSubjects.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-emerald-200 p-10 text-center text-xs space-y-2">
+                  <CheckCircle2 className="w-9 h-9 mx-auto text-emerald-500" />
+                  <p className="text-sm font-bold text-emerald-800">All payments for {data?.monthName} are settled!</p>
+                  <p className="text-slate-500">All your enrolled subject videos are unlocked for this billing cycle.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {visibleSubjects.map((sub) => {
+                    const badge = STATUS_BADGE[sub.status] || STATUS_BADGE.locked;
+                    const rejected =
+                      sub.status !== 'approved' &&
+                      sub.status !== 'pending' &&
+                      sub.lastPayment?.approvalStatus === 'Rejected';
+                    const accentBar =
+                      sub.status === 'approved'
+                        ? 'bg-emerald-500'
+                        : sub.status === 'pending'
+                        ? 'bg-amber-400'
+                        : sub.status === 'grace_due'
+                        ? 'bg-sky-500'
+                        : 'bg-rose-500';
+                    const iconStyle =
+                      sub.status === 'approved'
+                        ? 'bg-emerald-50 text-emerald-600'
+                        : sub.status === 'pending'
+                        ? 'bg-amber-50 text-amber-600'
+                        : 'bg-violet-50 text-violet-600';
+
+                    return (
+                      <div
+                        key={sub.subjectId || sub.name}
+                        className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition overflow-hidden flex flex-col text-xs"
+                      >
+                        <div className={`h-1.5 w-full ${accentBar}`} />
+
+                        <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2.5">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconStyle}`}>
+                                  <BookOpen className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h4 className="font-extrabold text-slate-900 text-sm truncate">
+                                    {sub.name}
+                                  </h4>
+                                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                    {sub.grade || 'Enrolled Subject'}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className={`px-2.5 py-0.5 rounded-full border text-[10.5px] font-bold shrink-0 ${badge.cls}`}>
                                 {badge.label}
                               </span>
                             </div>
-                            <div className="text-[11px] text-slate-500">
-                              {[sub.grade, sub.stream, sub.teacherName].filter(Boolean).join(' · ') || 'Enrolled Subject'}
+
+                            {sub.teacherName && (
+                              <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5">
+                                <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span className="truncate">{sub.teacherName}</span>
+                              </div>
+                            )}
+
+                            <div className="pt-1">
+                              {sub.monthlyFee > 0 ? (
+                                <div className="flex items-baseline gap-1">
+                                  <span className="text-xl font-black text-slate-900">{fmtMoney(sub.monthlyFee)}</span>
+                                  <span className="text-[11px] text-slate-400 font-medium">/ month</span>
+                                </div>
+                              ) : (
+                                <div className="text-xs font-semibold text-slate-500">
+                                  Monthly Tuition · {data?.monthName}
+                                </div>
+                              )}
                             </div>
-                            <div className="text-base font-black text-slate-900 pt-1">
-                              {sub.monthlyFee > 0 ? fmtMoney(sub.monthlyFee) : 'Monthly Fee'}
-                              <span className="text-[11px] font-medium text-slate-400"> / month</span>
-                            </div>
+
                             {rejected && sub.lastPayment?.rejectionReason && (
-                              <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">
+                              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">
                                 Rejected: {sub.lastPayment.rejectionReason}
                               </div>
                             )}
                           </div>
 
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <div className="pt-3 border-t border-slate-100">
                             {sub.status === 'approved' ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px]">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Videos Unlocked
-                              </span>
+                              <div className="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold inline-flex items-center justify-center gap-1.5 text-[11.5px]">
+                                <CheckCircle2 className="w-4 h-4" />
+                                Videos Unlocked for {data?.monthName}
+                              </div>
                             ) : sub.status === 'pending' ? (
                               <a
                                 href={getImageUrl(sub.lastPayment?.slipUrl)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-amber-800 hover:underline font-semibold text-[11px]"
+                                className="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold inline-flex items-center justify-center gap-1.5 text-[11.5px] transition"
                               >
-                                <ExternalLink className="w-3.5 h-3.5" /> Slip Pending Review
+                                <Clock className="w-3.5 h-3.5" />
+                                Slip Submitted · View Slip
+                                <ExternalLink className="w-3 h-3" />
                               </a>
                             ) : (
                               <button
@@ -502,452 +650,413 @@ export function StudentPaymentsView({ subtab }) {
                                     amount: sub.monthlyFee || '',
                                   })
                                 }
-                                className="w-full px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="w-full py-2.5 px-3 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white rounded-xl font-bold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition"
                               >
                                 <Upload className="w-3.5 h-3.5" />
-                                {rejected ? 'Re-upload Slip' : 'Upload Slip (Image / PDF)'}
+                                {rejected ? 'Re-upload Bank Slip' : 'Upload Bank Slip'}
                               </button>
                             )}
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
-          {/* 3. Payment Slip History Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-violet-600" />
-                Payment Slip History
-              </h3>
-              <span className="text-[11px] text-slate-500 font-medium">
-                {payments.length} record{payments.length === 1 ? '' : 's'}
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3">Subject</th>
-                    <th className="px-4 py-3">Month</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Slip</th>
-                    <th className="px-4 py-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {payments.map((p) => {
-                    const st = p.approvalStatus || (p.paymentStatus === 'Paid' ? 'Approved' : 'Pending');
-                    const badge = STATUS_BADGE[st] || STATUS_BADGE.Pending;
-                    return (
-                      <tr key={p._id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 whitespace-nowrap">{fmtDate(p.paymentDate || p.createdAt)}</td>
-                        <td className="px-4 py-3 font-semibold text-slate-900">{p.paymentType}</td>
-                        <td className="px-4 py-3">{p.subjectName || '—'}</td>
-                        <td className="px-4 py-3 font-mono text-[11px]">{p.billingMonth || p.month || '—'}</td>
-                        <td className="px-4 py-3 font-bold whitespace-nowrap">{fmtMoney(p.totalAmount)}</td>
-                        <td className="px-4 py-3">
-                          {p.slipUrl ? (
-                            <a
-                              href={getImageUrl(p.slipUrl)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-violet-700 hover:underline font-semibold"
-                            >
-                              <ExternalLink className="w-3 h-3" /> View Slip
-                            </a>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className={`px-2 py-0.5 rounded-full border text-[10.5px] font-bold ${badge.cls}`}>
-                            {badge.label}
-                          </span>
-                          {st === 'Rejected' && p.rejectionReason && (
-                            <div className="text-[10.5px] text-rose-600 mt-1 max-w-[200px]">
-                              {p.rejectionReason}
-                            </div>
-                          )}
+          {/* TAB 2: Payment Slip History Table */}
+          {activePayTab === 'history' && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10.5px] tracking-wider">
+                    <tr>
+                      <th className="px-5 py-3.5">Date</th>
+                      <th className="px-5 py-3.5">Type</th>
+                      <th className="px-5 py-3.5">Subject</th>
+                      <th className="px-5 py-3.5">Month</th>
+                      <th className="px-5 py-3.5">Amount</th>
+                      <th className="px-5 py-3.5">Slip</th>
+                      <th className="px-5 py-3.5 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {visiblePayments.map((p) => {
+                      const st = p.approvalStatus || (p.paymentStatus === 'Paid' ? 'Approved' : 'Pending');
+                      const badge = STATUS_BADGE[st] || STATUS_BADGE.Pending;
+                      return (
+                        <tr key={p._id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="px-5 py-3.5 whitespace-nowrap text-slate-600">{fmtDate(p.paymentDate || p.createdAt)}</td>
+                          <td className="px-5 py-3.5 font-bold text-slate-900">{p.paymentType}</td>
+                          <td className="px-5 py-3.5">{p.subjectName || '—'}</td>
+                          <td className="px-5 py-3.5 font-mono text-[11px] text-slate-600">{p.billingMonth || p.month || '—'}</td>
+                          <td className="px-5 py-3.5 font-extrabold text-slate-900 whitespace-nowrap">{fmtMoney(p.totalAmount)}</td>
+                          <td className="px-5 py-3.5">
+                            {p.slipUrl ? (
+                              <a
+                                href={getImageUrl(p.slipUrl)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold transition"
+                              >
+                                <ExternalLink className="w-3 h-3" /> View
+                              </a>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            <span className={`px-2.5 py-0.5 rounded-full border text-[10.5px] font-bold ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                            {st === 'Rejected' && p.rejectionReason && (
+                              <div className="text-[10.5px] text-rose-600 mt-1">
+                                {p.rejectionReason}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {visiblePayments.length === 0 && (
+                      <tr>
+                        <td colSpan={7} className="px-5 py-12 text-center text-slate-400">
+                          <FileText className="w-7 h-7 mx-auto mb-2 text-slate-300" />
+                          <p className="font-semibold text-slate-600">No payment records found</p>
+                          <p className="text-[11px]">Uploaded payment slips and receipts will appear here.</p>
                         </td>
                       </tr>
-                    );
-                  })}
-                  {payments.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
-                        No payment slips uploaded yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
     </div>
   );
 }
 
-const ANNOUNCEMENTS_DATA = [
-  {
-    id: 'ann-1',
-    title: 'Term test schedule released',
-    author: 'Admin',
-    time: '1d ago',
-    unread: true,
-    content: 'The term test schedule for December 2026 has been published. Please check your exam timetable tab and report any clashes to the office.',
-  },
-  {
-    id: 'ann-2',
-    title: 'Class 10-A field trip details',
-    author: 'Teacher',
-    time: '2d ago',
-    unread: false,
-    content: 'Class 10-A field trip consent forms and itinerary will be handed out during Science class this Friday.',
-  },
-  {
-    id: 'ann-3',
-    title: 'Special science seminar on genetics',
-    author: 'Teacher',
-    time: '4d ago',
-    unread: true,
-    content: 'A guest lecture on modern genetics and biotechnology will be conducted this Saturday from 10:00 AM to 12:00 PM via Zoom.',
-  },
-];
-
-const CONVERSATIONS_DATA = [
-  {
-    id: 'c-1',
-    teacher: 'Mr. Perera',
-    subject: 'Maths',
-    time: '5m',
-    preview: 'Well done',
-    messages: [
-      { id: 'm-1', sender: 'Mr. Perera', text: 'Good morning Nimal! Did you review the questions from yesterday?', time: '09:00 AM' },
-      { id: 'm-2', sender: 'You', text: 'Good morning sir! Yes, I completed exercise 4.2.', time: '09:05 AM' },
-      { id: 'm-3', sender: 'Mr. Perera', text: 'Well done on Assignment 1, Nimal! Keep it up.', time: '09:10 AM' },
-    ],
-  },
-  {
-    id: 'c-2',
-    teacher: 'Ms. Silva',
-    subject: 'Science',
-    time: '2h',
-    preview: 'Check HW',
-    messages: [
-      { id: 'm-4', sender: 'Ms. Silva', text: 'Hi Nimal, I added some comments on your cell structure diagrams.', time: '07:15 AM' },
-      { id: 'm-5', sender: 'Ms. Silva', text: 'Check HW feedback and make the required corrections before next class.', time: '07:20 AM' },
-    ],
-  },
-];
-
 export function StudentNotificationsView({ subtab }) {
+  const [activeTab, setActiveTab] = useState(subtab === 'messages' ? 'messages' : 'announcements');
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [announcements, setAnnouncements] = useState(ANNOUNCEMENTS_DATA);
+  const [announcements, setAnnouncements] = useState([]);
+  const [loadingAnns, setLoadingAnns] = useState(true);
   const [selectedAnn, setSelectedAnn] = useState(null);
-  const [conversations, setConversations] = useState(CONVERSATIONS_DATA);
-  const [activeConvId, setActiveConvId] = useState('c-1');
+  const [conversations, setConversations] = useState([]);
+  const [activeConvId, setActiveConvId] = useState('');
   const [chatInput, setChatInput] = useState('');
+
+  useEffect(() => {
+    setActiveTab(subtab === 'messages' ? 'messages' : 'announcements');
+  }, [subtab]);
+
+  const loadNotifications = useCallback(async () => {
+    setLoadingAnns(true);
+    try {
+      const res = await studentApi('/notifications/my');
+      const raw = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setAnnouncements(
+        raw.map((n) => ({
+          id: n._id || n.id,
+          title: n.title || n.subject || 'Notification',
+          author: n.senderName || n.createdBy?.name || 'Institute',
+          time: n.createdAt ? fmtDate(n.createdAt) : '',
+          unread: !n.isRead && !n.read,
+          content: n.message || n.content || '',
+        }))
+      );
+    } catch {
+      setAnnouncements([]);
+    } finally {
+      setLoadingAnns(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
 
   const toggleRead = (id) => {
     setAnnouncements((prev) =>
       prev.map((item) => (item.id === id ? { ...item, unread: !item.unread } : item))
     );
+    studentApi(`/notifications/${id}/read`, { method: 'PUT' }).catch(() => {});
   };
 
-  // Teacher Messages matching wireframe:
-  // ┌─ Teacher Messages ──────────────────────────────────────────────────┐
-  // │ ┌─ Conversation list ───────────┐ ┌─ Chat ────────────────────────┐│
-  // │ │ Mr. Perera      5m · "Well done"│ │ [message bubbles]           ││
-  // │ │ Ms. Silva       2h · "Check HW" │ │ [type reply...] [Send]      ││
-  // │ └───────────────────────────────┘ └───────────────────────────────┘│
-  // └────────────────────────────────────────────────────────────────────┘
-  if (subtab === 'messages') {
-    const activeConv = conversations.find((c) => c.id === activeConvId) || conversations[0];
-
-    const handleSend = (e) => {
-      e?.preventDefault();
-      if (!chatInput.trim()) return;
-
-      const newMsg = {
-        id: `m-${Date.now()}`,
-        sender: 'You',
-        text: chatInput.trim(),
-        time: 'Just now',
-      };
-
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === activeConv.id
-            ? {
-                ...c,
-                time: 'Just now',
-                preview: newMsg.text,
-                messages: [...c.messages, newMsg],
-              }
-            : c
-        )
-      );
-      setChatInput('');
-    };
-
-    return (
-      <div className="space-y-4 max-w-5xl">
-        {/* Outer Card: Teacher Messages */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {/* Header */}
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                Teacher Messages
-              </h2>
-            </div>
-            <span className="text-xs text-slate-500 font-medium">Direct Teacher Communication</span>
-          </div>
-
-          <div className="p-5">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              {/* Left Column: ┌─ Conversation list ───────────┐ */}
-              <div className="md:col-span-5 bg-slate-50/60 rounded-xl border border-slate-200 overflow-hidden flex flex-col">
-                <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-100/60 flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Conversation list
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    {conversations.length} teachers
-                  </span>
-                </div>
-
-                <div className="divide-y divide-slate-200/60 overflow-y-auto max-h-[420px]">
-                  {conversations.map((conv) => {
-                    const isSelected = conv.id === activeConv.id;
-                    return (
-                      <button
-                        key={conv.id}
-                        type="button"
-                        onClick={() => setActiveConvId(conv.id)}
-                        className={`w-full text-left p-3.5 transition-colors cursor-pointer flex flex-col gap-1 ${
-                          isSelected
-                            ? 'bg-violet-50/90 border-l-4 border-violet-600 pl-3'
-                            : 'hover:bg-slate-100/70 bg-white'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className={`text-xs ${isSelected ? 'font-bold text-violet-950' : 'font-semibold text-slate-900'}`}>
-                            {conv.teacher}
-                          </span>
-                          <span className="text-[11px] text-slate-500 font-medium">
-                            {conv.time}
-                          </span>
-                        </div>
-                        <div className="text-[11.5px] text-slate-600 truncate">
-                          &ldquo;{conv.preview}&rdquo;
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Right Column: ┌─ Chat ────────────────────────┐ */}
-              <div className="md:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between min-h-[380px] sm:min-h-[420px]">
-                {/* Chat Header */}
-                <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-800">Chat · {activeConv.teacher}</span>
-                  </div>
-                  <span className="text-[11px] text-slate-400 font-medium">{activeConv.subject} Department</span>
-                </div>
-
-                {/* Message bubbles */}
-                <div className="p-4 space-y-3 overflow-y-auto flex-1 max-h-[300px] bg-slate-50/30">
-                  {activeConv.messages.map((m) => {
-                    const isMe = m.sender === 'You';
-                    return (
-                      <div
-                        key={m.id}
-                        className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                      >
-                        <div className="text-[10px] text-slate-400 px-1 mb-0.5 font-medium">
-                          {m.sender} · {m.time}
-                        </div>
-                        <div
-                          className={`max-w-[85%] sm:max-w-[75%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed shadow-2xs ${
-                            isMe
-                              ? 'bg-violet-600 text-white rounded-br-xs'
-                              : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'
-                          }`}
-                        >
-                          {m.text}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Footer: [type reply...] [Send] */}
-                <form
-                  onSubmit={handleSend}
-                  className="p-3 border-t border-slate-100 bg-white flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="type reply..."
-                    className="flex-1 px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 text-slate-800 placeholder:text-slate-400"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!chatInput.trim()}
-                    className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white font-semibold rounded-xl text-xs inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send</span>
-                  </button>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const unreadCount = announcements.filter((a) => a.unread).length;
   const displayedAnnouncements = unreadOnly
     ? announcements.filter((a) => a.unread)
     : announcements;
 
-  // Notifications › Announcements matching wireframe:
-  // ┌─ Notifications › Announcements ─────────────────────────────────────┐
-  // │ [Unread only]                                                     │
-  // │ ┌─────────────────────────────────────────────────────────────────┐│
-  // │ │ Term test schedule released          · Admin · 1d ago       ││
-  // │ │ Class 10-A field trip details        · Teacher · 2d ago     ││
-  // │ └─────────────────────────────────────────────────────────────────┘│
-  // └────────────────────────────────────────────────────────────────────┘
+  const activeConv = conversations.find((c) => c.id === activeConvId) || conversations[0] || null;
+
+  const handleSend = (e) => {
+    e?.preventDefault();
+    if (!chatInput.trim() || !activeConv) return;
+
+    const newMsg = {
+      id: `m-${Date.now()}`,
+      sender: 'You',
+      text: chatInput.trim(),
+      time: 'Just now',
+    };
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConv.id
+          ? {
+              ...c,
+              time: 'Just now',
+              preview: newMsg.text,
+              messages: [...c.messages, newMsg],
+            }
+          : c
+      )
+    );
+    setChatInput('');
+  };
+
   return (
-    <div className="space-y-4 max-w-3xl">
-      {/* Detail Modal */}
-      {selectedAnn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-sm">{selectedAnn.title}</h3>
+    <div className="space-y-4 max-w-4xl">
+      {/* Unified 2-Pill Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs text-xs">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('announcements')}
+            className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+              activeTab === 'announcements'
+                ? 'bg-violet-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Bell className="w-4 h-4" />
+            <span>Announcements</span>
+            {unreadCount > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                activeTab === 'announcements' ? 'bg-white/20 text-white' : 'bg-violet-100 text-violet-700'
+              }`}>
+                {unreadCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('messages')}
+            className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+              activeTab === 'messages'
+                ? 'bg-violet-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Send className="w-4 h-4" />
+            <span>Teacher Messages</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={loadNotifications}
+          disabled={loadingAnns}
+          className="px-3 py-1.5 text-slate-600 hover:bg-slate-50 rounded-lg font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loadingAnns ? 'animate-spin' : ''}`} /> Refresh
+        </button>
+      </div>
+
+      {/* Announcements View */}
+      {activeTab === 'announcements' && (
+        <>
+          {selectedAnn && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+                  <h3 className="font-bold text-slate-900 text-sm">{selectedAnn.title}</h3>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAnn(null)}
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="p-5 space-y-3 text-xs">
+                  <div className="flex items-center justify-between text-slate-500 pb-2 border-b border-slate-100">
+                    <span>Posted by: <strong className="text-slate-800">{selectedAnn.author}</strong></span>
+                    <span>{selectedAnn.time}</span>
+                  </div>
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-line">{selectedAnn.content}</p>
+                  <div className="flex items-center justify-end gap-2 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleRead(selectedAnn.id);
+                        setSelectedAnn((prev) => ({ ...prev, unread: !prev.unread }));
+                      }}
+                      className="px-3.5 py-1.5 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 cursor-pointer text-xs"
+                    >
+                      Mark as {selectedAnn.unread ? 'Read' : 'Unread'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAnn(null)}
+                      className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold cursor-pointer text-xs"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedAnn(null)}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
-            <div className="p-5 space-y-3 text-xs">
-              <div className="flex items-center justify-between text-slate-500 pb-2 border-b border-slate-100">
-                <span>Posted by: <strong className="text-slate-800">{selectedAnn.author}</strong></span>
-                <span>{selectedAnn.time}</span>
+          )}
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 text-xs select-none">
+                  <input
+                    type="checkbox"
+                    checked={unreadOnly}
+                    onChange={(e) => setUnreadOnly(e.target.checked)}
+                    className="w-4 h-4 text-violet-600 rounded focus:ring-violet-500 cursor-pointer"
+                  />
+                  <span>Unread only</span>
+                </label>
+                <span className="text-[11px] text-slate-400">
+                  {displayedAnnouncements.length} notice{displayedAnnouncements.length !== 1 ? 's' : ''}
+                </span>
               </div>
-              <p className="text-slate-700 leading-relaxed">{selectedAnn.content}</p>
-              <div className="flex items-center justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleRead(selectedAnn.id);
-                    setSelectedAnn((prev) => ({ ...prev, unread: !prev.unread }));
-                  }}
-                  className="px-3.5 py-1.5 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 cursor-pointer text-xs"
-                >
-                  Mark as {selectedAnn.unread ? 'Read' : 'Unread'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedAnn(null)}
-                  className="px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold cursor-pointer text-xs"
-                >
-                  Close
-                </button>
+
+              <div className="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100 shadow-xs bg-white">
+                {loadingAnns ? (
+                  <div className="px-4 py-8 text-center text-slate-400 text-xs">Loading announcements...</div>
+                ) : displayedAnnouncements.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-slate-400 text-xs space-y-1">
+                    <Bell className="w-6 h-6 mx-auto text-slate-300" />
+                    <p className="font-semibold text-slate-600">No announcements yet</p>
+                    <p className="text-[11px]">Institute notices and class updates will appear here.</p>
+                  </div>
+                ) : (
+                  displayedAnnouncements.map((ann) => (
+                    <div
+                      key={ann.id}
+                      onClick={() => {
+                        setSelectedAnn(ann);
+                        if (ann.unread) toggleRead(ann.id);
+                      }}
+                      className={`px-4 py-3 flex items-center justify-between hover:bg-slate-50/80 transition-colors cursor-pointer text-xs ${
+                        ann.unread ? 'bg-violet-50/25' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 pr-3">
+                        <span className={`truncate ${ann.unread ? 'font-bold text-slate-900' : 'font-medium text-slate-800'}`}>
+                          {ann.title}
+                        </span>
+                        {ann.unread && (
+                          <span className="inline-block w-2 h-2 rounded-full bg-violet-600 flex-shrink-0" title="Unread" />
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-slate-500 flex-shrink-0 text-[11px]">
+                        <span className="font-medium text-slate-700">{ann.author}</span>
+                        {ann.time && (
+                          <>
+                            <span>·</span>
+                            <span>{ann.time}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
-      {/* Outer Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-              Notifications › Announcements
-            </h2>
-          </div>
-          <span className="text-xs text-slate-500 font-medium">Notice Board</span>
-        </div>
-
-        <div className="p-5 space-y-4">
-          {/* [Unread only] */}
-          <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 text-xs select-none">
-              <input
-                type="checkbox"
-                checked={unreadOnly}
-                onChange={(e) => setUnreadOnly(e.target.checked)}
-                className="w-4 h-4 text-violet-600 rounded focus:ring-violet-500 cursor-pointer"
-              />
-              <span>Unread only</span>
-            </label>
-            <span className="text-[11px] text-slate-400">
-              Showing {displayedAnnouncements.length} announcement{displayedAnnouncements.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-
-          {/* Inner Card Container matching wireframe */}
-          <div className="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100 shadow-xs bg-white">
-            {displayedAnnouncements.map((ann) => (
-              <div
-                key={ann.id}
-                onClick={() => setSelectedAnn(ann)}
-                className={`px-4 py-3 flex items-center justify-between hover:bg-slate-50/80 transition-colors cursor-pointer text-xs ${
-                  ann.unread ? 'bg-violet-50/25' : ''
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0 pr-3">
-                  <span className={`truncate ${ann.unread ? 'font-bold text-slate-900' : 'font-medium text-slate-800'}`}>
-                    {ann.title}
-                  </span>
-                  {ann.unread && (
-                    <span className="inline-block w-2 h-2 rounded-full bg-violet-600 flex-shrink-0" title="Unread" />
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 text-slate-500 flex-shrink-0 text-[11px]">
-                  <span>·</span>
-                  <span className="font-medium text-slate-700">{ann.author}</span>
-                  <span>·</span>
-                  <span>{ann.time}</span>
-                </div>
+      {/* Teacher Messages View */}
+      {activeTab === 'messages' && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-5">
+            {conversations.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 text-xs space-y-1.5">
+                <Send className="w-6 h-6 mx-auto text-slate-300" />
+                <p className="font-semibold text-slate-600">No teacher messages yet</p>
+                <p className="text-[11px]">Direct messages from your subject teachers will appear here.</p>
               </div>
-            ))}
-
-            {displayedAnnouncements.length === 0 && (
-              <div className="px-4 py-8 text-center text-slate-400 text-xs">
-                No announcements to display.
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="md:col-span-5 bg-slate-50/60 rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+                  <div className="px-4 py-3 border-b border-slate-200/80 bg-slate-100/60 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Conversations</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{conversations.length}</span>
+                  </div>
+                  <div className="divide-y divide-slate-200/60 overflow-y-auto max-h-[380px]">
+                    {conversations.map((conv) => {
+                      const isSelected = conv.id === activeConv?.id;
+                      return (
+                        <button
+                          key={conv.id}
+                          type="button"
+                          onClick={() => setActiveConvId(conv.id)}
+                          className={`w-full text-left p-3.5 transition-colors cursor-pointer flex flex-col gap-1 ${
+                            isSelected ? 'bg-violet-50/90 border-l-4 border-violet-600 pl-3' : 'hover:bg-slate-100/70 bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className={`text-xs ${isSelected ? 'font-bold text-violet-950' : 'font-semibold text-slate-900'}`}>
+                              {conv.teacher}
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-medium">{conv.time}</span>
+                          </div>
+                          <span className="text-[11px] text-slate-500 truncate">{conv.preview}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="md:col-span-7 bg-slate-50/40 rounded-xl border border-slate-200 flex flex-col overflow-hidden">
+                  <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[320px]">
+                    {(activeConv?.messages || []).map((m) => {
+                      const isMe = m.sender === 'You';
+                      return (
+                        <div key={m.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                          <div className="text-[10px] text-slate-400 px-1 mb-0.5 font-medium">{m.sender} · {m.time}</div>
+                          <div className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
+                            isMe ? 'bg-violet-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'
+                          }`}>
+                            {m.text}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <form onSubmit={handleSend} className="p-3 border-t border-slate-100 bg-white flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder="Type a reply..."
+                      className="flex-1 px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!chatInput.trim()}
+                      className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white font-semibold rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" /> Send
+                    </button>
+                  </form>
+                </div>
               </div>
             )}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

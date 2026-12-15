@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
-import { Plus, Edit, Trash2, CheckCircle2, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plus, Edit, Trash2, CheckCircle2, X, ArrowRight } from 'lucide-react';
+import { staffApi } from '../../utils/videoApi';
 
-const INITIAL_YEARS = [];
-
-const STORAGE_KEY = 'edvora_academic_years';
+const PROMOTE_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L', 'Revision / Completed'];
 
 const formatDateLabel = (iso) => {
   if (!iso) return '—';
@@ -13,80 +12,115 @@ const formatDateLabel = (iso) => {
 };
 
 export default function AcademicYearsView() {
-  const [years, setYears] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [years, setYears] = useState([]);
+  const [loadingYears, setLoadingYears] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ year: '', start: '', end: '' });
   const [notice, setNotice] = useState('');
+  const [fromGrade, setFromGrade] = useState('Grade 9');
+  const [toGrade, setToGrade] = useState('Grade 10');
+  const [promoting, setPromoting] = useState(false);
+  const [promoteError, setPromoteError] = useState('');
 
-  const persist = (next) => {
-    setYears(next);
+  const loadYears = useCallback(async () => {
+    setLoadingYears(true);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const res = await staffApi('/super-admin/academic-years');
+      setYears(res.data || []);
     } catch {
-      // ignore storage errors
+      setYears([]);
+    } finally {
+      setLoadingYears(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadYears();
+  }, [loadYears]);
+
+  const handlePromote = async (e) => {
+    e.preventDefault();
+    setPromoteError('');
+    if (fromGrade === toGrade) {
+      setPromoteError('From Grade and To Grade must be different.');
+      return;
+    }
+    if (!window.confirm(`Promote all "${fromGrade}" students to "${toGrade}"?`)) return;
+    setPromoting(true);
+    try {
+      const res = await staffApi('/super-admin/academic/promote-students', {
+        method: 'POST',
+        body: { fromGrade, toGrade },
+      });
+      setNotice(res.message || `Promoted students from ${fromGrade} to ${toGrade}.`);
+    } catch (err) {
+      setPromoteError(err.message || 'Could not promote students.');
+    } finally {
+      setPromoting(false);
     }
   };
 
   const openAdd = () => {
     setEditingId(null);
-    setForm({ year: '2027', start: '2027-01-01', end: '2027-12-31' });
+    const yr = String(new Date().getFullYear());
+    setForm({ year: yr, start: `${yr}-01-01`, end: `${yr}-12-31` });
     setModalOpen(true);
   };
 
   const openEdit = (item) => {
-    setEditingId(item.id);
+    setEditingId(item._id || item.id);
     setForm({ year: item.year, start: item.start, end: item.end });
     setModalOpen(true);
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!form.year.trim() || !form.start || !form.end) return;
 
-    if (editingId) {
-      const next = years.map((y) =>
-        y.id === editingId ? { ...y, year: form.year.trim(), start: form.start, end: form.end } : y
-      );
-      persist(next);
-      setNotice(`Academic year ${form.year.trim()} updated.`);
-    } else {
-      const newEntry = {
-        id: `${Date.now()}`,
-        year: form.year.trim(),
-        start: form.start,
-        end: form.end,
-        status: 'Archived',
-      };
-      persist([newEntry, ...years]);
-      setNotice(`Academic year ${form.year.trim()} added.`);
+    try {
+      if (editingId) {
+        await staffApi(`/super-admin/academic-years/${editingId}`, {
+          method: 'PUT',
+          body: { year: form.year.trim(), start: form.start, end: form.end },
+        });
+        setNotice(`Academic year ${form.year.trim()} updated.`);
+      } else {
+        await staffApi('/super-admin/academic-years', {
+          method: 'POST',
+          body: { year: form.year.trim(), start: form.start, end: form.end },
+        });
+        setNotice(`Academic year ${form.year.trim()} added.`);
+      }
+      setModalOpen(false);
+      await loadYears();
+    } catch (err) {
+      setPromoteError(err.message || 'Could not save academic year.');
     }
-    setModalOpen(false);
   };
 
-  const handleSetActive = (id) => {
-    const next = years.map((y) => ({
-      ...y,
-      status: y.id === id ? 'Active' : 'Archived',
-    }));
-    persist(next);
-    const activeYear = next.find((y) => y.id === id)?.year;
-    setNotice(`Academic year ${activeYear} is now Active.`);
+  const handleSetActive = async (id) => {
+    try {
+      await staffApi(`/super-admin/academic-years/${id}/activate`, { method: 'PUT' });
+      const activeYear = years.find((y) => (y._id || y.id) === id)?.year;
+      setNotice(`Academic year ${activeYear} is now Active.`);
+      await loadYears();
+    } catch (err) {
+      setPromoteError(err.message || 'Could not activate academic year.');
+    }
   };
 
-  const handleDelete = (id) => {
-    const target = years.find((y) => y.id === id);
-    const next = years.filter((y) => y.id !== id);
-    persist(next);
-    if (target) setNotice(`Academic year ${target.year} removed.`);
+  const handleDelete = async (id) => {
+    const target = years.find((y) => (y._id || y.id) === id);
+    if (!window.confirm(`Remove academic year "${target?.year || ''}"?`)) return;
+    try {
+      await staffApi(`/super-admin/academic-years/${id}`, { method: 'DELETE' });
+      if (target) setNotice(`Academic year ${target.year} removed.`);
+      await loadYears();
+    } catch (err) {
+      setPromoteError(err.message || 'Could not delete academic year.');
+    }
   };
 
   return (
@@ -129,16 +163,23 @@ export default function AcademicYearsView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {years.length === 0 ? (
+              {loadingYears ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-slate-400">
+                    Loading academic years...
+                  </td>
+                </tr>
+              ) : years.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-8 text-center text-slate-400">
                     No academic years defined yet. Click &quot;Add Year&quot; to configure your first session.
                   </td>
                 </tr>
               ) : years.map((item) => {
+                const rowId = item._id || item.id;
                 const isActive = item.status === 'Active';
                 return (
-                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={rowId} className="hover:bg-slate-50/70 transition-colors">
                     <td className="p-3.5 font-bold text-slate-900">{item.year}</td>
                     <td className="p-3.5">{formatDateLabel(item.start)}</td>
                     <td className="p-3.5">{formatDateLabel(item.end)}</td>
@@ -158,7 +199,7 @@ export default function AcademicYearsView() {
                         {!isActive && (
                           <button
                             type="button"
-                            onClick={() => handleSetActive(item.id)}
+                            onClick={() => handleSetActive(rowId)}
                             className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-md text-[11px] font-semibold"
                           >
                             Set Active
@@ -174,7 +215,7 @@ export default function AcademicYearsView() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.id)}
+                          onClick={() => handleDelete(rowId)}
                           className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
                           title="Delete"
                         >
@@ -189,6 +230,57 @@ export default function AcademicYearsView() {
           </table>
         </div>
       </div>
+
+      {/* Student Year-End Promotion (Rollover) */}
+      <form onSubmit={handlePromote} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4 text-xs">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">Student Year-End Promotion (Rollover)</h2>
+          <p className="text-slate-500 mt-0.5">
+            Promote students to the next grade when transitioning to a new academic year, or move completed batches to Revision.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[170px]">
+            <label className="block font-semibold text-slate-600 mb-1">From Grade</label>
+            <select
+              value={fromGrade}
+              onChange={(e) => setFromGrade(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white font-medium"
+            >
+              {PROMOTE_GRADES.slice(0, 7).map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+          <div className="pb-2.5 text-slate-400">
+            <ArrowRight className="w-4 h-4" />
+          </div>
+          <div className="min-w-[190px]">
+            <label className="block font-semibold text-slate-600 mb-1">To Grade / Batch</label>
+            <select
+              value={toGrade}
+              onChange={(e) => setToGrade(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white font-medium"
+            >
+              {PROMOTE_GRADES.slice(1).map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="submit"
+            disabled={promoting}
+            className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold disabled:opacity-50"
+          >
+            {promoting ? 'Promoting...' : 'Promote Students'}
+          </button>
+        </div>
+        {promoteError && (
+          <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-rose-700 font-medium">
+            {promoteError}
+          </div>
+        )}
+      </form>
 
       {modalOpen && (
         <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">

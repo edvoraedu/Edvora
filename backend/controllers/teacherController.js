@@ -10,6 +10,7 @@ import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
 import Class from '../models/Class.js';
+import Payment from '../models/Payment.js';
 import { uploadToS3 } from '../services/s3Service.js';
 
 const ALLOWED_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
@@ -101,21 +102,24 @@ export const getTeacherCourse = async (req, res) => {
 // @access  Private (Teacher)
 export const createCourse = async (req, res) => {
   try {
-    const { title, description, subjectId, grade, medium, classType, thumbnail, duration, syllabus, enrollmentLimit, price } = req.body;
+    const { title, description, subjectId, grade, stream, batchYear, classCategory, medium, classType, thumbnail, duration, syllabus, enrollmentLimit, price } = req.body;
 
-    if (!title || !description || !subjectId) {
+    if (!title || !description) {
       return res.status(400).json({
         success: false,
-        message: 'Title, description, and subject are required'
+        message: 'Title and description are required'
       });
     }
 
     const course = await Course.create({
       title,
       description,
-      subjectId,
+      subjectId: subjectId || undefined,
       teacherId: req.user._id,
       grade: grade || '',
+      stream: stream || '',
+      batchYear: batchYear || '',
+      classCategory: classCategory || 'Theory',
       medium: medium || 'English',
       classType: classType || 'Online',
       thumbnail: thumbnail || '',
@@ -162,11 +166,14 @@ export const updateCourse = async (req, res) => {
       });
     }
 
-    const { title, description, grade, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
+    const { title, description, grade, stream, batchYear, classCategory, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
 
     if (title) course.title = title;
     if (description) course.description = description;
     if (grade !== undefined) course.grade = grade;
+    if (stream !== undefined) course.stream = stream;
+    if (batchYear !== undefined) course.batchYear = batchYear;
+    if (classCategory) course.classCategory = classCategory;
     if (medium) course.medium = medium;
     if (classType) course.classType = classType;
     if (thumbnail !== undefined) course.thumbnail = thumbnail;
@@ -887,20 +894,157 @@ export const getTeacherStudents = async (req, res) => {
   try {
     const teacherId = req.user._id;
 
-    // Get all courses taught by this teacher
-    const courses = await Course.find({ teacherId }).select('_id');
+    // 1. Get all courses taught by this teacher and subjects allocated to this teacher
+    const [courses, subjects] = await Promise.all([
+      Course.find({ teacherId }).select('_id title subjectId price enrolledStudents').lean(),
+      Subject.find({ $or: [{ conductedBy: teacherId }, { teachers: teacherId }] }).select('_id name grade monthlyFee').lean()
+    ]);
 
-    const courseIds = courses.map(c => c._id);
+    const courseIds = courses.map((c) => c._id);
+    const subjectIds = [
+      ...new Set([
+        ...courses.map((c) => c.subjectId).filter(Boolean).map(String),
+        ...subjects.map((s) => String(s._id))
+      ])
+    ];
+    const subjectNames = [
+      ...new Set([
+        ...subjects.map((s) => String(s.name || '').trim()).filter(Boolean)
+      ])
+    ];
 
-    // Get all enrollments in these courses
-    const enrollments = await CourseEnrollment.find({ courseId: { $in: courseIds }, status: 'active' })
-      .populate('studentId', 'name studentId email grade mobile')
-      .populate('courseId', 'title');
+    // 2. Collect student IDs from CourseEnrollment and Course.enrolledStudents
+    const enrollments = await CourseEnrollment.find({
+      courseId: { $in: courseIds },
+      status: { $in: ['active', 'completed'] }
+    })
+      .populate('courseId', 'title')
+      .lean();
+
+    const enrolledIdSet = new Set();
+    const studentCourseMap = new Map();
+
+    enrollments.forEach((e) => {
+      if (e.studentId) {
+        const sid = String(e.studentId);
+        enrolledIdSet.add(sid);
+        if (e.courseId?.title && !studentCourseMap.has(sid)) {
+          studentCourseMap.set(sid, e.courseId.title);
+        }
+      }
+    });
+    courses.forEach((c) => {
+      (c.enrolledStudents || []).forEach((stId) => {
+        const sid = String(stId);
+        enrolledIdSet.add(sid);
+        if (c.title && !studentCourseMap.has(sid)) {
+          studentCourseMap.set(sid, c.title);
+        }
+      });
+    });
+
+    // 3. Query Student records matching enrollments OR selected subjects
+    const orClauses = [];
+    if (enrolledIdSet.size > 0) {
+      orClauses.push({ _id: { $in: Array.from(enrolledIdSet) } });
+    }
+    if (subjectIds.length > 0) {
+      orClauses.push({ subjects: { $in: subjectIds } });
+      orClauses.push({ 'enrolledSubjects.subjectId': { $in: subjectIds } });
+    }
+    subjectNames.forEach((name) => {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      orClauses.push({ subject: new RegExp(`(^|,\\s*)${escaped}(\\s*,|$)`, 'i') });
+      orClauses.push({ 'enrolledSubjects.subjectName': new RegExp(`^${escaped}$`, 'i') });
+    });
+
+    if (orClauses.length === 0) {
+      return res.status(200).json({ success: true, count: 0, data: [] });
+    }
+
+    const students = await Student.find({ $or: orClauses })
+      .select('name studentId email grade mobile whatsappNumber birthday createdAt status subject subjects enrolledSubjects guardianName guardianTelephone guardianRelationship parentName parentPhone')
+      .sort({ name: 1 })
+      .lean();
+
+    const sIds = students.map((s) => s._id);
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const payments = sIds.length > 0
+      ? await Payment.find({
+          studentId: { $in: sIds },
+          approvalStatus: 'Approved',
+          paymentType: { $ne: 'registration' }
+        })
+          .select('studentId amount billingMonth subjectName subjects createdAt')
+          .sort({ createdAt: -1 })
+          .lean()
+      : [];
+
+    const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+    const subjectFeeMap = new Map(subjects.map((sb) => [String(sb._id), Number(sb.monthlyFee) || 0]));
+    const subjectNameFeeMap = new Map(subjects.map((sb) => [String(sb.name || '').trim().toLowerCase(), Number(sb.monthlyFee) || 0]));
+
+    const formatted = students.map((s) => {
+      const sid = String(s._id);
+      const matchedEnrolled = (s.enrolledSubjects || []).find(
+        (es) => subjectIds.includes(String(es.subjectId)) || subjectNames.includes(String(es.subjectName || '').trim())
+      );
+      const matchedSubject =
+        matchedEnrolled?.subjectName ||
+        subjectNames[0] ||
+        s.grade ||
+        'Enrolled';
+
+      const feeFromSubject =
+        (matchedEnrolled?.subjectId && subjectFeeMap.get(String(matchedEnrolled.subjectId))) ||
+        subjectNameFeeMap.get(String(matchedSubject).trim().toLowerCase()) ||
+        Number(courses.find((c) => c.subjectId && subjectIds.includes(String(c.subjectId)))?.price) ||
+        0;
+
+      const stuPayments = payments.filter((p) => String(p.studentId) === sid);
+      const monthPayments = stuPayments.filter((p) => p.billingMonth === currentMonth);
+      const paidThisMonth = monthPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const totalPaidEver = stuPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const effectivePaid = paidThisMonth > 0 ? paidThisMonth : (stuPayments[0] ? Number(stuPayments[0].amount) || 0 : 0);
+      const totalFee = feeFromSubject > 0 ? feeFromSubject : effectivePaid;
+      const balanceFee = Math.max(0, totalFee - effectivePaid);
+      const lastPaidDate = stuPayments[0]?.createdAt ? fmtDate(stuPayments[0].createdAt) : '—';
+
+      return {
+        _id: s._id,
+        id: s.studentId || sid,
+        studentId: s.studentId || sid,
+        name: s.name || 'Student',
+        email: s.email || '',
+        phone: s.mobile || s.whatsappNumber || '',
+        grade: s.grade || '',
+        dob: fmtDate(s.birthday),
+        joinDate: fmtDate(s.createdAt),
+        className: studentCourseMap.get(sid) || matchedSubject,
+        status: s.status === 'inactive' || s.status === 'suspended' ? 'Inactive' : 'Active',
+        attendance: '—',
+        avgMark: '—',
+        totalFee,
+        paidFee: totalPaidEver || effectivePaid,
+        balanceFee,
+        overdueDays: 0,
+        lastPaidDate,
+        parentName: s.guardianName || s.parentName || '—',
+        parentPhone: s.guardianTelephone || s.parentPhone || s.mobile || '—',
+        relationship: s.guardianRelationship || 'Parent / Guardian',
+        parentRelationship: s.guardianRelationship || 'Parent / Guardian',
+        preferredContact: s.guardianTelephone
+          ? `Call (${s.guardianTelephone})`
+          : s.whatsappNumber
+            ? `WhatsApp (${s.whatsappNumber})`
+            : s.mobile || '—',
+      };
+    });
 
     res.status(200).json({
       success: true,
-      count: enrollments.length,
-      data: enrollments
+      count: formatted.length,
+      data: formatted
     });
   } catch (error) {
     res.status(500).json({

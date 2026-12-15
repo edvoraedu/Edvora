@@ -9,6 +9,8 @@ import LiveClass from '../models/LiveClass.js';
 import VideoAccessTracking from '../models/VideoAccessTracking.js';
 import VideoAccessGrant from '../models/VideoAccessGrant.js';
 import AuditLog from '../models/AuditLog.js';
+import Payment from '../models/Payment.js';
+import AcademicYear from '../models/AcademicYear.js';
 import { sendSMS, isSmsConfigured } from '../services/smsService.js';
 
 // ============================================================================
@@ -71,7 +73,13 @@ const studentRow = (s, enrollMap) => ({
   grade: s.grade || '',
   school: s.school || '',
   district: s.district || '',
+  address: s.address || '',
+  birthday: s.birthday || null,
+  guardianName: s.guardianName || '',
+  guardianTelephone: s.guardianTelephone || '',
+  guardianRelationship: s.guardianRelationship || '',
   promoCode: s.promoCode || '',
+  paymentStatus: s.paymentStatus || 'Pending',
   registrationStatus: s.registrationStatus,
   teacherName: s.teacherName || '',
   subject: s.subject || '',
@@ -154,6 +162,138 @@ export const listRegisteredStudents = async (req, res) => {
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       statusCounts: counts,
       smsConfigured: isSmsConfigured()
+    });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const updateRegisteredStudent = async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id);
+    if (!student) return fail(res, 404, 'Student not found');
+    const allowed = [
+      'name',
+      'email',
+      'mobile',
+      'whatsappNumber',
+      'grade',
+      'school',
+      'district',
+      'address',
+      'guardianName',
+      'guardianTelephone',
+      'guardianRelationship',
+      'paymentStatus',
+    ];
+    allowed.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        student[field] = String(req.body[field] ?? '').trim();
+      }
+    });
+    await student.save();
+    res.json({ success: true, data: student });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const getStudentPaymentHistory = async (req, res) => {
+  try {
+    const payments = await Payment.find({ studentId: req.params.id })
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ success: true, data: payments });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const listAcademicYears = async (req, res) => {
+  try {
+    const years = await AcademicYear.find({}).sort({ status: 1, year: -1, createdAt: -1 }).lean();
+    res.json({ success: true, data: years });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const createAcademicYear = async (req, res) => {
+  try {
+    const { year, start, end } = req.body || {};
+    if (!String(year || '').trim() || !start || !end) {
+      return fail(res, 400, 'Year, start date, and end date are required');
+    }
+    const existingCount = await AcademicYear.countDocuments();
+    const doc = await AcademicYear.create({
+      year: String(year).trim(),
+      start: String(start).trim(),
+      end: String(end).trim(),
+      status: existingCount === 0 ? 'Active' : 'Archived',
+    });
+    res.status(201).json({ success: true, data: doc });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const updateAcademicYear = async (req, res) => {
+  try {
+    const { year, start, end } = req.body || {};
+    const doc = await AcademicYear.findById(req.params.id);
+    if (!doc) return fail(res, 404, 'Academic year not found');
+    if (year !== undefined && String(year).trim()) doc.year = String(year).trim();
+    if (start !== undefined && String(start).trim()) doc.start = String(start).trim();
+    if (end !== undefined && String(end).trim()) doc.end = String(end).trim();
+    await doc.save();
+    res.json({ success: true, data: doc });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const activateAcademicYear = async (req, res) => {
+  try {
+    const doc = await AcademicYear.findById(req.params.id);
+    if (!doc) return fail(res, 404, 'Academic year not found');
+    await AcademicYear.updateMany({}, { $set: { status: 'Archived' } });
+    doc.status = 'Active';
+    await doc.save();
+    res.json({ success: true, data: doc });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const deleteAcademicYear = async (req, res) => {
+  try {
+    const doc = await AcademicYear.findByIdAndDelete(req.params.id);
+    if (!doc) return fail(res, 404, 'Academic year not found');
+    res.json({ success: true, message: 'Academic year removed' });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const promoteStudentGrades = async (req, res) => {
+  try {
+    const fromGrade = String(req.body?.fromGrade || '').trim();
+    const toGrade = String(req.body?.toGrade || '').trim();
+    if (!fromGrade || !toGrade) {
+      return fail(res, 400, 'Both From Grade and To Grade are required');
+    }
+    if (fromGrade.toLowerCase() === toGrade.toLowerCase()) {
+      return fail(res, 400, 'From Grade and To Grade must be different');
+    }
+    const escaped = fromGrade.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const result = await Student.updateMany(
+      { grade: new RegExp(`^${escaped}$`, 'i') },
+      { $set: { grade: toGrade } }
+    );
+    res.json({
+      success: true,
+      modifiedCount: result.modifiedCount || 0,
+      message: `Promoted ${result.modifiedCount || 0} student(s) from ${fromGrade} to ${toGrade}.`,
     });
   } catch (error) {
     fail(res, 500, error.message);

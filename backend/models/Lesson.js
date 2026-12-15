@@ -129,6 +129,16 @@ const lessonSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  parentLessonId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Lesson',
+    default: null
+  },
+  lessonNumber: {
+    type: String,
+    trim: true,
+    default: ''
+  },
   materials: [{
     title: {
       type: String,

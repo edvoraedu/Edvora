@@ -14,6 +14,7 @@ import {
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
 import { getImageUrl } from '../../utils/imageUtils';
+import edvoraLogo from '../../images/logo.jpg';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -162,8 +163,112 @@ export default function PaymentCollectionView() {
   const buildWhatsAppMessage = (p) => {
     const stuName = p.studentId?.name || 'Student';
     const stuCode = p.studentIdNumber || p.studentId?.studentId || '';
-    const monthName = p.month || MONTHS[new Date().getMonth()];
-    return `EDVORA LMS — Monthly Class Card & Receipt\n\nStudent: ${stuName} (${stuCode})\nMonth Paid: ${monthName} ${new Date(p.paymentDate || Date.now()).getFullYear()}\nReceipt #: ${p.receiptNumber || 'PAY-OK'}\nAmount: LKR ${Number(p.totalAmount || 0).toLocaleString()}\nMethod: ${p.paymentMethod || 'Cash'}\nStatus: PAID\n\nThank you! You can also view this class card on your Student Dashboard.`;
+    const monthName = p.month || p.billingMonth || MONTHS[new Date().getMonth()];
+    const year = new Date(p.paymentDate || Date.now()).getFullYear();
+    const dateStr = new Date(p.paymentDate || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const desc = p.subjectName ? `${p.paymentType || 'Monthly Fee'} (${p.subjectName})` : (p.paymentType || 'Monthly Class Fee');
+    return [
+      'EDVORA LMS — OFFICIAL PAYMENT RECEIPT',
+      '--------------------------------',
+      `Receipt No : ${p.receiptNumber || 'PAY-OK'}`,
+      `Date       : ${dateStr}`,
+      `Student    : ${stuName} (${stuCode})`,
+      `Description: ${desc}`,
+      `Month      : ${monthName} ${year}`,
+      `Amount Paid: LKR ${Number(p.totalAmount || 0).toLocaleString()}`,
+      `Method     : ${p.paymentMethod || 'Cash'}`,
+      'Status     : PAID',
+      '--------------------------------',
+      'Thank you! This is a computer-generated receipt from EDVORA LMS.',
+    ].join('\n');
+  };
+
+  const printOfficialReceipt = (p) => {
+    const stuName = p.studentId?.name || 'Student';
+    const stuCode = p.studentIdNumber || p.studentId?.studentId || '—';
+    const grade = p.studentId?.grade || '—';
+    const monthName = p.month || p.billingMonth || MONTHS[new Date().getMonth()];
+    const dt = new Date(p.paymentDate || Date.now());
+    const dateStr = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const desc = p.subjectName ? `${p.paymentType || 'Monthly Fee'} (${p.subjectName})` : (p.paymentType || 'Monthly Class Fee');
+    const amount = `LKR ${Number(p.totalAmount || 0).toLocaleString()}.00`;
+
+    const w = window.open('', '_blank', 'width=420,height=720');
+    if (!w) {
+      window.print();
+      return;
+    }
+    w.document.write(`<!doctype html><html><head><title>Thermal Receipt ${p.receiptNumber || ''}</title>
+      <style>
+        @page { size: 80mm auto; margin: 3mm; }
+        * { box-sizing: border-box; }
+        body {
+          width: 72mm;
+          margin: 0 auto;
+          padding: 8px 4px;
+          font-family: 'Segoe UI', Arial, sans-serif;
+          color: #0f172a;
+          font-size: 11px;
+          line-height: 1.45;
+        }
+        .center { text-align: center; }
+        .brand { font-size: 16px; font-weight: 900; letter-spacing: 0.08em; margin-top: 4px; }
+        .sub { font-size: 10px; color: #475569; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+        .dash { border-top: 1px dashed #64748b; margin: 8px 0; }
+        .row { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; }
+        .lbl { color: #475569; }
+        .val { font-weight: 700; text-align: right; }
+        .mono { font-family: 'Courier New', monospace; }
+        .total-box {
+          border: 1.5px solid #0f172a;
+          border-radius: 6px;
+          padding: 7px 8px;
+          margin: 8px 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 13px;
+          font-weight: 900;
+        }
+        .paid-tag {
+          display: inline-block;
+          border: 1px solid #0f172a;
+          padding: 1px 8px;
+          border-radius: 4px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 0.08em;
+          margin-top: 4px;
+        }
+        .ftr { text-align: center; font-size: 9.5px; color: #475569; margin-top: 8px; }
+      </style></head><body>
+      <div class="center">
+        <div class="brand">EDVORA LMS</div>
+        <div class="sub">Official Payment Receipt</div>
+        <div class="paid-tag">PAID</div>
+      </div>
+      <div class="dash"></div>
+      <div class="row"><span class="lbl">Receipt No</span><span class="val mono">${p.receiptNumber || 'PAY-OK'}</span></div>
+      <div class="row"><span class="lbl">Date / Time</span><span class="val">${dateStr} ${timeStr}</span></div>
+      <div class="dash"></div>
+      <div class="row"><span class="lbl">Student</span><span class="val">${stuName}</span></div>
+      <div class="row"><span class="lbl">Student ID</span><span class="val mono">${stuCode}</span></div>
+      <div class="row"><span class="lbl">Grade</span><span class="val">${grade}</span></div>
+      <div class="dash"></div>
+      <div class="row"><span class="lbl">Description</span><span class="val">${desc}</span></div>
+      <div class="row"><span class="lbl">Billing Month</span><span class="val">${monthName}</span></div>
+      <div class="row"><span class="lbl">Method</span><span class="val">${p.paymentMethod || 'Cash'}</span></div>
+      <div class="total-box"><span>TOTAL PAID</span><span>${amount}</span></div>
+      <div class="dash"></div>
+      <div class="ftr">
+        Issued by Super Admin<br/>
+        Thank you for learning with EDVORA!<br/>
+        Computer-generated thermal receipt.
+      </div>
+      <script>window.onload=function(){window.print();}</script>
+      </body></html>`);
+    w.document.close();
   };
 
   const handleSave = async (e) => {
@@ -521,41 +626,117 @@ export default function PaymentCollectionView() {
         </div>
       )}
 
-      {/* Monthly Class Card & Receipt Modal */}
+      {/* Monthly Class Card & Thermal Receipt Modal */}
       {receiptCard && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 text-xs shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h2 className="text-sm font-bold text-slate-900">Monthly Class Card &amp; Receipt</h2>
-              <button type="button" onClick={() => setReceiptCard(null)} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4" onClick={() => setReceiptCard(null)}>
+          <div className="bg-slate-50 rounded-3xl max-w-md w-full p-5 space-y-4 text-xs shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Class Card &amp; Thermal Receipt</h2>
+                <p className="text-[11px] text-slate-500">80mm POS thermal print ready</p>
+              </div>
+              <button type="button" onClick={() => setReceiptCard(null)} className="p-1.5 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-slate-700">
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white space-y-3 shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold tracking-wider uppercase text-[11px]">EDVORA LMS · CLASS CARD</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-900 font-black text-[10px]">
+            {/* Modern Digital Class Card */}
+            <div className="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-[#2E1065] via-[#5B21B6] to-[#4338CA] text-white space-y-3 shadow-lg">
+              <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
+              <div className="flex items-center justify-between relative">
+                <div className="flex items-center gap-2">
+                  <img src={edvoraLogo} alt="Edvora" className="w-6 h-6 rounded-md object-cover ring-1 ring-white/30" />
+                  <span className="font-extrabold tracking-widest uppercase text-[10px] text-purple-100">EDVORA · CLASS CARD</span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10px] tracking-wide shadow-sm">
                   PAID
                 </span>
               </div>
-              <div>
-                <div className="text-lg font-black">{receiptCard.studentId?.name || 'Student'}</div>
-                <div className="font-mono text-indigo-100">{receiptCard.studentIdNumber}</div>
+              <div className="relative">
+                <div className="text-lg font-black tracking-tight">{receiptCard.studentId?.name || 'Student'}</div>
+                <div className="font-mono text-purple-200 text-[11px]">{receiptCard.studentIdNumber}</div>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/20 text-[11px]">
-                <div><span className="opacity-75">Month:</span> <strong>{receiptCard.month || 'Current'}</strong></div>
-                <div><span className="opacity-75">Receipt:</span> <strong className="font-mono">{receiptCard.receiptNumber}</strong></div>
-                <div><span className="opacity-75">Amount:</span> <strong>LKR {Number(receiptCard.totalAmount || 0).toLocaleString()}</strong></div>
-                <div><span className="opacity-75">Method:</span> <strong>{receiptCard.paymentMethod}</strong></div>
+              <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/15 text-[11px] relative">
+                <div>
+                  <span className="text-purple-200/80 block text-[10px]">VALID MONTH</span>
+                  <strong className="font-bold">{receiptCard.month || receiptCard.billingMonth || 'Current'}</strong>
+                </div>
+                <div className="text-right">
+                  <span className="text-purple-200/80 block text-[10px]">RECEIPT NO</span>
+                  <strong className="font-mono">{receiptCard.receiptNumber}</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Modern 80mm Thermal Receipt Preview */}
+            <div className="mx-auto w-full max-w-[320px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 text-[11px] text-slate-700">
+              <div className="text-center space-y-1">
+                <img src={edvoraLogo} alt="Edvora" className="w-8 h-8 rounded-lg object-cover mx-auto border border-slate-200" />
+                <div className="font-black tracking-widest text-slate-900 text-xs">EDVORA LMS</div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Official Thermal Receipt</div>
+              </div>
+
+              <div className="border-t border-dashed border-slate-300" />
+
+              <div className="space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Receipt No</span>
+                  <span className="font-mono font-bold text-slate-900">{receiptCard.receiptNumber || 'PAY-OK'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Date</span>
+                  <span className="font-medium text-slate-800">
+                    {new Date(receiptCard.paymentDate || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-dashed border-slate-300" />
+
+              <div className="space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-400">Student</span>
+                  <span className="font-bold text-slate-900 text-right">{receiptCard.studentId?.name || 'Student'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-400">Student ID</span>
+                  <span className="font-mono font-semibold text-slate-800">{receiptCard.studentIdNumber}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-400">Description</span>
+                  <span className="font-semibold text-slate-800 text-right">
+                    {receiptCard.subjectName
+                      ? `${receiptCard.paymentType || 'Monthly Fee'} (${receiptCard.subjectName})`
+                      : (receiptCard.paymentType || 'Monthly Class Fee')}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-400">Month</span>
+                  <span className="font-semibold text-slate-800">{receiptCard.month || receiptCard.billingMonth || 'Current'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-400">Method</span>
+                  <span className="font-semibold text-slate-800">{receiptCard.paymentMethod || 'Cash'}</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-900 text-white px-3 py-2 flex items-center justify-between font-bold text-xs">
+                <span>TOTAL PAID</span>
+                <span>LKR {Number(receiptCard.totalAmount || 0).toLocaleString()}.00</span>
+              </div>
+
+              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[10px] text-slate-400">
+                Issued by Super Admin · Thank you for learning with EDVORA!
               </div>
             </div>
 
             <div className="flex flex-wrap justify-between gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg font-semibold inline-flex items-center gap-1.5"
+                onClick={() => printOfficialReceipt(receiptCard)}
+                className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 rounded-xl font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs"
               >
-                <Printer className="w-3.5 h-3.5" /> Print Receipt
+                <Printer className="w-3.5 h-3.5" /> Thermal Print (80mm)
               </button>
               {formatWhatsAppUrl(
                 receiptCard.studentId?.whatsappNumber || receiptCard.studentId?.mobile,
@@ -568,9 +749,9 @@ export default function PaymentCollectionView() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5"
+                  className="flex-1 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" /> Send to Student WhatsApp
+                  <MessageCircle className="w-3.5 h-3.5" /> Send Receipt (WhatsApp)
                 </a>
               )}
             </div>

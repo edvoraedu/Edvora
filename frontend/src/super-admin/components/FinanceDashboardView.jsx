@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, DollarSign, TrendingUp, AlertCircle, Wallet } from 'lucide-react';
+import { RefreshCw, DollarSign, TrendingUp, AlertCircle, Wallet, Plus, X, CheckCircle2 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
 
@@ -14,6 +14,18 @@ export default function FinanceDashboardView() {
   const [kpis, setKpis] = useState({ revenue: 0, collected: 0, outstanding: 0, expenses: 0 });
   const [methods, setMethods] = useState({ Cash: 0, Card: 0, 'Bank Transfer': 0, Online: 0 });
   const [transactions, setTransactions] = useState([]);
+  const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [savingExpense, setSavingExpense] = useState(false);
+  const [expenseNotice, setExpenseNotice] = useState('');
+  const [expenseError, setExpenseError] = useState('');
+  const [expenseForm, setExpenseForm] = useState({
+    category: 'Utilities',
+    description: '',
+    amount: '',
+    by: 'Super Admin',
+    paymentDate: new Date().toISOString().slice(0, 10),
+    paymentMethod: 'Cash',
+  });
 
   const fetchSummary = useCallback(async () => {
     setLoading(true);
@@ -35,6 +47,44 @@ export default function FinanceDashboardView() {
   useEffect(() => {
     fetchSummary();
   }, [fetchSummary]);
+
+  const handleRecordExpense = async (e) => {
+    e.preventDefault();
+    setExpenseError('');
+    if (!expenseForm.amount || Number(expenseForm.amount) <= 0) {
+      setExpenseError('Enter a valid amount.');
+      return;
+    }
+    setSavingExpense(true);
+    try {
+      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/finance/expenses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...expenseForm, amount: Number(expenseForm.amount) }),
+        noRedirect: true,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Could not record expense.');
+      }
+      setExpenseModalOpen(false);
+      setExpenseForm({
+        category: 'Utilities',
+        description: '',
+        amount: '',
+        by: 'Super Admin',
+        paymentDate: new Date().toISOString().slice(0, 10),
+        paymentMethod: 'Cash',
+      });
+      setExpenseNotice('Expense recorded and synced to Finance Dashboard.');
+      setTimeout(() => setExpenseNotice(''), 3500);
+      await fetchSummary();
+    } catch (err) {
+      setExpenseError(err.message || 'Could not record expense.');
+    } finally {
+      setSavingExpense(false);
+    }
+  };
 
   const maxBar = Math.max(1, kpis.revenue, kpis.expenses);
   const totalMethodAmount = Object.values(methods).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
@@ -62,6 +112,13 @@ export default function FinanceDashboardView() {
           </select>
           <button
             type="button"
+            onClick={() => { setExpenseError(''); setExpenseModalOpen(true); }}
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+          >
+            <Plus className="w-3.5 h-3.5" /> Record Expense
+          </button>
+          <button
+            type="button"
             onClick={fetchSummary}
             className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 shadow-sm"
             title="Refresh"
@@ -70,6 +127,13 @@ export default function FinanceDashboardView() {
           </button>
         </div>
       </div>
+
+      {expenseNotice && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{expenseNotice}</span>
+        </div>
+      )}
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
@@ -224,6 +288,113 @@ export default function FinanceDashboardView() {
           </table>
         </div>
       </div>
+
+      {/* Record Expense Modal */}
+      {expenseModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          onClick={() => setExpenseModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Record Institute Expense</h3>
+              <button
+                type="button"
+                onClick={() => setExpenseModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleRecordExpense} className="p-5 space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Category *</label>
+                  <select
+                    value={expenseForm.category}
+                    onChange={(e) => setExpenseForm((f) => ({ ...f, category: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white"
+                  >
+                    {['Rent', 'Utilities', 'Salaries', 'Printing', 'Equipment', 'Maintenance', 'Other'].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Amount (LKR) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={expenseForm.amount}
+                    onChange={(e) => setExpenseForm((f) => ({ ...f, amount: e.target.value }))}
+                    placeholder="e.g. 5000"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Description *</label>
+                <input
+                  value={expenseForm.description}
+                  onChange={(e) => setExpenseForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="e.g. Electricity bill for December"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={expenseForm.paymentDate}
+                    onChange={(e) => setExpenseForm((f) => ({ ...f, paymentDate: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Payment Method</label>
+                  <select
+                    value={expenseForm.paymentMethod}
+                    onChange={(e) => setExpenseForm((f) => ({ ...f, paymentMethod: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white"
+                  >
+                    <option value="Cash">Cash</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Card">Card</option>
+                    <option value="Online">Online</option>
+                  </select>
+                </div>
+              </div>
+              {expenseError && (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-rose-700">
+                  {expenseError}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setExpenseModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingExpense}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 font-semibold text-white disabled:opacity-50"
+                >
+                  {savingExpense ? 'Saving...' : 'Save Expense'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

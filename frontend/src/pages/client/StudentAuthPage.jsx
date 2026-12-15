@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
+import { consumeStudentSessionKickedNotice } from '../../utils/studentSession';
 import {
   GraduationCap,
   PlayCircle,
@@ -49,6 +50,22 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
+
+  // Show clear notice if student was automatically signed out due to Single-Device Session Lock
+  useEffect(() => {
+    const notice = consumeStudentSessionKickedNotice();
+    if (!notice) return;
+    if (notice.code === 'SESSION_REPLACED') {
+      const dev = notice.deviceName ? ` (${notice.deviceName})` : '';
+      setInfoNotice(
+        `Signed out: Your account was logged in on another device${dev}. Only 1 device is allowed at a time. · ඔබගේ ගිණුම වෙනත් උපාංගයකින්${dev} login වූ නිසා මෙම උපාංගය logout කරන ලදී.`
+      );
+    } else {
+      setInfoNotice(
+        'Your session has ended. Please sign in again. · ඔබගේ පිවිසුම අවසන් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.'
+      );
+    }
+  }, []);
 
   // Student Sign In State
   const [signInData, setSignInData] = useState({

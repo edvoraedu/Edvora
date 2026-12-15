@@ -1,7 +1,31 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { SUPER_ADMIN_NAV } from '../navConfig';
-import { Search, Plus, Download, Edit, Trash2, Eye, Filter } from 'lucide-react';
+import {
+  Download,
+  Plus,
+  Users,
+  UserCheck,
+  Tag,
+  GraduationCap,
+  BookOpen,
+  Calendar,
+  DollarSign,
+  CreditCard,
+  AlertCircle,
+  FileText,
+  Megaphone,
+  Bell,
+  MessageSquare,
+  Video,
+  Unlock,
+  BarChart3,
+  Building2,
+  Settings,
+  ShieldCheck,
+  Database,
+  Activity,
+} from 'lucide-react';
 import InstituteProfileView from '../components/InstituteProfileView';
 import AcademicYearsView from '../components/AcademicYearsView';
 import GradesAndLevelsView from '../components/GradeSubjectsView';
@@ -44,132 +68,314 @@ import PromoCodesView from '../components/PromoCodesView';
 import TeacherInsightsView from '../components/TeacherInsightsView';
 import VideoUnlockView from '../components/VideoUnlockView';
 
+function HubShell({ title, subtitle, tabs, activeId, onChange, children }) {
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">{title}</h1>
+        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm">
+        {tabs.map((item) => {
+          const Icon = item.icon;
+          const active = activeId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onChange(item.id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-violet-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const STUDENTS_TABS = [
+  { id: 'students', label: 'Registered Students', icon: Users },
+  { id: 'invitations', label: 'Student Approvals', icon: UserCheck },
+  { id: 'promo-codes', label: 'Promo Codes', icon: Tag },
+];
+
+function StudentsHub({ initialTab }) {
+  const valid = STUDENTS_TABS.map((t) => t.id);
+  const [active, setActive] = useState(valid.includes(initialTab) ? initialTab : 'students');
+  useEffect(() => {
+    if (valid.includes(initialTab)) setActive(initialTab);
+  }, [initialTab]);
+
+  return (
+    <HubShell
+      title="Students & Admissions"
+      subtitle="Manage registered students, approvals, payment status, and promo codes in one place."
+      tabs={STUDENTS_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'students' && <RegisteredStudentsView />}
+      {active === 'invitations' && <UserInvitationsView />}
+      {active === 'promo-codes' && <PromoCodesView />}
+    </HubShell>
+  );
+}
+
+const TEACHERS_TABS = [
+  { id: 'teachers', label: 'Teachers', icon: GraduationCap },
+  { id: 'teacher-insights', label: 'Teacher Insights', icon: BarChart3 },
+  { id: 'grades', label: 'Grades & Subjects', icon: BookOpen },
+  { id: 'classes', label: 'All Classes', icon: Calendar },
+  { id: 'staff', label: 'Staff', icon: Users },
+];
+
+function TeachersAcademicsHub({ initialTab }) {
+  const valid = TEACHERS_TABS.map((t) => t.id);
+  const [active, setActive] = useState(valid.includes(initialTab) ? initialTab : 'teachers');
+  useEffect(() => {
+    if (valid.includes(initialTab)) setActive(initialTab);
+  }, [initialTab]);
+
+  return (
+    <HubShell
+      title="Teachers & Academics"
+      subtitle="Manage teacher accounts, insights, grades, subjects, and classes."
+      tabs={TEACHERS_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'teachers' && <TeacherAccountsView />}
+      {active === 'teacher-insights' && <TeacherInsightsView />}
+      {active === 'grades' && <GradesAndLevelsView />}
+      {active === 'classes' && <AllClassesView />}
+      {active === 'staff' && <RoleDirectoryView roleType="staff" />}
+    </HubShell>
+  );
+}
+
+const FINANCE_TABS = [
+  { id: 'dashboard', label: 'Overview & Slips', icon: DollarSign },
+  { id: 'student-fees', label: 'Student Fees', icon: CreditCard },
+  { id: 'outstanding', label: 'Outstanding & Invoices', icon: AlertCircle },
+  { id: 'reports', label: 'Income, Expenses & Reports', icon: FileText },
+];
+
+function FinanceHub({ initialTab }) {
+  const mapTab = (t) => {
+    if (t === 'student-fees') return 'student-fees';
+    if (t === 'outstanding' || t === 'invoices') return 'outstanding';
+    if (t === 'income' || t === 'expenses' || t === 'reports') return 'reports';
+    return 'dashboard';
+  };
+  const [active, setActive] = useState(() => mapTab(initialTab));
+  const [reportSub, setReportSub] = useState(() =>
+    ['income', 'expenses', 'reports'].includes(initialTab) ? initialTab : 'income'
+  );
+  const [outSub, setOutSub] = useState(() => (initialTab === 'invoices' ? 'invoices' : 'outstanding'));
+  const [dashSub, setDashSub] = useState(() => (initialTab === 'collection' ? 'collection' : 'dashboard'));
+
+  useEffect(() => {
+    setActive(mapTab(initialTab));
+    if (initialTab === 'collection' || initialTab === 'dashboard') setDashSub(initialTab);
+    if (initialTab === 'invoices' || initialTab === 'outstanding') setOutSub(initialTab);
+    if (['income', 'expenses', 'reports'].includes(initialTab)) setReportSub(initialTab);
+  }, [initialTab]);
+
+  const subPill = (curr, setFn, items) => (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => setFn(id)}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            curr === id
+              ? 'bg-violet-100 text-violet-700 font-semibold'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <HubShell
+      title="Finance & Payments"
+      subtitle="Fee approvals, student fee tracking, invoices, and financial reports."
+      tabs={FINANCE_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'dashboard' && (
+        <div className="space-y-4">
+          {subPill(dashSub, setDashSub, [['dashboard', 'Finance Dashboard'], ['collection', 'Payment Collection']])}
+          {dashSub === 'collection' ? <PaymentCollectionView /> : <FinanceDashboardView />}
+        </div>
+      )}
+      {active === 'student-fees' && <StudentFeeManagementView />}
+      {active === 'outstanding' && (
+        <div className="space-y-4">
+          {subPill(outSub, setOutSub, [['outstanding', 'Outstanding Payments'], ['invoices', 'Invoices & Receipts']])}
+          {outSub === 'invoices' ? <InvoicesReceiptsView /> : <OutstandingPaymentsView />}
+        </div>
+      )}
+      {active === 'reports' && (
+        <div className="space-y-4">
+          {subPill(reportSub, setReportSub, [
+            ['income', 'Income & Revenue'],
+            ['expenses', 'Expenses'],
+            ['reports', 'Financial Reports'],
+          ])}
+          {reportSub === 'income' && <IncomeRevenueView />}
+          {reportSub === 'expenses' && <ExpensesView />}
+          {reportSub === 'reports' && <FinancialReportsView />}
+        </div>
+      )}
+    </HubShell>
+  );
+}
+
+const COMMS_TABS = [
+  { id: 'announcements', label: 'Announcements', icon: Megaphone },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'sms', label: 'SMS Management', icon: MessageSquare },
+];
+
+function CommunicationHub({ initialTab }) {
+  const valid = COMMS_TABS.map((t) => t.id);
+  const [active, setActive] = useState(valid.includes(initialTab) ? initialTab : 'announcements');
+  useEffect(() => {
+    if (valid.includes(initialTab)) setActive(initialTab);
+  }, [initialTab]);
+
+  return (
+    <HubShell
+      title="Communication Center"
+      subtitle="Send institute announcements, notifications, and SMS updates."
+      tabs={COMMS_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'announcements' && <AnnouncementsView />}
+      {active === 'notifications' && <NotificationsView />}
+      {active === 'sms' && <SmsManagementView />}
+    </HubShell>
+  );
+}
+
+const MONITORING_TABS = [
+  { id: 'videos', label: 'Video Monitoring', icon: Video },
+  { id: 'video-unlocks', label: 'Special Video Access', icon: Unlock },
+  { id: 'students', label: 'Student Analytics', icon: Users },
+  { id: 'teachers', label: 'Teacher Analytics', icon: BarChart3 },
+];
+
+function MonitoringHub({ initialTab }) {
+  const valid = MONITORING_TABS.map((t) => t.id);
+  const [active, setActive] = useState(valid.includes(initialTab) ? initialTab : 'videos');
+  useEffect(() => {
+    if (valid.includes(initialTab)) setActive(initialTab);
+  }, [initialTab]);
+
+  return (
+    <HubShell
+      title="Video Monitoring & Analytics"
+      subtitle="Track lesson playback, manage special student video access, and review analytics."
+      tabs={MONITORING_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'videos' && <VideoMonitoringView />}
+      {active === 'video-unlocks' && <VideoUnlockView />}
+      {active === 'students' && <StudentAnalyticsView />}
+      {active === 'teachers' && <TeacherAnalyticsView />}
+    </HubShell>
+  );
+}
+
+const SETTINGS_TABS = [
+  { id: 'general', label: 'General Settings', icon: Settings },
+  { id: 'profile', label: 'Institute Profile', icon: Building2 },
+  { id: 'years', label: 'Academic Years', icon: Calendar },
+  { id: 'backup', label: 'Backup & Restore', icon: Database },
+  { id: 'logs', label: 'Activity Logs', icon: Activity },
+  { id: 'failed', label: 'Failed Logins', icon: ShieldCheck },
+];
+
+function SettingsSecurityHub({ initialTab }) {
+  const valid = SETTINGS_TABS.map((t) => t.id);
+  const [active, setActive] = useState(valid.includes(initialTab) ? initialTab : 'general');
+  useEffect(() => {
+    if (valid.includes(initialTab)) setActive(initialTab);
+  }, [initialTab]);
+
+  return (
+    <HubShell
+      title="Settings & Security"
+      subtitle="Configure institute profile, academic years, backups, and security audit logs."
+      tabs={SETTINGS_TABS}
+      activeId={active}
+      onChange={setActive}
+    >
+      {active === 'general' && <GeneralSettingsView />}
+      {active === 'profile' && <InstituteProfileView />}
+      {active === 'years' && <AcademicYearsView />}
+      {active === 'backup' && <BackupRestoreView />}
+      {active === 'logs' && <ActivityLogsView />}
+      {active === 'failed' && <FailedLoginAttemptsView />}
+    </HubShell>
+  );
+}
+
 export default function SuperAdminModulePage({ moduleId }) {
   const { subtab } = useParams();
 
-  if (moduleId === 'admissions' && subtab === 'registrations') {
-    return <RegisteredStudentsView />;
+  if (moduleId === 'admissions') {
+    const mapped =
+      subtab === 'registrations' || subtab === 'applications' || subtab === 'registration'
+        ? 'students'
+        : subtab === 'history'
+          ? 'enrollment'
+          : subtab || 'students';
+    return <StudentsHub initialTab={mapped} />;
   }
-  if (moduleId === 'admissions' && subtab === 'promo-codes') {
-    return <PromoCodesView />;
+  if (moduleId === 'users') {
+    if (subtab === 'teachers' || subtab === 'staff') {
+      return <TeachersAcademicsHub initialTab={subtab} />;
+    }
+    const mapped = subtab === 'invitations' ? 'invitations' : 'students';
+    return <StudentsHub initialTab={mapped} />;
   }
-  if (moduleId === 'reports' && subtab === 'teacher-insights') {
-    return <TeacherInsightsView />;
+  if (moduleId === 'academic' || moduleId === 'classes') {
+    return <TeachersAcademicsHub initialTab={moduleId === 'classes' ? 'classes' : 'grades'} />;
   }
-  if (moduleId === 'reports' && subtab === 'video-unlocks') {
-    return <VideoUnlockView />;
+  if (moduleId === 'finance') {
+    return <FinanceHub initialTab={subtab || 'dashboard'} />;
   }
-  if (moduleId === 'institute' && (!subtab || subtab === 'profile')) {
-    return <InstituteProfileView />;
+  if (moduleId === 'communication') {
+    return <CommunicationHub initialTab={subtab || 'announcements'} />;
   }
-  if (moduleId === 'institute' && subtab === 'years') {
-    return <AcademicYearsView />;
+  if (moduleId === 'reports') {
+    return <MonitoringHub initialTab={subtab || 'videos'} />;
   }
-  if (moduleId === 'academic' && (!subtab || subtab === 'grades')) {
-    return <GradesAndLevelsView />;
-  }
-  if (moduleId === 'academic' && subtab === 'subjects') {
-    return <SubjectsView />;
-  }
-  if (moduleId === 'users' && (!subtab || subtab === 'all')) {
-    return <AllUsersView />;
-  }
-  if (moduleId === 'users' && subtab === 'students') {
-    return <StudentManagementView />;
-  }
-  if (moduleId === 'users' && subtab === 'teachers') {
-    return <TeacherAccountsView />;
-  }
-
-  if (moduleId === 'users' && (subtab === 'teachers' || subtab === 'staff')) {
-    return <RoleDirectoryView key={subtab} roleType={subtab} />;
-  }
-  if (moduleId === 'users' && subtab === 'parents') {
-    return <ParentManagementView />;
-  }
-  if (moduleId === 'users' && subtab === 'invitations') {
-    return <UserInvitationsView />;
-  }
-  if (moduleId === 'users' && subtab === 'roles') {
-    return <RolesPermissionsView />;
-  }
-  if (moduleId === 'classes' && (!subtab || subtab === 'all')) {
-    return <AllClassesView />;
-  }
-  if (moduleId === 'classes' && subtab === 'teacher-alloc') {
-    return <TeacherAllocationView />;
-  }
-  if (moduleId === 'classes' && subtab === 'timetable') {
-    return <TimetableManagementView />;
-  }
-  if (moduleId === 'admissions' && (!subtab || subtab === 'applications')) {
-    return <NewApplicationsView />;
-  }
-  if (moduleId === 'admissions' && subtab === 'registration') {
-    return <StudentRegistrationView />;
-  }
-  if (moduleId === 'admissions' && subtab === 'enrollment') {
-    return <EnrollmentManagementView />;
-  }
-  if (moduleId === 'admissions' && subtab === 'history') {
-    return <EnrollmentHistoryView />;
-  }
-  if (moduleId === 'finance' && (!subtab || subtab === 'dashboard')) {
-    return <FinanceDashboardView />;
-  }
-  if (moduleId === 'finance' && subtab === 'structures') {
-    return <FeeStructuresView />;
-  }
-  if (moduleId === 'finance' && subtab === 'student-fees') {
-    return <StudentFeeManagementView />;
-  }
-  if (moduleId === 'finance' && subtab === 'collection') {
-    return <PaymentCollectionView />;
-  }
-  if (moduleId === 'finance' && subtab === 'outstanding') {
-    return <OutstandingPaymentsView />;
-  }
-  if (moduleId === 'finance' && subtab === 'invoices') {
-    return <InvoicesReceiptsView />;
-  }
-  if (moduleId === 'finance' && subtab === 'expenses') {
-    return <ExpensesView />;
-  }
-  if (moduleId === 'finance' && subtab === 'income') {
-    return <IncomeRevenueView />;
-  }
-  if (moduleId === 'finance' && subtab === 'reports') {
-    return <FinancialReportsView />;
-  }
-  if (moduleId === 'communication' && (!subtab || subtab === 'announcements')) {
-    return <AnnouncementsView />;
-  }
-  if (moduleId === 'communication' && subtab === 'notifications') {
-    return <NotificationsView />;
-  }
-  if (moduleId === 'communication' && subtab === 'sms') {
-    return <SmsManagementView />;
-  }
-  if (moduleId === 'reports' && (!subtab || subtab === 'students')) {
-    return <StudentAnalyticsView />;
-  }
-  if (moduleId === 'reports' && subtab === 'videos') {
-    return <VideoMonitoringView />;
-  }
-  if (moduleId === 'reports' && subtab === 'teachers') {
-    return <TeacherAnalyticsView />;
-  }
-  if (moduleId === 'security' && (!subtab || subtab === 'logs')) {
-    return <ActivityLogsView />;
-  }
-  if (moduleId === 'security' && subtab === 'failed') {
-    return <FailedLoginAttemptsView />;
-  }
-  if (moduleId === 'settings' && (!subtab || subtab === 'general')) {
-    return <GeneralSettingsView />;
-  }
-  if (moduleId === 'settings' && subtab === 'backup') {
-    return <BackupRestoreView />;
+  if (moduleId === 'settings' || moduleId === 'institute' || moduleId === 'security') {
+    const mapped =
+      moduleId === 'institute'
+        ? subtab || 'profile'
+        : moduleId === 'security'
+          ? subtab || 'logs'
+          : subtab || 'general';
+    return <SettingsSecurityHub initialTab={mapped} />;
   }
 
   const group = SUPER_ADMIN_NAV.find(g => g.id === moduleId);

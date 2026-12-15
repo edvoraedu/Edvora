@@ -64,15 +64,6 @@ export default function InstituteProfileView() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          Institute Overview › Institute Profile
-        </h1>
-        <p className="text-xs text-slate-500">
-          Manage your institute branding, registration details, and public contact information
-        </p>
-      </div>
-
       {statusMsg && (
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />

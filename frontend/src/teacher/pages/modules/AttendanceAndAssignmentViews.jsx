@@ -1139,11 +1139,7 @@ export function AssignmentsView({ subtab }) {
   const [attachments, setAttachments] = useState([]);
   const [hwClassFilter, setHwClassFilter] = useState('All Classes');
   const [hwStatusFilter, setHwStatusFilter] = useState('All');
-  const [homeworks, setHomeworks] = useState([
-    { id: 'hw1', title: 'HW-1 · Algebra', className: '10-A', due: '25 Nov', submitted: '24/28', graded: 24, status: 'Open', maxMarks: 20 },
-    { id: 'hw2', title: 'HW-2 · Trigonometry', className: '10-B', due: '27 Nov', submitted: '22/30', graded: 18, status: 'Open', maxMarks: 20 },
-    { id: 'hw3', title: 'Assignment 3 · Geometry', className: '11-A', due: '29 Nov', submitted: '18/32', graded: 10, status: 'Grading', maxMarks: 25 },
-  ]);
+  const [homeworks, setHomeworks] = useState([]);
   const [viewingHw, setViewingHw] = useState(null);
   const [editingHw, setEditingHw] = useState(null);
   const [subStatusFilter, setSubStatusFilter] = useState('All');
@@ -1155,13 +1151,7 @@ export function AssignmentsView({ subtab }) {
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackFile, setFeedbackFile] = useState(null);
   const [editingMarkId, setEditingMarkId] = useState(null);
-  const [assignmentMarks, setAssignmentMarks] = useState([
-    { id: 'm1', student: 'Nimal Perera', studentId: 'S01', mark: 18, grade: 'A', remarks: 'Well structured' },
-    { id: 'm2', student: 'Kamala Silva', studentId: 'S02', mark: 14, grade: 'B', remarks: 'Good effort' },
-    { id: 'm3', student: 'Kasun Fernando', studentId: 'S03', mark: 11, grade: 'C', remarks: 'Show working steps' },
-    { id: 'm4', student: 'Dilani Jayawardena', studentId: 'S04', mark: 19, grade: 'A', remarks: 'Excellent work' },
-    { id: 'm5', student: 'Tharindu Bandara', studentId: 'S05', mark: 16, grade: 'A', remarks: 'Neat presentation' },
-  ]);
+  const [assignmentMarks, setAssignmentMarks] = useState([]);
   const [subHistStudent, setSubHistStudent] = useState('All Students');
   const [subHistAssign, setSubHistAssign] = useState('All Assignments');
   const [subHistFrom, setSubHistFrom] = useState('');
@@ -1259,8 +1249,7 @@ export function AssignmentsView({ subtab }) {
     return (
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-2xl text-xs">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 className="text-sm font-bold text-slate-900">Review Submission · Nimal · HW-1</h2>
-          <span className="text-[11px] font-mono text-slate-500">S01 · 10-A</span>
+          <h2 className="text-sm font-bold text-slate-900">Review Submission</h2>
         </div>
 
         {msg && (
@@ -1681,13 +1670,7 @@ export function AssignmentsView({ subtab }) {
   }
 
   if (subtab === 'submissions') {
-    const submissionsData = [
-      { id: 'sub1', student: 'Nimal Perera', studentId: 'S01', submittedOn: '24 Nov 10:00', file: 'Nimal_HW1.pdf', status: 'Submitted', mark: '18/20' },
-      { id: 'sub2', student: 'Kamala Silva', studentId: 'S02', submittedOn: '—', file: '', status: 'Late', mark: '—' },
-      { id: 'sub3', student: 'Kasun Fernando', studentId: 'S03', submittedOn: '24 Nov 14:20', file: 'Kasun_Algebra.docx', status: 'Submitted', mark: '15/20' },
-      { id: 'sub4', student: 'Dilani Jayawardena', studentId: 'S04', submittedOn: '—', file: '', status: 'Not submitted', mark: '—' },
-      { id: 'sub5', student: 'Tharindu Bandara', studentId: 'S05', submittedOn: '25 Nov 09:05', file: 'Tharindu_HW1.png', status: 'Submitted', mark: '17/20' },
-    ];
+    const submissionsData = [];
     const filteredSubs =
       subStatusFilter === 'All'
         ? submissionsData
@@ -1706,7 +1689,7 @@ export function AssignmentsView({ subtab }) {
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900">Submissions · HW-1 · 10-A</h3>
+            <h3 className="text-sm font-bold text-slate-900">Submissions</h3>
             <div className="flex items-center gap-2 text-xs">
               <span className="text-slate-400 font-semibold">Status:</span>
               <select
@@ -2011,13 +1994,7 @@ export function AssignmentsView({ subtab }) {
   }
 
   // Submission History
-  const submissionHistoryRows = [
-    { id: 'sh1', date: '2026-11-24', student: 'Nimal Perera', studentId: 'S01', assignment: 'HW-1 · Algebra', mark: '18/20', feedback: 'Good work! Clear steps.' },
-    { id: 'sh2', date: '2026-11-24', student: 'Kasun Fernando', studentId: 'S03', assignment: 'HW-1 · Algebra', mark: '15/20', feedback: 'Show full working in Q3.' },
-    { id: 'sh3', date: '2026-11-25', student: 'Tharindu Bandara', studentId: 'S05', assignment: 'HW-2 · Trigonometry', mark: '17/20', feedback: 'Neat presentation.' },
-    { id: 'sh4', date: '2026-11-26', student: 'Dilani Jayawardena', studentId: 'S04', assignment: 'Assignment 3 · Geometry', mark: '23/25', feedback: 'Excellent diagrams.' },
-    { id: 'sh5', date: '2026-11-20', student: 'Kamala Silva', studentId: 'S02', assignment: 'HW-1 · Algebra', mark: '14/20', feedback: 'Good effort, review formulas.' },
-  ];
+  const submissionHistoryRows = [];
 
   const shStudentOptions = ['All Students', ...Array.from(new Set(submissionHistoryRows.map((r) => r.student)))];
   const shAssignOptions = ['All Assignments', ...Array.from(new Set(submissionHistoryRows.map((r) => r.assignment)))];

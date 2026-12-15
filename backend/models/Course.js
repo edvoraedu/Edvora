@@ -14,7 +14,7 @@ const courseSchema = new mongoose.Schema({
   subjectId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Subject',
-    required: [true, 'Subject is required']
+    default: null
   },
   teacherId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -25,6 +25,21 @@ const courseSchema = new mongoose.Schema({
     type: String,
     trim: true,
     default: ''
+  },
+  stream: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  batchYear: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  classCategory: {
+    type: String,
+    enum: ['Theory', 'Revision', 'Paper Class'],
+    default: 'Theory'
   },
   medium: {
     type: String,

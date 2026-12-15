@@ -1820,9 +1820,44 @@ function TeacherProfileEditor() {
 }
 
 export function AccountView({ subtab }) {
-  if (subtab === 'password') {
-    return <ChangePasswordForm />;
-  }
+  const [activeTab, setActiveTab] = useState(subtab === 'password' ? 'password' : 'profile');
 
-  return <TeacherProfileEditor />;
+  useEffect(() => {
+    if (subtab === 'password' || subtab === 'profile') {
+      setActiveTab(subtab);
+    }
+  }, [subtab]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setActiveTab('profile')}
+          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+            activeTab === 'profile'
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <User className="h-3.5 w-3.5" />
+          <span>My Profile</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('password')}
+          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+            activeTab === 'password'
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <Lock className="h-3.5 w-3.5" />
+          <span>Change Password</span>
+        </button>
+      </div>
+
+      {activeTab === 'password' ? <ChangePasswordForm /> : <TeacherProfileEditor />}
+    </div>
+  );
 }

@@ -63,7 +63,7 @@ export default function StudentHomeView() {
       </div>
 
       {liveNow.length > 0 && (
-        <Link to="/student/online/live" className="block bg-rose-600 text-white rounded-xl p-4 shadow-sm">
+        <Link to="/student/learning/subjects" className="block bg-rose-600 text-white rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-2 font-bold text-sm"><Radio className="w-4 h-4 animate-pulse" /> Live Class in Progress</div>
           <div className="opacity-90 mt-1">{liveNow.map((l) => l.title).join(', ')} · Click here to join</div>
         </Link>
@@ -90,12 +90,12 @@ export default function StudentHomeView() {
           <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">{continueList.length ? 'Continue Watching' : 'Latest Lesson Videos'}</h3>
-              <Link to="/student/online/recorded" className="text-blue-600 font-semibold inline-flex items-center gap-1">View All <ArrowRight className="w-3.5 h-3.5" /></Link>
+              <Link to="/student/learning/subjects" className="text-blue-600 font-semibold inline-flex items-center gap-1">Open My Subjects <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>
             {(continueList.length ? continueList : newest).length ? (
               <div className="divide-y divide-slate-100">
                 {(continueList.length ? continueList : newest).map((l) => (
-                  <Link key={l._id} to="/student/online/recorded" className="flex items-center gap-3 py-2 hover:bg-slate-50 rounded-lg px-1">
+                  <Link key={l._id} to="/student/learning/subjects" className="flex items-center gap-3 py-2 hover:bg-slate-50 rounded-lg px-1">
                     <PlayCircle className="w-6 h-6 text-blue-600 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-slate-900 truncate">{l.title}</div>
@@ -112,7 +112,7 @@ export default function StudentHomeView() {
           <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm">Upcoming Live Classes</h3>
-              <Link to="/student/online/live" className="text-blue-600 font-semibold inline-flex items-center gap-1">View All <ArrowRight className="w-3.5 h-3.5" /></Link>
+              <Link to="/student/learning/subjects" className="text-blue-600 font-semibold inline-flex items-center gap-1">Open My Subjects <ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>
             {upcoming.length ? upcoming.map((l) => (
               <div key={l._id} className="flex items-center gap-3 py-1.5">

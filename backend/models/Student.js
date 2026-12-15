@@ -404,6 +404,26 @@ const studentSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // Single-Device Session Lock: only 1 active device allowed per student account
+  activeSessionId: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  activeDeviceName: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  activeSessionIp: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  lastLoginAt: {
+    type: Date,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -428,10 +448,11 @@ studentSchema.methods.comparePassword = async function(candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
-// Remove password from JSON output
+// Remove password and session secret from JSON output
 studentSchema.methods.toJSON = function() {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.activeSessionId;
   return obj;
 };
 

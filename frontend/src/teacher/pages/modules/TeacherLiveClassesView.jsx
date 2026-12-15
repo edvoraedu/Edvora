@@ -28,7 +28,7 @@ const STATE = {
   cancelled: ['Cancelled', 'bg-rose-50 text-rose-700 border-rose-200'],
 };
 
-export default function TeacherLiveClassesView() {
+export default function TeacherLiveClassesView({ defaultCourseId = '' } = {}) {
   const [courses, setCourses] = useState([]);
   const [list, setList] = useState([]);
   const [topics, setTopics] = useState([]);
@@ -98,7 +98,7 @@ export default function TeacherLiveClassesView() {
 
   const openNew = () => {
     setEditing(null);
-    setForm({ ...EMPTY, courseId: courses[0]?._id || '', materials: [] });
+    setForm({ ...EMPTY, courseId: defaultCourseId || courses[0]?._id || '', materials: [] });
     setFormError('');
     setFormOpen(true);
   };
@@ -276,8 +276,8 @@ export default function TeacherLiveClassesView() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? <tr><td colSpan={8} className="p-6 text-center text-slate-500">Loading...</td></tr>
-              : !list.length ? <tr><td colSpan={8} className="p-6 text-center text-slate-500">No live classes yet.</td></tr>
-                : list.map((l) => {
+              : !(defaultCourseId ? list.filter((l) => String(l.courseId) === String(defaultCourseId)) : list).length ? <tr><td colSpan={8} className="p-6 text-center text-slate-500">No live classes yet.</td></tr>
+                : (defaultCourseId ? list.filter((l) => String(l.courseId) === String(defaultCourseId)) : list).map((l) => {
                   const [label, cls] = STATE[l.state] || STATE.upcoming;
                   return (
                     <tr key={l._id}>

@@ -19,22 +19,116 @@ import {
   ArrowLeft,
   Radio,
   Timer,
+  FileText,
+  Paperclip,
+  ExternalLink,
+  Send,
+  RefreshCw,
+  AlertTriangle,
 } from 'lucide-react';
 import RecordedLessonsView from './RecordedLessonsView';
 import StudentLiveClassesView from './StudentLiveClassesView';
 import SecureVideoPlayer from '../../../components/SecureVideoPlayer';
 import API_CONFIG from '../../../config/api';
 import { studentApi, studentImageUrl, formatDuration } from '../../../utils/videoApi';
+import { getImageUrl } from '../../../utils/imageUtils';
 
 const GRADE_FILTERS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
-const DEFAULT_AL_STREAMS = ['Physical Science', 'Biological Science', 'Commerce', 'Arts', 'Technology', 'Common'];
+const DEFAULT_AL_STREAMS = ['Maths', 'Biology', 'Technology', 'Arts', 'Commerce'];
 
 const normalizeGrade = (val) => {
   const s = String(val || '').trim().toLowerCase();
   if (!s) return '';
-  if (/^(o\/l|ol|grade\s*11|11)$/.test(s)) return 'o/l';
-  if (/^(a\/l|al|grade\s*1[23]|1[23])$/.test(s)) return 'a/l';
+  if (/^(o\/l|ol|ordinary\s*level|g\.?c\.?e\.?\s*o\/l|grade\s*11|11)$/.test(s)) return 'o/l';
+  if (/^(a\/l|al|advanced\s*level|g\.?c\.?e\.?\s*a\/l|grade\s*1[23]|1[23])$/.test(s)) return 'a/l';
   return s.replace(/^grade\s+/i, '');
+};
+
+const mapGradeToken = (num) => {
+  if (num === 11) return 'o/l';
+  if (num === 12 || num === 13) return 'a/l';
+  return String(num);
+};
+
+const extractNormalizedGrades = (rawList, rawStr = '') => {
+  const tokens = new Set();
+  const sources = [
+    ...(Array.isArray(rawList) ? rawList : []),
+    ...(rawStr ? [rawStr] : []),
+  ];
+
+  sources.forEach((entry) => {
+    const str = String(entry || '').trim().toLowerCase();
+    if (!str) return;
+    if (/^all(\s+grades)?$/i.test(str)) {
+      tokens.add('all');
+      return;
+    }
+    if (/(o\/l|ordinary\s*level|\bol\b)/i.test(str)) tokens.add('o/l');
+    if (/(a\/l|advanced\s*level|\bal\b)/i.test(str)) tokens.add('a/l');
+
+    // Expand numeric ranges like "6-10" or "6–11"
+    const rangeRegex = /\b(\d{1,2})\s*[-–—to]+\s*(\d{1,2})\b/gi;
+    let rm;
+    while ((rm = rangeRegex.exec(str)) !== null) {
+      const a = parseInt(rm[1], 10);
+      const b = parseInt(rm[2], 10);
+      if (a >= 1 && b <= 13 && a <= b) {
+        for (let n = a; n <= b; n += 1) tokens.add(mapGradeToken(n));
+      }
+    }
+
+    // Extract standalone grade numbers (e.g. "Grade 6, Grade 7", "6, 8", "12/13")
+    const numRegex = /\b(\d{1,2})\b/g;
+    let nm;
+    while ((nm = numRegex.exec(str)) !== null) {
+      const n = parseInt(nm[1], 10);
+      if (n >= 1 && n <= 13) tokens.add(mapGradeToken(n));
+    }
+
+    const single = normalizeGrade(str);
+    if (single && !/[,\s]/.test(single)) tokens.add(single);
+  });
+
+  return Array.from(tokens);
+};
+
+const AL_STREAM_SYNONYMS = {
+  maths: ['maths', 'math', 'mathematics', 'combined maths', 'physical science', 'physical'],
+  biology: ['biology', 'bio', 'biological science', 'bio science'],
+  technology: ['technology', 'tech', 'engineering technology', 'bio systems technology', 'biosystems technology', 'et', 'bst', 'sft'],
+  arts: ['arts', 'art', 'humanities'],
+  commerce: ['commerce', 'business', 'accounting'],
+};
+
+const AL_STREAM_SUBJECT_REGEX = {
+  maths: /\b(combined\s*math|math|mathematics|physics|chemistry|ict|science)\b/i,
+  biology: /\b(biology|bio|chemistry|physics|agriculture|science)\b/i,
+  technology: /\b(technology|tech|sft|science for technology|engineering tech|bio\s*systems|et|bst|ict)\b/i,
+  arts: /\b(arts?|sinhala|history|geography|political|buddhist|media|logic|english|japanese|tamil|drama|music|dancing|home\s*econ|christian|islam|hindu)\b/i,
+  commerce: /\b(commerce|accounting|business|econ|economics|statistics|ict)\b/i,
+};
+
+const matchesAlStream = (item, selectedStream) => {
+  const st = String(selectedStream || '').trim().toLowerCase();
+  if (!st) return true;
+  const aliases = AL_STREAM_SYNONYMS[st] || [st];
+  const rawStreams = [
+    ...(Array.isArray(item.streams) ? item.streams : []),
+    ...String(item.stream || '').split(','),
+  ]
+    .map((x) => String(x || '').trim().toLowerCase())
+    .filter(Boolean);
+
+  if (rawStreams.length > 0) {
+    if (rawStreams.includes('common')) return true;
+    return rawStreams.some((rs) => aliases.some((al) => rs === al || rs.includes(al) || al.includes(rs)));
+  }
+
+  // Fallback: infer by subject name if stream metadata wasn't tagged on the subject record
+  const rx = AL_STREAM_SUBJECT_REGEX[st];
+  if (rx && rx.test(String(item.name || ''))) return true;
+  return false;
 };
 
 const fmtDateTime = (d) =>
@@ -175,6 +269,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
   const [videoLibrary, setVideoLibrary] = useState([]);
   const [scheduledClasses, setScheduledClasses] = useState([]);
   const [liveClasses, setLiveClasses] = useState([]);
+  const [assignmentsList, setAssignmentsList] = useState([]);
   const [allSubjects, setAllSubjects] = useState([]);
   const [allTeachers, setAllTeachers] = useState([]);
   const [allCourses, setAllCourses] = useState([]);
@@ -182,24 +277,45 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
   const [busyKey, setBusyKey] = useState('');
   const [msg, setMsg] = useState({ type: '', text: '' });
 
+  const [viewMode, setViewMode] = useState(catalogOnly ? 'browse' : 'my'); // 'my' | 'browse'
   const [selectedSubjectKey, setSelectedSubjectKey] = useState(null);
+  const [classroomTab, setClassroomTab] = useState('videos'); // 'videos' | 'live' | 'materials' | 'assignments'
   const [playingVideo, setPlayingVideo] = useState(null); // { lesson, course }
-  const [showBrowser, setShowBrowser] = useState(false);
+  const [joiningLiveId, setJoiningLiveId] = useState('');
+  const [liveJoinError, setLiveJoinError] = useState('');
+  const [assignmentFilter, setAssignmentFilter] = useState('all'); // 'all' | 'pending' | 'submitted'
+  const [submitModal, setSubmitModal] = useState(null);
+  const [submissionText, setSubmissionText] = useState('');
+  const [submittingAssignment, setSubmittingAssignment] = useState(false);
 
   const [search, setSearch] = useState('');
   const [gradeFilter, setGradeFilter] = useState('');
   const [streamFilter, setStreamFilter] = useState('');
   const [teacherFilter, setTeacherFilter] = useState('');
 
+  // My Subjects search & filter state
+  const [mySearch, setMySearch] = useState('');
+  const [myGradeFilter, setMyGradeFilter] = useState('');
+  const [myStreamFilter, setMyStreamFilter] = useState('');
+  const [myTeacherFilter, setMyTeacherFilter] = useState('');
+  const [myContentFilter, setMyContentFilter] = useState('all'); // 'all' | 'videos' | 'live' | 'materials' | 'assignments'
+  const [lessonSearch, setLessonSearch] = useState('');
+  const [lessonTopicFilter, setLessonTopicFilter] = useState('all');
+
+  useEffect(() => {
+    setViewMode(catalogOnly ? 'browse' : 'my');
+  }, [catalogOnly]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [meRes, myCoursesRes, vidRes, schRes, liveRes, subjRes, teachersRes, pubCoursesRes] = await Promise.all([
+      const [meRes, myCoursesRes, vidRes, schRes, liveRes, assignRes, subjRes, teachersRes, pubCoursesRes] = await Promise.all([
         studentApi('/students/me').catch(() => null),
         studentApi('/students/courses').catch(() => null),
         studentApi('/students/videos/library').catch(() => null),
         studentApi('/students/scheduled-classes').catch(() => null),
         studentApi('/students/live-classes').catch(() => null),
+        studentApi('/students/assignments').catch(() => null),
         fetch(`${API_CONFIG.API_URL}/subjects`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_CONFIG.API_URL}/public/teachers`).then((r) => r.json()).catch(() => ({})),
         fetch(`${API_CONFIG.API_URL}/public/courses`).then((r) => r.json()).catch(() => ({})),
@@ -209,6 +325,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
       if (Array.isArray(vidRes?.data)) setVideoLibrary(vidRes.data);
       if (Array.isArray(schRes?.data)) setScheduledClasses(schRes.data);
       if (Array.isArray(liveRes?.data)) setLiveClasses(liveRes.data);
+      if (Array.isArray(assignRes?.data)) setAssignmentsList(assignRes.data);
       if (Array.isArray(subjRes?.data)) setAllSubjects(subjRes.data);
       if (Array.isArray(teachersRes?.data)) setAllTeachers(teachersRes.data);
       if (Array.isArray(pubCoursesRes?.data)) setAllCourses(pubCoursesRes.data);
@@ -217,17 +334,54 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     }
   }, []);
 
+  const joinLiveSession = async (lc) => {
+    setLiveJoinError('');
+    setJoiningLiveId(lc._id);
+    const win = window.open('about:blank', '_blank');
+    try {
+      const r = await studentApi(`/students/live-classes/${lc._id}/join`, { method: 'POST' });
+      const url = `${API_CONFIG.BASE_URL}${r.data.path}`;
+      if (win) {
+        win.opener = null;
+        win.location.replace(url);
+      } else {
+        window.location.assign(url);
+      }
+    } catch (e) {
+      if (win) win.close();
+      setLiveJoinError(e.message || 'Could not join live class.');
+      loadAll();
+    } finally {
+      setJoiningLiveId('');
+    }
+  };
+
+  const handleSubmitAssignment = async (e) => {
+    e.preventDefault();
+    if (!submitModal || !submissionText.trim()) return;
+    setSubmittingAssignment(true);
+    setMsg({ type: '', text: '' });
+    try {
+      const res = await studentApi(`/students/assignments/${submitModal._id}/submit`, {
+        method: 'POST',
+        body: { textSubmission: submissionText.trim() },
+      });
+      setMsg({ type: 'ok', text: res.message || 'Assignment submitted successfully!' });
+      setSubmitModal(null);
+      setSubmissionText('');
+      await loadAll();
+    } catch (err) {
+      setMsg({ type: 'err', text: err.message || 'Failed to submit assignment.' });
+    } finally {
+      setSubmittingAssignment(false);
+    }
+  };
+
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
-  const alStreams = useMemo(() => {
-    const set = new Set(DEFAULT_AL_STREAMS);
-    allSubjects.forEach((s) => {
-      if (s.stream && s.stream.trim()) set.add(s.stream.trim());
-    });
-    return Array.from(set);
-  }, [allSubjects]);
+  const alStreams = DEFAULT_AL_STREAMS;
 
   const enrolledSubjectIds = useMemo(
     () => new Set((myProfile?.subjects || []).map((s) => String(s._id || s))),
@@ -300,18 +454,92 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
       const lives = liveClasses.filter((lc) => {
         const lSub = String(lc.subject || lc.courseTitle || lc.title || '').toLowerCase();
-        const lTeacher = String(lc.teacherName || '').toLowerCase();
+        const lTeacher = String(lc.teacher?.name || lc.teacherName || '').toLowerCase();
         return lSub.includes(key) || (tLow && lTeacher && lTeacher.includes(tLow));
       });
 
-      return { ...card, videos, scheduled, lives };
+      // Collect study materials attached to this subject's lessons and live classes
+      const matMap = new Map();
+      videos.forEach(({ lesson }) => {
+        (lesson.materials || []).forEach((m) => {
+          if (!m?.url) return;
+          const mk = `${m.url}::${m.name || ''}`;
+          if (!matMap.has(mk)) {
+            matMap.set(mk, {
+              name: m.name || 'Study Material',
+              url: m.url,
+              source: lesson.title || 'Lesson',
+              topic: lesson.topic || '',
+              kind: 'Lesson Material',
+            });
+          }
+        });
+      });
+      lives.forEach((lc) => {
+        (lc.materials || []).forEach((m) => {
+          if (!m?.url) return;
+          const mk = `${m.url}::${m.name || ''}`;
+          if (!matMap.has(mk)) {
+            matMap.set(mk, {
+              name: m.name || 'Class Material',
+              url: m.url,
+              source: lc.title || 'Live Class',
+              topic: lc.topic || '',
+              kind: 'Live Class Material',
+            });
+          }
+        });
+      });
+      const materials = Array.from(matMap.values());
+
+      // Match real assignments for this subject's courses
+      const matchedCourseIds = new Set(videos.map(({ course }) => String(course._id)));
+      const assignments = assignmentsList.filter((a) => {
+        const cid = String(a.courseId?._id || a.courseId || '');
+        const cTitle = String(a.courseId?.title || a.title || '').toLowerCase();
+        return matchedCourseIds.has(cid) || cTitle.includes(key) || (myCourses.length === 1 && matchedCourseIds.size > 0);
+      });
+
+      return { ...card, videos, scheduled, lives, materials, assignments };
     });
-  }, [myProfile, allSubjects, videoLibrary, scheduledClasses, liveClasses]);
+  }, [myProfile, allSubjects, videoLibrary, scheduledClasses, liveClasses, assignmentsList, myCourses]);
 
   const activeSubjectCard = useMemo(
     () => mySubjectCards.find((c) => c.key === selectedSubjectKey) || null,
     [mySubjectCards, selectedSubjectKey]
   );
+
+  const myGradeOptions = useMemo(
+    () => Array.from(new Set(mySubjectCards.map((c) => c.grade).filter(Boolean))),
+    [mySubjectCards]
+  );
+
+  const myTeacherOptions = useMemo(
+    () => Array.from(new Set(mySubjectCards.map((c) => c.teacherName).filter(Boolean))),
+    [mySubjectCards]
+  );
+
+  const filteredMySubjects = useMemo(() => {
+    const q = mySearch.trim().toLowerCase();
+    const mgr = normalizeGrade(myGradeFilter);
+    return mySubjectCards.filter((card) => {
+      if (mgr) {
+        const cardGrades = extractNormalizedGrades([], card.grade);
+        if (cardGrades.length === 0 || (!cardGrades.includes('all') && !cardGrades.includes(mgr))) return false;
+      }
+      if (mgr === 'a/l' && myStreamFilter && !matchesAlStream(card, myStreamFilter)) return false;
+      if (myTeacherFilter && card.teacherName !== myTeacherFilter) return false;
+      if (myContentFilter === 'videos' && card.videos.length === 0) return false;
+      if (myContentFilter === 'live' && card.lives.length + card.scheduled.length === 0) return false;
+      if (myContentFilter === 'materials' && card.materials.length === 0) return false;
+      if (myContentFilter === 'assignments' && card.assignments.length === 0) return false;
+      if (q) {
+        const hay = `${card.name} ${card.teacherName} ${card.grade} ${card.stream}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [mySubjectCards, mySearch, myGradeFilter, myStreamFilter, myTeacherFilter, myContentFilter]);
 
   // Merge catalog subjects (Subject + GradeSubject) with teachers' assigned subjects cleanly (NO duplicates).
   // One card per (grade, subject name, teacher). If a catalog subject has no teacher yet and a teacher
@@ -432,15 +660,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     return subjectCatalog.filter((item) => {
       if (teacherFilter && item.teacherId !== teacherFilter) return false;
       if (gr) {
-        const itemGrades = item.gradesList?.length
-          ? item.gradesList.map(normalizeGrade)
-          : [normalizeGrade(item.grade)].filter(Boolean);
-        if (itemGrades.length > 0 && !itemGrades.includes(gr)) return false;
+        const itemGrades = extractNormalizedGrades(item.gradesList, item.grade);
+        if (itemGrades.length === 0 || (!itemGrades.includes('all') && !itemGrades.includes(gr))) return false;
       }
       if (gr === 'a/l' && st) {
-        const itemStreams = (item.streams || []).map((x) => x.toLowerCase());
-        const match = itemStreams.length > 0 && (itemStreams.includes(st) || itemStreams.includes('common'));
-        if (!match) return false;
+        if (!matchesAlStream(item, st)) return false;
       }
       if (q && ![item.name, item.teacherName, item.grade, item.stream].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       return true;
@@ -453,7 +677,10 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     return allCourses.filter((c) => {
       const tid = String(c.teacherId?._id || c.teacherId || '');
       if (teacherFilter && tid !== teacherFilter) return false;
-      if (gr && c.grade && normalizeGrade(c.grade) !== gr) return false;
+      if (gr) {
+        const cGrades = extractNormalizedGrades([], c.grade);
+        if (cGrades.length === 0 || (!cGrades.includes('all') && !cGrades.includes(gr))) return false;
+      }
       if (q && ![c.title, c.subjectId?.name, c.teacherId?.name, c.grade].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       return true;
     });
@@ -492,17 +719,68 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     }
   };
 
-  // ==================== A-Z SUBJECT DETAIL VIEW ====================
+  // ==================== UNIFIED SUBJECT CLASSROOM VIEW ====================
   if (activeSubjectCard) {
+    const allTopicNames = Array.from(
+      new Set(activeSubjectCard.videos.map((e) => String(e.lesson?.topic || '').trim() || 'General'))
+    );
+    const lq = lessonSearch.trim().toLowerCase();
+    const filteredClassroomVideos = activeSubjectCard.videos.filter(({ lesson, course }) => {
+      const tKey = String(lesson?.topic || '').trim() || 'General';
+      if (lessonTopicFilter !== 'all' && tKey !== lessonTopicFilter) return false;
+      if (lq) {
+        const hay = `${lesson?.title || ''} ${tKey} ${course?.title || ''} ${lesson?.description || ''}`.toLowerCase();
+        if (!hay.includes(lq)) return false;
+      }
+      return true;
+    });
+
+    const topicGroups = new Map();
+    filteredClassroomVideos.forEach((entry) => {
+      const tKey = String(entry.lesson?.topic || '').trim() || 'General';
+      if (!topicGroups.has(tKey)) topicGroups.set(tKey, []);
+      topicGroups.get(tKey).push(entry);
+    });
+
+    const filteredAssignments = activeSubjectCard.assignments.filter((a) => {
+      const isSubmitted = Boolean(a.submission && a.submission.status !== 'draft');
+      if (assignmentFilter === 'pending') return !isSubmitted;
+      if (assignmentFilter === 'submitted') return isSubmitted;
+      return true;
+    });
+
+    const classroomTabs = [
+      { id: 'videos', label: 'Recorded Lessons', count: activeSubjectCard.videos.length, icon: Video },
+      { id: 'live', label: 'Live & Classes', count: activeSubjectCard.lives.length + activeSubjectCard.scheduled.length, icon: Radio },
+      { id: 'materials', label: 'Study Materials', count: activeSubjectCard.materials.length, icon: BookOpen },
+      { id: 'assignments', label: 'Assignments', count: activeSubjectCard.assignments.length, icon: FileText },
+    ];
+
     return (
-      <div className="space-y-6 text-xs">
+      <div className="space-y-5 text-xs">
         <button
           type="button"
-          onClick={() => setSelectedSubjectKey(null)}
+          onClick={() => {
+            setSelectedSubjectKey(null);
+            setClassroomTab('videos');
+            setLiveJoinError('');
+          }}
           className="inline-flex items-center gap-1.5 text-violet-700 font-bold hover:underline"
         >
           <ArrowLeft className="w-4 h-4" /> Back to My Subjects
         </button>
+
+        {msg.text && (
+          <div className={`p-3 rounded-xl border font-semibold flex items-center justify-between gap-2 ${
+            msg.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`}>
+            <span className="flex items-center gap-2">
+              {msg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+              {msg.text}
+            </span>
+            <button type="button" onClick={() => setMsg({ type: '', text: '' })}><X className="w-4 h-4" /></button>
+          </div>
+        )}
 
         {/* Subject Hero */}
         <div className="rounded-2xl p-6 text-white bg-gradient-to-r from-[#241044] via-[#4C1D95] to-[#6D28D9] shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -528,171 +806,480 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2.5 text-center">
-            <div className="px-4 py-2 rounded-xl bg-white/15 backdrop-blur">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
               <div className="text-lg font-black">{activeSubjectCard.videos.length}</div>
               <div className="text-[10px] uppercase text-purple-100">Videos</div>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/15 backdrop-blur">
-              <div className="text-lg font-black">{activeSubjectCard.scheduled.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Classes</div>
+            <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
+              <div className="text-lg font-black">{activeSubjectCard.lives.length + activeSubjectCard.scheduled.length}</div>
+              <div className="text-[10px] uppercase text-purple-100">Live / Class</div>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/15 backdrop-blur">
-              <div className="text-lg font-black">{activeSubjectCard.lives.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Live Zoom</div>
+            <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
+              <div className="text-lg font-black">{activeSubjectCard.materials.length}</div>
+              <div className="text-[10px] uppercase text-purple-100">Materials</div>
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
+              <div className="text-lg font-black">{activeSubjectCard.assignments.length}</div>
+              <div className="text-[10px] uppercase text-purple-100">Tasks</div>
             </div>
           </div>
         </div>
 
-        {/* 1. Recorded Lesson Videos with Countdown & Click Limit */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Video className="w-4 h-4 text-violet-600" />
-            Lesson Videos (Time Period, Countdown &amp; Clicks)
-          </h3>
-          {activeSubjectCard.videos.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
-              No lesson videos added for this subject yet.
+        {/* 4 Unified Classroom Tabs */}
+        <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+          {classroomTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = classroomTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setClassroomTab(tab.id)}
+                className={`flex-1 min-w-[130px] px-3.5 py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                  active
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* TAB 1: Recorded Lessons (Grouped by Main Topic) */}
+        {classroomTab === 'videos' && (
+          <div className="space-y-4">
+            {activeSubjectCard.videos.length > 0 && (
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center gap-3">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={lessonSearch}
+                    onChange={(e) => setLessonSearch(e.target.value)}
+                    placeholder="Search lesson title or topic..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:bg-white focus:outline-none focus:border-violet-400"
+                  />
+                </div>
+                {allTopicNames.length > 1 && (
+                  <select
+                    value={lessonTopicFilter}
+                    onChange={(e) => setLessonTopicFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
+                  >
+                    <option value="all">All Topics ({allTopicNames.length})</option>
+                    {allTopicNames.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                )}
+                {(lessonSearch || lessonTopicFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => { setLessonSearch(''); setLessonTopicFilter('all'); }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+
+            {activeSubjectCard.videos.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+                <Video className="w-7 h-7 mx-auto text-slate-300" />
+                <p className="font-semibold text-slate-700">No recorded lesson videos for {activeSubjectCard.name} yet.</p>
+                <p className="text-[11px] text-slate-400">Once your teacher uploads lessons, they will appear here automatically.</p>
+              </div>
+            ) : filteredClassroomVideos.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+                <Search className="w-6 h-6 mx-auto text-slate-300" />
+                <p className="font-semibold text-slate-700">No lessons match your search or topic filter.</p>
+              </div>
+            ) : (
+              Array.from(topicGroups.entries()).map(([topicName, groupVideos]) => (
+                <div key={topicName} className="space-y-2.5">
+                  <div className="text-xs font-bold text-violet-800 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
+                    Main Topic: {topicName} <span className="text-violet-500 font-normal">({groupVideos.length})</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {groupVideos.map(({ lesson, course }) => {
+                      const access = lesson.access || {};
+                      const locked = Boolean(access.locked);
+                      const maxViews = Number(access.maxViews || 0);
+                      const viewsUsed = Number(access.viewsUsed || 0);
+                      const viewsLeft = access.viewsLeft;
+                      const mats = Array.isArray(lesson.materials) ? lesson.materials : [];
+                      return (
+                        <div key={lesson._id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                          <SubjectVideoThumb lesson={lesson} locked={locked} />
+                          <div className="p-4 space-y-2.5 flex-1 flex flex-col">
+                            <div>
+                              <div className="font-bold text-slate-900 text-sm leading-snug">{lesson.title}</div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">{course.title}</div>
+                            </div>
+
+                            <div>
+                              <LiveCountdown access={access} />
+                            </div>
+
+                            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] text-slate-600">
+                              <div className="flex justify-between gap-2">
+                                <span className="font-semibold text-slate-500">Open From:</span>
+                                <span className="font-medium text-slate-800">{fmtDateTime(access.accessStartAt)}</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="font-semibold text-slate-500">Watch Until:</span>
+                                <span className="font-medium text-slate-800">{fmtDateTime(access.specialAccess?.endsAt || access.accessEndAt)}</span>
+                              </div>
+                              <div className="flex justify-between gap-2 pt-1 border-t border-slate-200">
+                                <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
+                                  <Eye className="w-3 h-3" /> Clicks / Views:
+                                </span>
+                                <span className="font-bold text-violet-700">
+                                  {maxViews > 0 ? `${viewsUsed} / ${maxViews} used (${viewsLeft} left)` : `${viewsUsed} used (Unlimited)`}
+                                </span>
+                              </div>
+                            </div>
+
+                            {mats.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {mats.map((m, i) => (
+                                  <a
+                                    key={`${m.url}-${i}`}
+                                    href={getImageUrl(m.url)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[10.5px]"
+                                  >
+                                    <Paperclip className="w-3 h-3" /> {m.name || 'Material'} <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="mt-auto pt-1">
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={() => setPlayingVideo({ lesson, course })}
+                                className={`w-full py-2 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                                  locked
+                                    ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                                    : 'bg-violet-600 hover:bg-violet-700 text-white shadow-sm'
+                                }`}
+                              >
+                                {locked ? <><Lock className="w-3.5 h-3.5" /> Locked</> : <><Play className="w-3.5 h-3.5" /> Watch Video</>}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: Live Zoom Classes & Scheduled Classes */}
+        {classroomTab === 'live' && (
+          <div className="space-y-5">
+            {liveJoinError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" /> {liveJoinError}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Radio className="w-4 h-4 text-rose-600" />
+                Live Zoom Classes
+              </h3>
+              {activeSubjectCard.lives.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
+                  No live Zoom classes scheduled for {activeSubjectCard.name} yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {activeSubjectCard.lives.map((lc) => {
+                    const isLive = lc.state === 'live';
+                    const isEnded = lc.state === 'ended' || lc.state === 'cancelled';
+                    return (
+                      <div key={lc._id} className={`bg-white rounded-xl border shadow-sm p-4 space-y-3 ${isLive ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-slate-900 text-sm">{lc.title}</div>
+                            <div className="text-slate-500 mt-0.5 inline-flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5" /> {fmtDateTime(lc.startAt)}
+                              {lc.durationMinutes ? ` · ${lc.durationMinutes} min` : ''}
+                            </div>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1 ${
+                            isLive
+                              ? 'bg-rose-600 text-white'
+                              : isEnded
+                                ? 'bg-slate-100 text-slate-500'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200'
+                          }`}>
+                            {isLive && <Radio className="w-3 h-3 animate-pulse" />}
+                            {isLive ? 'Live Now' : lc.state === 'ended' ? 'Ended' : lc.state === 'cancelled' ? 'Cancelled' : 'Upcoming'}
+                          </span>
+                        </div>
+                        {lc.topic && (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[11px]">
+                            Topic: {lc.topic}
+                          </div>
+                        )}
+                        {lc.description && <p className="text-slate-500 whitespace-pre-line">{lc.description}</p>}
+                        {!isEnded && (
+                          <button
+                            type="button"
+                            disabled={joiningLiveId === lc._id || !lc.canJoin}
+                            onClick={() => joinLiveSession(lc)}
+                            className={`w-full py-2 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                              lc.canJoin
+                                ? isLive
+                                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                                : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                            }`}
+                          >
+                            <Video className="w-4 h-4" />
+                            {joiningLiveId === lc._id
+                              ? 'Opening Zoom...'
+                              : lc.canJoin
+                                ? 'Join Live Class (Zoom)'
+                                : 'Join opens 15 min before start'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {activeSubjectCard.videos.map(({ lesson, course }) => {
-                const access = lesson.access || {};
-                const locked = Boolean(access.locked);
-                const maxViews = Number(access.maxViews || 0);
-                const viewsUsed = Number(access.viewsUsed || 0);
-                const viewsLeft = access.viewsLeft;
-                return (
-                  <div key={lesson._id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-                    <SubjectVideoThumb lesson={lesson} locked={locked} />
-                    <div className="p-4 space-y-2.5 flex-1 flex flex-col">
-                      <div>
-                        <div className="font-bold text-slate-900 text-sm leading-snug">{lesson.title}</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{course.title}</div>
-                      </div>
 
-                      {/* Live Countdown */}
-                      <div>
-                        <LiveCountdown access={access} />
-                      </div>
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-emerald-600" />
+                Scheduled Classes
+              </h3>
+              {activeSubjectCard.scheduled.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
+                  No regular classes scheduled for this subject yet.
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
+                      <tr>
+                        <th className="p-3">Date &amp; Time</th>
+                        <th className="p-3">Topic</th>
+                        <th className="p-3">Mode / Location</th>
+                        <th className="p-3 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {activeSubjectCard.scheduled.map((c) => (
+                        <tr key={c._id}>
+                          <td className="p-3 font-semibold text-slate-900 whitespace-nowrap">
+                            {c.date}
+                            <div className="text-slate-500 font-normal">{c.startTime || c.time}{c.endTime ? ` – ${c.endTime}` : ''}</div>
+                          </td>
+                          <td className="p-3 text-slate-700">{c.topic || '—'}</td>
+                          <td className="p-3">
+                            <span className={`inline-flex items-center gap-1 font-semibold ${c.classType === 'Online' ? 'text-blue-700' : 'text-emerald-700'}`}>
+                              {c.classType === 'Online' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
+                              {c.classType}
+                            </span>
+                            {c.location && <div className="text-slate-500">{c.location}</div>}
+                          </td>
+                          <td className="p-3 text-right capitalize font-semibold text-emerald-700">{c.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
-                      {/* Time Period Details */}
-                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] text-slate-600">
-                        <div className="flex justify-between gap-2">
-                          <span className="font-semibold text-slate-500">Open From:</span>
-                          <span className="font-medium text-slate-800">{fmtDateTime(access.accessStartAt)}</span>
-                        </div>
-                        <div className="flex justify-between gap-2">
-                          <span className="font-semibold text-slate-500">Watch Until:</span>
-                          <span className="font-medium text-slate-800">{fmtDateTime(access.specialAccess?.endsAt || access.accessEndAt)}</span>
-                        </div>
-                        <div className="flex justify-between gap-2 pt-1 border-t border-slate-200">
-                          <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
-                            <Eye className="w-3 h-3" /> Clicks / Views:
-                          </span>
-                          <span className="font-bold text-violet-700">
-                            {maxViews > 0 ? `${viewsUsed} / ${maxViews} used (${viewsLeft} left)` : `${viewsUsed} used (Unlimited)`}
-                          </span>
-                        </div>
+        {/* TAB 3: Study Materials */}
+        {classroomTab === 'materials' && (
+          <div className="space-y-3">
+            {activeSubjectCard.materials.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+                <BookOpen className="w-7 h-7 mx-auto text-slate-300" />
+                <p className="font-semibold text-slate-700">No study materials uploaded for {activeSubjectCard.name} yet.</p>
+                <p className="text-[11px] text-slate-400">PDF tutes, notes, and worksheets attached to lessons or live classes will appear here.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {activeSubjectCard.materials.map((m, idx) => (
+                  <div key={`${m.url}-${idx}`} className="bg-white rounded-xl border border-slate-200 shadow-xs p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                        <Paperclip className="w-5 h-5" />
                       </div>
-
-                      <div className="mt-auto pt-1">
-                        <button
-                          type="button"
-                          disabled={locked}
-                          onClick={() => setPlayingVideo({ lesson, course })}
-                          className={`w-full py-2 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition ${
-                            locked
-                              ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                              : 'bg-violet-600 hover:bg-violet-700 text-white shadow-sm'
-                          }`}
-                        >
-                          {locked ? <><Lock className="w-3.5 h-3.5" /> Locked</> : <><Play className="w-3.5 h-3.5" /> Watch Video</>}
-                        </button>
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 truncate">{m.name}</div>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                          {m.kind} · {m.source}{m.topic ? ` (${m.topic})` : ''}
+                        </div>
                       </div>
                     </div>
+                    <a
+                      href={getImageUrl(m.url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Open
+                    </a>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* 2. Scheduled Classes */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-emerald-600" />
-            Scheduled Classes
-          </h3>
-          {activeSubjectCard.scheduled.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
-              No classes scheduled for this subject yet.
-            </div>
-          ) : (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
-                  <tr>
-                    <th className="p-3">Date &amp; Time</th>
-                    <th className="p-3">Topic</th>
-                    <th className="p-3">Mode / Location</th>
-                    <th className="p-3 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {activeSubjectCard.scheduled.map((c) => (
-                    <tr key={c._id}>
-                      <td className="p-3 font-semibold text-slate-900 whitespace-nowrap">
-                        {c.date}
-                        <div className="text-slate-500 font-normal">{c.startTime || c.time}{c.endTime ? ` – ${c.endTime}` : ''}</div>
-                      </td>
-                      <td className="p-3 text-slate-700">{c.topic || '—'}</td>
-                      <td className="p-3">
-                        <span className={`inline-flex items-center gap-1 font-semibold ${c.classType === 'Online' ? 'text-blue-700' : 'text-emerald-700'}`}>
-                          {c.classType === 'Online' ? <Video className="w-3.5 h-3.5" /> : <MapPin className="w-3.5 h-3.5" />}
-                          {c.classType}
-                        </span>
-                        {c.location && <div className="text-slate-500">{c.location}</div>}
-                      </td>
-                      <td className="p-3 text-right capitalize font-semibold text-emerald-700">{c.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* 3. Live Zoom Classes */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Radio className="w-4 h-4 text-blue-600" />
-            Live Zoom Classes
-          </h3>
-          {activeSubjectCard.lives.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
-              No live Zoom classes scheduled for this subject yet.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {activeSubjectCard.lives.map((lc) => (
-                <div key={lc._id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-slate-900 text-sm">{lc.title}</div>
-                    <div className="text-slate-500 mt-0.5">{fmtDateTime(lc.startAt)}</div>
-                    {lc.topic && <div className="text-violet-700 font-semibold mt-0.5">{lc.topic}</div>}
-                  </div>
-                  <Link
-                    to="/student/online/live"
-                    className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shrink-0"
+        {/* TAB 4: Assignments */}
+        {classroomTab === 'assignments' && (
+          <div className="space-y-4">
+            {activeSubjectCard.assignments.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'pending', label: 'Pending' },
+                  { id: 'submitted', label: 'Submitted / Graded' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setAssignmentFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold border cursor-pointer ${
+                      assignmentFilter === f.id
+                        ? 'bg-violet-600 text-white border-violet-600'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
                   >
-                    Open Live
-                  </Link>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filteredAssignments.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+                <FileText className="w-7 h-7 mx-auto text-slate-300" />
+                <p className="font-semibold text-slate-700">No assignments found for {activeSubjectCard.name}.</p>
+                <p className="text-[11px] text-slate-400">Homework and assignments published by your teacher will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredAssignments.map((a) => {
+                  const sub = a.submission;
+                  const isSubmitted = Boolean(sub && sub.status !== 'draft');
+                  const isGraded = Boolean(sub && sub.status === 'graded');
+                  return (
+                    <div key={a._id} className="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-slate-900 text-sm">{a.title}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            Due: {fmtDateTime(a.dueDate)} · Max Marks: {a.maxMarks || 100}
+                          </div>
+                        </div>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          isGraded
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : isSubmitted
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}>
+                          {isGraded ? `Graded (${sub.marks ?? '-'}/${a.maxMarks || 100})` : isSubmitted ? 'Submitted' : 'Pending'}
+                        </span>
+                      </div>
+                      {(a.description || a.instructions) && (
+                        <p className="text-slate-600 whitespace-pre-line">{a.description || a.instructions}</p>
+                      )}
+                      {sub?.feedback && (
+                        <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-emerald-900">
+                          <div className="font-bold text-[11px] mb-0.5">Teacher Feedback:</div>
+                          <p>{sub.feedback}</p>
+                        </div>
+                      )}
+                      {!isSubmitted && (
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSubmissionText('');
+                              setSubmitModal(a);
+                            }}
+                            className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Send className="w-3.5 h-3.5" /> Submit Assignment
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Submit Assignment Modal */}
+        {submitModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+            <form onSubmit={handleSubmitAssignment} className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full overflow-hidden shadow-2xl">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                  <div className="font-bold text-slate-900 text-sm">Submit Assignment</div>
+                  <div className="text-[11px] text-slate-500">{submitModal.title}</div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+                <button type="button" onClick={() => setSubmitModal(null)} className="p-1 rounded hover:bg-slate-200">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 space-y-4">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5">Your Answer / Notes</label>
+                  <textarea
+                    required
+                    rows={5}
+                    value={submissionText}
+                    onChange={(e) => setSubmissionText(e.target.value)}
+                    placeholder="Type your assignment answer or paste link to your work..."
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => setSubmitModal(null)} className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-50">
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingAssignment || !submissionText.trim()}
+                    className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white rounded-lg font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" /> {submittingAssignment ? 'Submitting...' : 'Submit'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* Secure Video Player Modal */}
         {playingVideo && (
@@ -711,11 +1298,15 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-4 bg-slate-950">
+              <div className="p-4 bg-slate-950 space-y-2.5">
                 <SecureVideoPlayer
                   lessonId={playingVideo.lesson._id}
                   title={playingVideo.lesson.title}
                 />
+                <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                  <Lock className="w-3 h-3 text-violet-400 shrink-0" />
+                  <span>Screen recording or screenshot attempts immediately blur &amp; lock the video and log your Student ID. · තිරය පටිගත කිරීම තහනම්ය.</span>
+                </p>
               </div>
             </div>
           </div>
@@ -724,131 +1315,417 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     );
   }
 
-  // ==================== MAIN "MY SUBJECTS" + BROWSE VIEW ====================
+  const liveNowClasses = liveClasses.filter((lc) => lc.state === 'live');
+  const totalVideosCount = mySubjectCards.reduce((sum, c) => sum + c.videos.length, 0);
+  const totalLiveAndTasks = mySubjectCards.reduce((sum, c) => sum + c.lives.length + c.assignments.length, 0);
+  const CARD_THEMES = [
+    { bar: 'from-violet-600 to-purple-500', icon: 'bg-violet-50 text-violet-600 border-violet-100' },
+    { bar: 'from-indigo-600 to-blue-500', icon: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
+    { bar: 'from-fuchsia-600 to-violet-500', icon: 'bg-fuchsia-50 text-fuchsia-600 border-fuchsia-100' },
+    { bar: 'from-teal-600 to-emerald-500', icon: 'bg-teal-50 text-teal-600 border-teal-100' },
+  ];
+
+  // ==================== MAIN "MY SUBJECTS" + INLINE "+ ADD SUBJECT" VIEW ====================
   return (
-    <div className="space-y-6 text-xs">
+    <div className="space-y-5 text-xs">
       {msg.text && (
-        <div className={`p-3 rounded-xl border font-semibold flex items-center gap-2 ${
+        <div className={`p-3.5 rounded-xl border font-semibold flex items-center justify-between gap-2 ${
           msg.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'
         }`}>
-          {msg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <X className="w-4 h-4 shrink-0" />}
-          <span>{msg.text}</span>
+          <span className="flex items-center gap-2">
+            {msg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <X className="w-4 h-4 shrink-0" />}
+            <span>{msg.text}</span>
+          </span>
+          <button type="button" onClick={() => setMsg({ type: '', text: '' })} className="cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
       )}
 
-      {/* My Selected Subjects Cards (hidden on /student/courses/all) */}
-      {!catalogOnly && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                My Subjects
-              </h2>
-              <p className="text-slate-500">Your selected subjects. Click any subject to view all its videos, countdown timers, click limits, and scheduled classes.</p>
+      {liveJoinError && (
+        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl font-semibold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" /> {liveJoinError}
+        </div>
+      )}
+
+      {/* Live Now Quick Join Strip */}
+      {liveNowClasses.length > 0 && (
+        <div className="bg-gradient-to-r from-rose-600 to-pink-600 text-white rounded-2xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="inline-flex items-center gap-2 font-bold text-sm">
+              <Radio className="w-4 h-4 animate-pulse" /> Live Class in Progress Now
             </div>
-            <Link
-              to="/student/courses/all"
-              className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5" /> Browse All Courses
-            </Link>
+            <div className="text-rose-100">
+              {liveNowClasses.map((l) => `${l.title}${l.subject ? ` (${l.subject})` : ''}`).join(' · ')}
+            </div>
           </div>
+          <div className="flex flex-wrap gap-2">
+            {liveNowClasses.map((lc) => (
+              <button
+                key={lc._id}
+                type="button"
+                disabled={joiningLiveId === lc._id}
+                onClick={() => joinLiveSession(lc)}
+                className="px-4 py-2 bg-white text-rose-700 hover:bg-rose-50 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Video className="w-4 h-4" />
+                {joiningLiveId === lc._id ? 'Opening...' : `Join ${lc.subject || 'Live'}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Royal Classroom Hub Hero Banner */}
+      <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#241044] via-[#4C1D95] to-[#6D28D9] shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold text-purple-100">
+            <BookOpen className="w-3 h-3" />
+            {viewMode === 'my' ? 'Personal Learning Hub' : 'Edvora Subject Catalog'}
+          </span>
+          <h2 className="text-lg sm:text-xl font-black tracking-tight !text-white" style={{ color: '#ffffff' }}>
+            {viewMode === 'my' ? 'Your Enrolled Classrooms' : 'Explore & Add New Subjects'}
+          </h2>
+          <p className="text-xs text-purple-100/90 max-w-lg leading-relaxed">
+            {viewMode === 'my'
+              ? 'Open any subject below to watch recorded lessons, join live Zoom classes, download tutes, and submit assignments.'
+              : 'Filter by grade, A/L stream, or teacher and add new subjects directly to your personal classroom.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-stretch gap-2.5">
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[100px]">
+            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Subjects</div>
+            <div className="mt-0.5 text-base font-black text-white">{mySubjectCards.length}</div>
+          </div>
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[100px]">
+            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Videos</div>
+            <div className="mt-0.5 text-base font-black text-white">{totalVideosCount}</div>
+          </div>
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[110px]">
+            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Live &amp; Tasks</div>
+            <div className="mt-0.5 text-base font-black text-white">{totalLiveAndTasks}</div>
+          </div>
+          <button
+            type="button"
+            onClick={loadAll}
+            disabled={loading}
+            title="Refresh subjects"
+            className="px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer transition"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* Clean 2-Tab Navigation Bar: My Subjects | Add New Subject */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('my')}
+            className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+              viewMode === 'my'
+                ? 'bg-violet-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>My Subjects</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              viewMode === 'my' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+            }`}>
+              {mySubjectCards.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('browse')}
+            className={`px-4 py-2 rounded-xl font-bold inline-flex items-center gap-2 transition cursor-pointer ${
+              viewMode === 'browse'
+                ? 'bg-violet-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+            }`}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Subject</span>
+          </button>
+        </div>
+        <span className="text-[11px] font-semibold text-slate-500 px-2">
+          {viewMode === 'my'
+            ? `Showing ${filteredMySubjects.length} of ${mySubjectCards.length} subject${mySubjectCards.length === 1 ? '' : 's'}`
+            : `Showing ${filteredSubjects.length} subject${filteredSubjects.length === 1 ? '' : 's'}`}
+        </span>
+      </div>
+
+      {/* SUB-TAB 1: My Selected Subjects Cards */}
+      {viewMode === 'my' && (
+        <div className="space-y-4">
+          {/* Search & Filter Bar for My Subjects */}
+          {mySubjectCards.length > 0 && (
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div className="relative md:col-span-2">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={mySearch}
+                    onChange={(e) => setMySearch(e.target.value)}
+                    placeholder="Search my subjects by name, teacher, or grade..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-8 py-2.5 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 transition"
+                  />
+                  {mySearch && (
+                    <button
+                      type="button"
+                      onClick={() => setMySearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={myGradeFilter}
+                  onChange={(e) => {
+                    setMyGradeFilter(e.target.value);
+                    if (normalizeGrade(e.target.value) !== 'a/l') setMyStreamFilter('');
+                  }}
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
+                >
+                  <option value="">All Grades</option>
+                  {myGradeOptions.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+                <select
+                  value={myTeacherFilter}
+                  onChange={(e) => setMyTeacherFilter(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
+                >
+                  <option value="">All Teachers</option>
+                  {myTeacherOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+
+              {normalizeGrade(myGradeFilter) === 'a/l' && (
+                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-violet-50/70 border border-violet-200/80">
+                  <span className="text-[11px] font-extrabold text-violet-900 px-1">A/L Stream:</span>
+                  <button
+                    type="button"
+                    onClick={() => setMyStreamFilter('')}
+                    className={`px-3 py-1 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      !myStreamFilter
+                        ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                        : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/60'
+                    }`}
+                  >
+                    All Streams
+                  </button>
+                  {alStreams.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setMyStreamFilter(myStreamFilter === st ? '' : st)}
+                      className={`px-3 py-1 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                        myStreamFilter === st
+                          ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                          : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/60'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all', label: 'All Subjects' },
+                    { id: 'videos', label: 'Has Videos' },
+                    { id: 'live', label: 'Has Live / Classes' },
+                    { id: 'materials', label: 'Has Tutes' },
+                    { id: 'assignments', label: 'Has Tasks' },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setMyContentFilter(pill.id)}
+                      className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                        myContentFilter === pill.id
+                          ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+                {(mySearch || myGradeFilter || myStreamFilter || myTeacherFilter || myContentFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMySearch('');
+                      setMyGradeFilter('');
+                      setMyStreamFilter('');
+                      setMyTeacherFilter('');
+                      setMyContentFilter('all');
+                    }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {loading ? (
-            <div className="bg-white p-6 rounded-xl border border-slate-200 text-slate-500">Loading your subjects...</div>
-          ) : mySubjectCards.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {mySubjectCards.map((card) => (
-                <button
-                  key={card.key}
-                  type="button"
-                  onClick={() => setSelectedSubjectKey(card.key)}
-                  className="text-left bg-white p-5 rounded-2xl border border-slate-200 hover:border-violet-400 hover:shadow-md transition flex flex-col gap-3 group"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center shrink-0">
-                      <BookOpen className="w-5 h-5" />
-                    </div>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {card.grade && (
-                        <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 font-semibold text-[10px]">
-                          {card.grade}
-                        </span>
-                      )}
-                      {card.stream && (
-                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[10px]">
-                          {card.stream}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-violet-700 transition">
-                      {card.name}
-                    </h3>
-                    {card.teacherName && (
-                      <div className="text-slate-500 mt-0.5 inline-flex items-center gap-1">
-                        <User className="w-3.5 h-3.5" /> {card.teacherName}
-                      </div>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
-                    <div className="bg-slate-50 rounded-lg py-1.5">
-                      <div className="font-bold text-slate-900">{card.videos.length}</div>
-                      <div className="text-[10px] text-slate-500">Videos</div>
-                    </div>
-                    <div className="bg-slate-50 rounded-lg py-1.5">
-                      <div className="font-bold text-slate-900">{card.scheduled.length}</div>
-                      <div className="text-[10px] text-slate-500">Classes</div>
-                    </div>
-                    <div className="bg-slate-50 rounded-lg py-1.5">
-                      <div className="font-bold text-slate-900">{card.lives.length}</div>
-                      <div className="text-[10px] text-slate-500">Live</div>
-                    </div>
-                  </div>
-                  <div className="text-violet-700 font-bold text-xs pt-0.5">
-                    Open A–Z View →
-                  </div>
-                </button>
-              ))}
+            <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500">
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-violet-600" />
+              Loading your classrooms…
             </div>
+          ) : mySubjectCards.length > 0 ? (
+            filteredMySubjects.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredMySubjects.map((card, idx) => {
+                const theme = CARD_THEMES[idx % CARD_THEMES.length];
+                const liveTotal = card.lives.length + card.scheduled.length;
+                return (
+                  <div
+                    key={card.key}
+                    onClick={() => {
+                      setSelectedSubjectKey(card.key);
+                      setClassroomTab('videos');
+                      setLessonSearch('');
+                      setLessonTopicFilter('all');
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedSubjectKey(card.key);
+                        setClassroomTab('videos');
+                        setLessonSearch('');
+                        setLessonTopicFilter('all');
+                      }
+                    }}
+                    className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md hover:border-violet-300 transition overflow-hidden flex flex-col group cursor-pointer"
+                  >
+                    <div className={`h-1.5 w-full bg-gradient-to-r ${theme.bar}`} />
+
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${theme.icon}`}>
+                              <BookOpen className="w-5 h-5" />
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-base font-extrabold text-slate-900 group-hover:text-violet-700 transition truncate">
+                                {card.name}
+                              </h3>
+                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                {card.grade && (
+                                  <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 font-bold text-[10px]">
+                                    {card.grade}
+                                  </span>
+                                )}
+                                {card.stream && (
+                                  <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 font-bold text-[10px]">
+                                    {card.stream}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {card.teacherName && (
+                          <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                            <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate font-medium">{card.teacherName}</span>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-4 gap-2 text-center">
+                          <div className={`rounded-xl py-2 border ${card.videos.length > 0 ? 'bg-violet-50/60 border-violet-100' : 'bg-slate-50/80 border-slate-100'}`}>
+                            <div className={`text-sm font-black ${card.videos.length > 0 ? 'text-violet-700' : 'text-slate-700'}`}>{card.videos.length}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">Videos</div>
+                          </div>
+                          <div className={`rounded-xl py-2 border ${liveTotal > 0 ? 'bg-rose-50/60 border-rose-100' : 'bg-slate-50/80 border-slate-100'}`}>
+                            <div className={`text-sm font-black ${liveTotal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>{liveTotal}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">Live</div>
+                          </div>
+                          <div className={`rounded-xl py-2 border ${card.materials.length > 0 ? 'bg-emerald-50/60 border-emerald-100' : 'bg-slate-50/80 border-slate-100'}`}>
+                            <div className={`text-sm font-black ${card.materials.length > 0 ? 'text-emerald-700' : 'text-slate-700'}`}>{card.materials.length}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">Tutes</div>
+                          </div>
+                          <div className={`rounded-xl py-2 border ${card.assignments.length > 0 ? 'bg-amber-50/60 border-amber-100' : 'bg-slate-50/80 border-slate-100'}`}>
+                            <div className={`text-sm font-black ${card.assignments.length > 0 ? 'text-amber-700' : 'text-slate-700'}`}>{card.assignments.length}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">Tasks</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100">
+                        <div className="w-full py-2.5 px-3 rounded-xl bg-violet-50 group-hover:bg-gradient-to-r group-hover:from-violet-600 group-hover:to-purple-600 text-violet-700 group-hover:text-white font-bold inline-flex items-center justify-center gap-2 transition">
+                          <Play className="w-3.5 h-3.5" />
+                          <span>Open Classroom</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            ) : (
+              <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500 space-y-2.5">
+                <Search className="w-7 h-7 mx-auto text-slate-300" />
+                <p className="font-bold text-slate-800 text-sm">No subjects match your search or filter</p>
+                <p className="text-xs text-slate-500">Try clearing filters or searching with another subject or teacher name.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMySearch('');
+                    setMyGradeFilter('');
+                    setMyTeacherFilter('');
+                    setMyContentFilter('all');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold cursor-pointer"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )
           ) : (
-            <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 space-y-3">
-              <p>You haven&apos;t selected any subjects yet.</p>
-              <Link
-                to="/student/courses/all"
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold"
+            <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-500 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 mx-auto flex items-center justify-center">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <p className="font-bold text-slate-800 text-sm">You haven&apos;t enrolled in any subjects yet</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">Browse our catalog to select your grade, stream, and teachers.</p>
+              <button
+                type="button"
+                onClick={() => setViewMode('browse')}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white rounded-xl font-bold shadow-sm cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> Browse All Courses
-              </Link>
+                <Plus className="w-4 h-4" /> Add Your First Subject
+              </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Browse & Select All Edvora Subjects (shown on /student/courses/all) */}
-      {catalogOnly && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-bold text-slate-900 text-sm">
-                All Edvora Courses &amp; Subjects (Grade 6–10, O/L, A/L Streams)
-              </div>
-              <Link
-                to="/student/learning/subjects"
-                className="text-xs font-semibold text-violet-700 hover:underline"
-              >
-                Go to My Subjects ({mySubjectCards.length}) →
-              </Link>
-            </div>
+      {/* SUB-TAB 2: Browse & Add New Subjects */}
+      {viewMode === 'browse' && (
+        <div className="space-y-5">
+          {/* Filter Bar Card */}
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3.5">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <div className="relative md:col-span-2">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search subject or teacher..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2"
+                  placeholder="Search subject, grade, or teacher name..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3 py-2.5 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 transition"
                 />
               </div>
               <select
@@ -857,131 +1734,232 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                   setGradeFilter(e.target.value);
                   if (normalizeGrade(e.target.value) !== 'a/l') setStreamFilter('');
                 }}
-                className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-medium"
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
               >
                 <option value="">All Grades</option>
                 {GRADE_FILTERS.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
-              {normalizeGrade(gradeFilter) === 'a/l' ? (
-                <select
-                  value={streamFilter}
-                  onChange={(e) => setStreamFilter(e.target.value)}
-                  className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 font-semibold text-blue-900"
-                >
-                  <option value="">All A/L Streams</option>
-                  {alStreams.map((st) => <option key={st} value={st}>{st}</option>)}
-                </select>
-              ) : (
-                <select
-                  value={teacherFilter}
-                  onChange={(e) => setTeacherFilter(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-medium"
-                >
-                  <option value="">All Teachers</option>
-                  {allTeachers.map((t) => <option key={t._id} value={t._id}>{t.nameWeb || t.name}</option>)}
-                </select>
-              )}
-              {normalizeGrade(gradeFilter) === 'a/l' && (
-                <select
-                  value={teacherFilter}
-                  onChange={(e) => setTeacherFilter(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-medium"
-                >
-                  <option value="">All Teachers</option>
-                  {allTeachers.map((t) => <option key={t._id} value={t._id}>{t.nameWeb || t.name}</option>)}
-                </select>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => { setGradeFilter(''); setStreamFilter(''); }}
-                className={`px-3 py-1 rounded-full border font-semibold ${!gradeFilter ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-600 border-slate-200'}`}
+              <select
+                value={teacherFilter}
+                onChange={(e) => setTeacherFilter(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
               >
-                All
-              </button>
-              {GRADE_FILTERS.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => {
-                    const next = gradeFilter === g ? '' : g;
-                    setGradeFilter(next);
-                    if (normalizeGrade(next) !== 'a/l') setStreamFilter('');
-                  }}
-                  className={`px-3 py-1 rounded-full border font-semibold ${gradeFilter === g ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-600 border-slate-200'}`}
-                >
-                  {g}
-                </button>
-              ))}
+                <option value="">All Teachers</option>
+                {allTeachers.map((t) => <option key={t._id} value={t._id}>{t.nameWeb || t.name}</option>)}
+              </select>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredSubjects.map((item) => (
-              <div key={item.key} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-bold text-slate-900 text-sm">{item.name}</div>
-                    {item.stream && (
-                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[10px]">
-                        {item.stream}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-slate-500 mt-1 flex items-center gap-1">
-                    <User className="w-3.5 h-3.5" /> {item.teacherName}
-                  </div>
-                  {item.grade && <div className="text-violet-700 font-semibold mt-1">{item.grade}</div>}
-                  {item.price > 0 && <div className="text-slate-700 font-semibold mt-1">LKR {item.price.toLocaleString()}/mo</div>}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  disabled={item.enrolled || busyKey === item.key}
-                  onClick={() => enrollSubject(item)}
-                  className={`w-full py-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                    item.enrolled
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                      : 'bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-50'
+                  onClick={() => { setGradeFilter(''); setStreamFilter(''); }}
+                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    !gradeFilter
+                      ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {item.enrolled ? <><Check className="w-3.5 h-3.5" /> Selected</> : busyKey === item.key ? 'Adding...' : <><Plus className="w-3.5 h-3.5" /> Select Subject</>}
+                  All Grades
                 </button>
+                {GRADE_FILTERS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      const next = gradeFilter === g ? '' : g;
+                      setGradeFilter(next);
+                      if (normalizeGrade(next) !== 'a/l') setStreamFilter('');
+                    }}
+                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      gradeFilter === g
+                        ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              {(search || gradeFilter || streamFilter || teacherFilter) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setGradeFilter('');
+                    setStreamFilter('');
+                    setTeacherFilter('');
+                  }}
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+
+            {/* A/L Stream Pill Bar (visible whenever A/L is selected) */}
+            {normalizeGrade(gradeFilter) === 'a/l' && (
+              <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-violet-50/75 border border-violet-200/80">
+                <span className="text-[11px] font-extrabold text-violet-900 px-1">A/L Stream:</span>
+                <button
+                  type="button"
+                  onClick={() => setStreamFilter('')}
+                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    !streamFilter
+                      ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                      : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/70'
+                  }`}
+                >
+                  All Streams
+                </button>
+                {alStreams.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStreamFilter(streamFilter === st ? '' : st)}
+                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      streamFilter === st
+                        ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                        : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/70'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Subject Catalog Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredSubjects.map((item) => (
+              <div
+                key={item.key}
+                className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition overflow-hidden flex flex-col"
+              >
+                <div className={`h-1.5 w-full ${item.enrolled ? 'bg-emerald-500' : 'bg-gradient-to-r from-violet-600 to-purple-500'}`} />
+
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          item.enrolled ? 'bg-emerald-50 text-emerald-600' : 'bg-violet-50 text-violet-600'
+                        }`}>
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-extrabold text-slate-900 text-sm truncate">{item.name}</h4>
+                          <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                            {item.grade && (
+                              <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 font-bold text-[10px]">
+                                {item.grade}
+                              </span>
+                            )}
+                            {item.stream && (
+                              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-bold text-[10px]">
+                                {item.stream}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {item.enrolled && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] shrink-0">
+                          Enrolled
+                        </span>
+                      )}
+                    </div>
+
+                    {item.teacherName && (
+                      <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                        <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate font-medium">{item.teacherName}</span>
+                      </div>
+                    )}
+
+                    <div className="pt-0.5">
+                      {item.price > 0 ? (
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-black text-slate-900">LKR {item.price.toLocaleString()}</span>
+                          <span className="text-[11px] text-slate-400 font-medium">/ month</span>
+                        </div>
+                      ) : (
+                        <div className="text-[11.5px] font-semibold text-slate-500">
+                          Standard Monthly Class
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={item.enrolled || busyKey === item.key}
+                      onClick={() => enrollSubject(item)}
+                      className={`w-full py-2.5 px-3 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                        item.enrolled
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                          : 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-sm cursor-pointer disabled:opacity-50'
+                      }`}
+                    >
+                      {item.enrolled ? (
+                        <><CheckCircle2 className="w-4 h-4" /> Already Selected</>
+                      ) : busyKey === item.key ? (
+                        'Adding Subject...'
+                      ) : (
+                        <><Plus className="w-4 h-4" /> Select Subject</>
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             ))}
             {filteredSubjects.length === 0 && (
-              <div className="sm:col-span-2 lg:col-span-3 bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">
-                No subjects found for this filter.
+              <div className="md:col-span-2 xl:col-span-3 bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 space-y-2">
+                <Search className="w-7 h-7 mx-auto text-slate-300" />
+                <p className="font-bold text-slate-700 text-sm">No matching subjects found</p>
+                <p className="text-xs">Try clearing filters or searching with a different keyword.</p>
               </div>
             )}
           </div>
 
           {filteredCourses.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-slate-900">Available Courses ({filteredCourses.length})</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="space-y-3 pt-2">
+              <h3 className="text-sm font-extrabold text-slate-900">Available Courses ({filteredCourses.length})</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredCourses.map((c) => {
                   const isEnrolled = enrolledCourseIds.has(String(c._id));
                   return (
-                    <div key={c._id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
-                      <div>
-                        <div className="font-bold text-slate-900 text-sm">{c.title}</div>
-                        <div className="text-violet-700 font-semibold mt-0.5">{[c.subjectId?.name, c.grade].filter(Boolean).join(' · ')}</div>
-                        <div className="text-slate-500 mt-1">{c.teacherId?.name || 'Teacher'}</div>
-                        {c.price > 0 && <div className="text-slate-700 font-semibold mt-1">LKR {Number(c.price).toLocaleString()}</div>}
+                    <div key={c._id} className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition overflow-hidden flex flex-col">
+                      <div className={`h-1.5 w-full ${isEnrolled ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-600 to-indigo-500'}`} />
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <div className="font-extrabold text-slate-900 text-sm">{c.title}</div>
+                          <div className="text-violet-700 font-bold text-[11px]">{[c.subjectId?.name, c.grade].filter(Boolean).join(' · ')}</div>
+                          <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                            <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate font-medium">{c.teacherId?.name || 'Teacher'}</span>
+                          </div>
+                          {c.price > 0 && (
+                            <div className="text-lg font-black text-slate-900">LKR {Number(c.price).toLocaleString()}</div>
+                          )}
+                        </div>
+                        <div className="pt-3 border-t border-slate-100">
+                          <button
+                            type="button"
+                            disabled={isEnrolled || busyKey === `course-${c._id}`}
+                            onClick={() => enrollCourse(c)}
+                            className={`w-full py-2.5 px-3 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                              isEnrolled
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                                : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-sm cursor-pointer disabled:opacity-50'
+                            }`}
+                          >
+                            {isEnrolled ? <><CheckCircle2 className="w-4 h-4" /> Enrolled</> : busyKey === `course-${c._id}` ? 'Enrolling...' : <><Plus className="w-4 h-4" /> Enroll Course</>}
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={isEnrolled || busyKey === `course-${c._id}`}
-                        onClick={() => enrollCourse(c)}
-                        className={`w-full py-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 ${
-                          isEnrolled
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                            : 'bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50'
-                        }`}
-                      >
-                        {isEnrolled ? <><Check className="w-3.5 h-3.5" /> Enrolled</> : busyKey === `course-${c._id}` ? 'Enrolling...' : <><Plus className="w-3.5 h-3.5" /> Enroll Course</>}
-                      </button>
                     </div>
                   );
                 })}

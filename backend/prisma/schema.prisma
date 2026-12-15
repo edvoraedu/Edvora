@@ -867,6 +867,10 @@ model Student {
   rejectedAt DateTime? @db.DateTime(3)
   rejectionReason String? @db.Text
   credentialsSmsSentAt DateTime? @db.DateTime(3)
+  activeSessionId String? @default("") @db.VarChar(255)
+  activeDeviceName String? @default("") @db.VarChar(255)
+  activeSessionIp String? @default("") @db.VarChar(255)
+  lastLoginAt DateTime? @db.DateTime(3)
   createdAt DateTime @default(now()) @db.DateTime(3)
   @@unique([studentId])
   @@index([promoCode])

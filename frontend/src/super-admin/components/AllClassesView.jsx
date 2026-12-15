@@ -32,6 +32,7 @@ export default function AllClassesView() {
     }
   });
 
+  const [teacherCourses, setTeacherCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [typeFilter, setTypeFilter] = useState('All');
@@ -60,10 +61,32 @@ export default function AllClassesView() {
   const fetchRegisteredStudents = useCallback(async () => {
     setLoadingStudents(true);
     try {
-      const res = await authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setStudents(data.data || []);
+      const [stuRes, coursesRes] = await Promise.all([
+        authenticatedFetch(`${API_CONFIG.API_URL}/students/manage`, { noRedirect: true }),
+        authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/courses`, { noRedirect: true }),
+      ]);
+      const stuData = await stuRes.json().catch(() => ({}));
+      if (stuRes.ok && stuData.success) {
+        setStudents(stuData.data || []);
+      }
+      const courseData = await coursesRes.json().catch(() => ({}));
+      if (coursesRes.ok && courseData.success) {
+        const mapped = (courseData.data || []).map((c) => ({
+          id: c._id,
+          isTeacherCourse: true,
+          title: c.title || 'Untitled Class',
+          className: c.grade || '—',
+          subject: c.subjectId?.name || c.title || '—',
+          teacher: c.teacherId?.name || '—',
+          type: c.classType || 'Online',
+          status: c.status || 'draft',
+          medium: c.medium || 'English',
+          price: c.price || 0,
+          totalLessons: c.totalLessons || 0,
+          enrolledCount: Array.isArray(c.enrolledStudents) ? c.enrolledStudents.length : 0,
+          description: c.description || '',
+        }));
+        setTeacherCourses(mapped);
       }
     } catch {
       // ignore offline
@@ -106,14 +129,30 @@ export default function AllClassesView() {
     setFormOpen(false);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (item) => {
+    if (item?.isTeacherCourse) {
+      if (!window.confirm(`Delete teacher class "${item.title}"?`)) return;
+      try {
+        await authenticatedFetch(`${API_CONFIG.API_URL}/super-admin/courses/${item.id}`, {
+          method: 'DELETE',
+          noRedirect: true,
+        });
+        fetchRegisteredStudents();
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    const id = typeof item === 'string' ? item : item?.id;
     persist(classes.filter((c) => c.id !== id));
   };
 
-  const filtered = classes.filter((c) => {
+  const allItems = [...teacherCourses, ...classes];
+  const filtered = allItems.filter((c) => {
     if (typeFilter !== 'All' && c.type !== typeFilter) return false;
     if (
       search.trim() &&
+      !(c.title || '').toLowerCase().includes(search.toLowerCase()) &&
       !c.className.toLowerCase().includes(search.toLowerCase()) &&
       !c.subject.toLowerCase().includes(search.toLowerCase()) &&
       !c.teacher.toLowerCase().includes(search.toLowerCase())
@@ -128,10 +167,10 @@ export default function AllClassesView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Class &amp; Batch › All Classes
+            All Classes &amp; Courses
           </h1>
           <p className="text-xs text-slate-500">
-            Student counts auto-update from registered students matching each class grade and subject.
+            Includes classes created by teachers in their portals and scheduled institute classes.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -200,22 +239,48 @@ export default function AllClassesView() {
                 </tr>
               ) : filtered.map((c) => {
                 const matchedStudents = students.filter((s) => studentMatchesClass(s, c));
+                const studentCount = c.isTeacherCourse
+                  ? Math.max(c.enrolledCount || 0, matchedStudents.length)
+                  : matchedStudents.length;
                 return (
                   <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="p-3.5 font-bold text-slate-900">Grade {c.className}</td>
+                    <td className="p-3.5">
+                      <div className="font-bold text-slate-900">
+                        {c.isTeacherCourse ? c.title : `Grade ${c.className}`}
+                      </div>
+                      {c.isTeacherCourse && (
+                        <div className="text-[11px] text-slate-500">
+                          {c.className} · {c.medium} · {c.totalLessons} lessons
+                          {Number(c.price) > 0 ? ` · Rs. ${Number(c.price).toLocaleString()}` : ''}
+                        </div>
+                      )}
+                    </td>
                     <td className="p-3.5 font-semibold">{c.subject}</td>
                     <td className="p-3.5">{c.teacher || '—'}</td>
-                    <td className="p-3.5 font-bold text-indigo-700">{matchedStudents.length}</td>
+                    <td className="p-3.5 font-bold text-indigo-700">{studentCount}</td>
                     <td className="p-3.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                          c.type === 'Online'
-                            ? 'bg-sky-100 text-sky-700'
-                            : 'bg-emerald-100 text-emerald-700'
-                        }`}
-                      >
-                        {c.type}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                            c.type === 'Online'
+                              ? 'bg-sky-100 text-sky-700'
+                              : 'bg-emerald-100 text-emerald-700'
+                          }`}
+                        >
+                          {c.type}
+                        </span>
+                        {c.isTeacherCourse && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                              c.status === 'published'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {c.status === 'published' ? 'Published' : 'Draft'}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="p-3.5 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
@@ -227,17 +292,19 @@ export default function AllClassesView() {
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
+                        {!c.isTeacherCourse && (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(c)}
+                            className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded"
+                            title="Edit"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => openEdit(c)}
-                          className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded"
-                          title="Edit"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(c.id)}
+                          onClick={() => handleDelete(c)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
                           title="Delete"
                         >

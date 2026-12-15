@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, Bell, Menu, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { logoutStudentSession } from '../utils/studentSession';
 
 export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrumb }) {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           <button
             type="button"
             onClick={() => {
-              localStorage.clear();
+              logoutStudentSession();
               navigate('/');
             }}
             className="text-xs text-red-600 hover:underline ml-1 hidden sm:inline"

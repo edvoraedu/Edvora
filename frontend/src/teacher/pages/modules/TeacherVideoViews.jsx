@@ -60,9 +60,13 @@ function useTeacherCourses() {
 }
 
 // ==================== Lesson Videos (manage) ====================
-export function TeacherLessonVideosView() {
+export function TeacherLessonVideosView({ defaultCourseId = '' } = {}) {
   const { courses, error: coursesError } = useTeacherCourses();
-  const [courseFilter, setCourseFilter] = useState('');
+  const [courseFilter, setCourseFilter] = useState(defaultCourseId);
+
+  useEffect(() => {
+    if (defaultCourseId) setCourseFilter(defaultCourseId);
+  }, [defaultCourseId]);
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -403,10 +407,17 @@ export function TeacherLessonVideosView() {
 }
 
 // ==================== Video Monitoring ====================
-export function TeacherVideoMonitoringView() {
+export function TeacherVideoMonitoringView({ defaultCourseId = '' } = {}) {
   const { courses } = useTeacherCourses();
   const [videos, setVideos] = useState([]);
-  const [courseId, setCourseId] = useState('');
+  const [courseId, setCourseId] = useState(defaultCourseId);
+
+  useEffect(() => {
+    if (defaultCourseId) {
+      setCourseId(defaultCourseId);
+      setLessonId('');
+    }
+  }, [defaultCourseId]);
   const [lessonId, setLessonId] = useState('');
   const [search, setSearch] = useState('');
   const [onlyFailures, setOnlyFailures] = useState(false);

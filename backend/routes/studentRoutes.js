@@ -10,6 +10,8 @@ import {
 import {
   studentAuthSignup,
   studentAuthSignin,
+  studentAuthSignout,
+  studentSessionCheck,
   getGradeStudentCounts,
   getAllStudentsAdmin,
   createStudentAdmin,
@@ -67,6 +69,8 @@ const slipUpload = multer({
 // Public routes for student portal authentication
 router.post('/auth/signup', studentAuthSignup);
 router.post('/auth/signin', studentAuthSignin);
+router.post('/auth/signout', protectStudent, studentAuthSignout);
+router.get('/auth/session-check', protectStudent, studentSessionCheck);
 router.get('/portal/:identifier', protectStudentOptional, getStudentPortalProfile);
 
 // Public / semi-protected routes

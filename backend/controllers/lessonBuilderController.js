@@ -87,15 +87,15 @@ const applyFields = (lesson, body) => {
     if (!['draft', 'published'].includes(body.status)) throw new InputError('Invalid status');
     lesson.status = body.status;
   }
-  if (lesson.status === 'published' && !lesson.videoProviderId) {
-    throw new InputError('Add the YouTube video link before publishing. You can still save it as a draft.');
-  }
   lesson.watermarkEnabled = true;
   lesson.downloadProtected = true;
 };
 
 const view = (lesson, course, extra = {}) => ({
   _id: lesson._id,
+  order: lesson.order || 0,
+  parentLessonId: lesson.parentLessonId || null,
+  lessonNumber: lesson.lessonNumber || `Lesson ${String(lesson.order || 1).padStart(2, '0')}`,
   courseId: lesson.courseId,
   courseTitle: course?.title || '',
   title: lesson.title,
@@ -167,8 +167,27 @@ export const createBuilderLesson = async (req, res) => {
     const body = req.body || {};
     const course = await ownCourse(req.user._id, body.courseId);
     if (!course) return fail(res, 403, 'Select one of your own courses');
-    const last = await Lesson.findOne({ courseId: course._id }).sort({ order: -1 }).select('order');
-    const lesson = new Lesson({ courseId: course._id, title: 'Untitled', order: last ? last.order + 1 : 1, status: 'draft' });
+    let parent = null;
+    if (body.parentLessonId) {
+      parent = await Lesson.findOne({ _id: body.parentLessonId, courseId: course._id }).select('_id order lessonNumber');
+      if (!parent) return fail(res, 400, 'Selected parent lesson was not found in this course');
+    }
+    const orderQuery = parent
+      ? { courseId: course._id, parentLessonId: parent._id }
+      : { courseId: course._id, $or: [{ parentLessonId: null }, { parentLessonId: { $exists: false } }] };
+    const last = await Lesson.findOne(orderQuery).sort({ order: -1 }).select('order');
+    const nextOrder = last ? (last.order || 0) + 1 : 1;
+    const lessonNumber = parent
+      ? `Lesson ${parent.order || 1}.${nextOrder}`
+      : `Lesson ${String(nextOrder).padStart(2, '0')}`;
+    const lesson = new Lesson({
+      courseId: course._id,
+      title: 'Untitled',
+      order: nextOrder,
+      parentLessonId: parent ? parent._id : null,
+      lessonNumber,
+      status: 'draft'
+    });
     applyFields(lesson, { ...body, title: body.title ?? '' });
     await lesson.save();
     await touchCourseCount(course._id);

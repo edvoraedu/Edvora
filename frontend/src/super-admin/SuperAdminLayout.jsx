@@ -22,11 +22,11 @@ export default function SuperAdminLayout() {
   }, [navigate]);
 
   // Find active tab title for breadcrumbs
-  let currentTitle = 'Dashboard';
+  let currentTitle = 'Overview';
   for (const group of SUPER_ADMIN_NAV) {
     const found = group.tabs.find(t => location.pathname === t.path);
     if (found) {
-      currentTitle = `${group.title} / ${found.title}`;
+      currentTitle = group.tabs.length === 1 ? group.title : `${group.title} / ${found.title}`;
       break;
     }
   }

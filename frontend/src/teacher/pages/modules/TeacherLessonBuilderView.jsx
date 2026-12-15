@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Save, Send, Edit, Trash2, Users, X, Search, Clock, Eye, Unlock, RefreshCw, FileText, Upload, Paperclip, ExternalLink } from 'lucide-react';
+import { Plus, Save, Send, Edit, Trash2, Users, X, Search, Clock, Eye, Unlock, RefreshCw, FileText, Upload, Paperclip, ExternalLink, ChevronRight, ChevronDown } from 'lucide-react';
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
 import { getImageUrl } from '../../../utils/imageUtils';
@@ -17,7 +17,7 @@ const btnPrimary = `${btn} bg-violet-600 hover:bg-violet-700 text-white`;
 const btnLight = `${btn} bg-white border border-slate-200 hover:bg-slate-50 text-slate-700`;
 const iconBtn = 'p-1.5 rounded-md hover:bg-slate-100 text-slate-500 disabled:opacity-40';
 
-const EMPTY = { courseId: '', title: '', topic: '', youtubeUrl: '', durationMinutes: '', description: '', accessStartAt: '', accessEndAt: '', maxViewsPerStudent: '', materials: [] };
+const EMPTY = { courseId: '', parentLessonId: '', title: '', topic: '', youtubeUrl: '', durationMinutes: '', description: '', accessStartAt: '', accessEndAt: '', maxViewsPerStudent: '', materials: [] };
 
 const toLocalInput = (d) => {
   if (!d) return '';
@@ -169,16 +169,20 @@ function StudentAccessPanel({ lesson, onClose, onChanged }) {
             h('span', { className: `px-1.5 py-0.5 rounded font-semibold ${g.state === 'active' ? 'bg-emerald-50 text-emerald-700' : g.state === 'scheduled' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-500'}` }, g.state)))) : null)));
 }
 
-export default function TeacherLessonBuilderView() {
+export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) {
   const [courses, setCourses] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [topics, setTopics] = useState([]);
   const [uploadingMat, setUploadingMat] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [editingLessonNumber, setEditingLessonNumber] = useState('');
   const [editingStatus, setEditingStatus] = useState('draft');
+  const [lessonMode, setLessonMode] = useState('main');
+  const [expandedLessonId, setExpandedLessonId] = useState(null);
   const [tab, setTab] = useState('draft');
-  const [courseFilter, setCourseFilter] = useState('');
+  const [courseFilter, setCourseFilter] = useState(defaultCourseId);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -194,13 +198,20 @@ export default function TeacherLessonBuilderView() {
       const res = await staffApi('/teacher/lesson-builder');
       setCourses(res.data?.courses || []);
       setLessons(res.data?.lessons || []);
-      setForm((f) => (f.courseId ? f : { ...f, courseId: res.data?.courses?.[0]?._id || '' }));
+      setForm((f) => (f.courseId ? f : { ...f, courseId: defaultCourseId || res.data?.courses?.[0]?._id || '' }));
     } catch (err) {
       setNotice({ type: 'error', text: err.message });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [defaultCourseId]);
+
+  useEffect(() => {
+    if (defaultCourseId) {
+      setCourseFilter(defaultCourseId);
+      setForm((f) => (f.courseId === defaultCourseId ? f : { ...f, courseId: defaultCourseId }));
+    }
+  }, [defaultCourseId]);
 
   useEffect(() => { load(); loadTopics(); }, [load, loadTopics]);
 
@@ -236,16 +247,24 @@ export default function TeacherLessonBuilderView() {
 
   const startNew = () => {
     setEditingId(null);
+    setEditingOrder(null);
+    setEditingLessonNumber('');
     setEditingStatus('draft');
-    setForm({ ...EMPTY, courseId: courses[0]?._id || '' });
+    setLessonMode('main');
+    setForm({ ...EMPTY, courseId: defaultCourseId || courses[0]?._id || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const edit = (l) => {
     setEditingId(l._id);
+    setEditingOrder(l.order || null);
+    setEditingLessonNumber(l.lessonNumber || '');
     setEditingStatus(l.status);
+    setLessonMode(l.parentLessonId ? 'sub' : 'main');
     setForm({
-      courseId: String(l.courseId), title: l.title, topic: l.topic, youtubeUrl: l.youtubeUrl,
+      courseId: String(l.courseId),
+      parentLessonId: l.parentLessonId ? String(l.parentLessonId) : '',
+      title: l.title, topic: l.topic, youtubeUrl: l.youtubeUrl,
       durationMinutes: l.durationMinutes || '', description: l.description,
       accessStartAt: toLocalInput(l.accessStartAt), accessEndAt: toLocalInput(l.accessEndAt),
       maxViewsPerStudent: l.maxViewsPerStudent || '',
@@ -256,10 +275,12 @@ export default function TeacherLessonBuilderView() {
 
   const save = async (status) => {
     if (!form.courseId) return setNotice({ type: 'error', text: 'Select a course first' });
+    if (lessonMode === 'sub' && !form.parentLessonId) return setNotice({ type: 'error', text: 'Select a parent lesson for this sub-module' });
     if (!form.title.trim()) return setNotice({ type: 'error', text: 'Enter a lesson title' });
     setBusy(true);
     const body = {
       ...form,
+      parentLessonId: lessonMode === 'sub' && form.parentLessonId ? form.parentLessonId : null,
       status,
       accessStartAt: fromLocalInput(form.accessStartAt),
       accessEndAt: fromLocalInput(form.accessEndAt),
@@ -272,6 +293,8 @@ export default function TeacherLessonBuilderView() {
       const smsNote = res?.sms?.sent ? ` SMS sent to ${res.sms.sent} student(s).` : '';
       setNotice({ type: 'ok', text: `${res.message || 'Saved'}${smsNote}` });
       setEditingId(res.data._id);
+      setEditingOrder(res.data.order || null);
+      setEditingLessonNumber(res.data.lessonNumber || '');
       setEditingStatus(res.data.status);
       setTab(res.data.status);
       await load();
@@ -306,7 +329,39 @@ export default function TeacherLessonBuilderView() {
     }
   };
 
-  const shown = useMemo(() => lessons.filter((l) => l.status === tab && (!courseFilter || String(l.courseId) === courseFilter)), [lessons, tab, courseFilter]);
+  const mainLessonsForCourse = useMemo(() => (
+    lessons
+      .filter((l) => String(l.courseId) === String(form.courseId) && !l.parentLessonId)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+  ), [lessons, form.courseId]);
+
+  const lessonNoText = useMemo(() => {
+    if (editingId) {
+      return editingLessonNumber || `Lesson ${String(editingOrder || 1).padStart(2, '0')}`;
+    }
+    if (lessonMode === 'sub' && form.parentLessonId) {
+      const parent = mainLessonsForCourse.find((p) => String(p._id) === String(form.parentLessonId));
+      const subLessons = lessons.filter((l) => String(l.parentLessonId) === String(form.parentLessonId));
+      const maxSub = subLessons.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0);
+      return `Lesson ${parent?.order || 1}.${maxSub + 1}`;
+    }
+    const maxMain = mainLessonsForCourse.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0);
+    const nextMain = maxMain > 0 ? maxMain + 1 : mainLessonsForCourse.length + 1;
+    return `Lesson ${String(nextMain).padStart(2, '0')}`;
+  }, [editingId, editingLessonNumber, editingOrder, lessonMode, form.parentLessonId, mainLessonsForCourse, lessons]);
+
+  const shown = useMemo(() => {
+    const filtered = lessons.filter((l) => l.status === tab && (!courseFilter || String(l.courseId) === courseFilter));
+    const parentOrderMap = new Map(lessons.map((l) => [String(l._id), Number(l.order) || 0]));
+    return [...filtered].sort((a, b) => {
+      const aGroup = a.parentLessonId ? (parentOrderMap.get(String(a.parentLessonId)) ?? 9999) : (Number(a.order) || 0);
+      const bGroup = b.parentLessonId ? (parentOrderMap.get(String(b.parentLessonId)) ?? 9999) : (Number(b.order) || 0);
+      if (aGroup !== bGroup) return aGroup - bGroup;
+      const aSub = a.parentLessonId ? (Number(a.order) || 0) : 0;
+      const bSub = b.parentLessonId ? (Number(b.order) || 0) : 0;
+      return aSub - bSub;
+    });
+  }, [lessons, tab, courseFilter]);
   const counts = useMemo(() => ({
     draft: lessons.filter((l) => l.status === 'draft').length,
     published: lessons.filter((l) => l.status === 'published').length
@@ -323,17 +378,38 @@ export default function TeacherLessonBuilderView() {
     h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100' },
       h('div', null,
         h('div', { className: 'text-sm font-bold text-slate-900' }, editingId ? `Edit lesson (${editingStatus === 'published' ? 'Published' : 'Draft'})` : 'Create New Lesson'),
-        h('div', { className: 'text-[11px] text-slate-500' }, 'Save as a draft any time. Publish when the video link is ready.')),
+        h('div', { className: 'text-[11px] text-slate-500' }, 'Save as a draft any time, or publish directly with notes/materials even without a video.')),
       h('button', { type: 'button', className: btnPrimary, onClick: startNew }, h(Plus, { className: 'w-3.5 h-3.5' }), 'Create New Lesson')),
     h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-3' },
       h(Field, { title: 'Course' }, h('select', { className: input, value: form.courseId, onChange: set('courseId') },
         courses.map((c) => h('option', { key: c._id, value: c._id }, `${c.title}${c.grade ? ` (${c.grade})` : ''}`)))),
+      h(Field, { title: 'Lesson No (Auto-generated)' },
+        h('div', { className: 'space-y-2' },
+          h('input', { className: `${input} bg-violet-50/70 font-bold text-violet-700 cursor-default`, value: lessonNoText, readOnly: true }),
+          !editingId ? h('div', { className: 'flex flex-wrap gap-1.5' },
+            h('button', {
+              type: 'button',
+              onClick: () => { setLessonMode('main'); setForm((f) => ({ ...f, parentLessonId: '' })); },
+              className: `px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${lessonMode === 'main' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
+            }, 'New Main Lesson'),
+            h('button', {
+              type: 'button',
+              disabled: mainLessonsForCourse.length === 0,
+              onClick: () => {
+                setLessonMode('sub');
+                setForm((f) => ({ ...f, parentLessonId: f.parentLessonId || mainLessonsForCourse[mainLessonsForCourse.length - 1]?._id || '' }));
+              },
+              className: `px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-40 ${lessonMode === 'sub' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
+            }, 'Sub-module (2.1, 2.2)')) : null)),
+      !editingId && lessonMode === 'sub' ? h(Field, { title: 'Parent Lesson (for Sub-module)' },
+        h('select', { className: input, value: form.parentLessonId, onChange: set('parentLessonId') },
+          mainLessonsForCourse.map((p) => h('option', { key: p._id, value: p._id }, `${p.lessonNumber || `Lesson ${String(p.order || 1).padStart(2, '0')}`} — ${p.title}`)))) : null,
       h(Field, { title: 'Lesson title' }, h('input', { className: input, value: form.title, placeholder: 'e.g. 1.3 Quadratic Equations', onChange: set('title') })),
       h(Field, { title: 'Main Topic (auto-suggested from your topics)' },
         h('div', null,
           h('input', { list: 'teacher-lesson-main-topics', className: input, value: form.topic, placeholder: 'e.g. Database Systems', onChange: set('topic') }),
           h('datalist', { id: 'teacher-lesson-main-topics' }, topics.map((t) => h('option', { key: t, value: t }))))),
-      h(Field, { title: 'YouTube video link (needed to publish)' }, h('input', { className: input, value: form.youtubeUrl, placeholder: 'https://youtu.be/...', onChange: set('youtubeUrl') })),
+      h(Field, { title: 'YouTube video link (optional)' }, h('input', { className: input, value: form.youtubeUrl, placeholder: 'https://youtu.be/...', onChange: set('youtubeUrl') })),
       h(Field, { title: 'Video length in minutes (optional)' }, h('input', { type: 'number', min: 0, className: input, value: form.durationMinutes, onChange: set('durationMinutes') })),
       h(Field, { title: 'Views allowed per student', hint: 'How many times one student can press Play. Empty or 0 = unlimited.' },
         h('input', { type: 'number', min: 0, max: 1000, className: input, value: form.maxViewsPerStudent, placeholder: 'Unlimited', onChange: set('maxViewsPerStudent') })),
@@ -375,30 +451,85 @@ export default function TeacherLessonBuilderView() {
         h('button', { type: 'button', className: iconBtn, title: 'Refresh', onClick: load }, h(RefreshCw, { className: `w-4 h-4 ${loading ? 'animate-spin' : ''}` })))),
     loading && !lessons.length ? h('div', { className: 'p-4 text-center text-xs text-slate-400' }, 'Loading...') : null,
     !loading && shown.length === 0 ? h('div', { className: 'p-6 text-center text-xs text-slate-400' }, tab === 'draft' ? 'No drafts. Lessons you save with Save Draft appear here.' : 'No published lessons yet.') : null,
-    h('div', { className: 'divide-y divide-slate-100' },
-      shown.map((l) => h('div', { key: l._id, className: `py-3 flex flex-wrap items-center justify-between gap-3 ${editingId === l._id ? 'bg-violet-50/50 -mx-2 px-2 rounded-lg' : ''}` },
-        h('div', { className: 'flex items-center gap-3 min-w-0' },
-          l.thumbnail
-            ? h('img', { src: l.thumbnail, alt: '', className: 'w-20 h-12 rounded-md object-cover bg-slate-100 shrink-0' })
-            : h('div', { className: 'w-20 h-12 rounded-md bg-slate-100 flex items-center justify-center shrink-0' }, h(FileText, { className: 'w-5 h-5 text-slate-400' })),
-          h('div', { className: 'min-w-0' },
-            h('div', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title),
-            h('div', { className: 'text-[11px] text-slate-500' }, `${l.courseTitle}${l.topic ? ` \u00B7 ${l.topic}` : ''} \u00B7 ${l.youtubeUrl ? 'Video added' : 'No video yet'}`),
-            h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Clock, { className: 'w-3 h-3' }), accessSummary(l)),
-            l.status === 'published' ? h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Eye, { className: 'w-3 h-3' }),
-              `${l.totalViews} plays by ${l.viewers} students${l.activeSpecialAccess ? ` \u00B7 ${l.activeSpecialAccess} special access active` : ''}`) : null)),
-        h('div', { className: 'flex flex-wrap items-center gap-1.5' },
-          h('button', { type: 'button', className: btnLight, onClick: () => edit(l) }, h(Edit, { className: 'w-3.5 h-3.5' }), 'Edit'),
-          l.status === 'draft'
-            ? h('button', { type: 'button', className: btnPrimary, onClick: () => quick(l, { status: 'published' }, 'Lesson published') }, h(Send, { className: 'w-3.5 h-3.5' }), 'Publish')
-            : h('button', { type: 'button', className: btnPrimary, onClick: () => setAccessLesson(l) }, h(Users, { className: 'w-3.5 h-3.5' }), 'Students and Access'),
-          l.status === 'draft'
-            ? h('button', { type: 'button', className: iconBtn, title: 'Delete draft', onClick: () => remove(l) }, h(Trash2, { className: 'w-4 h-4 text-rose-500' }))
-            : h('button', { type: 'button', className: iconBtn, title: 'Move back to draft (students stop seeing it)', onClick: () => quick(l, { status: 'draft' }, 'Moved to drafts') }, h(Save, { className: 'w-4 h-4' })))))));
+    h('div', { className: 'space-y-1.5' },
+      (() => {
+        const shownIds = new Set(shown.map((x) => String(x._id)));
+        const subsByParent = new Map();
+        const topItems = [];
+        shown.forEach((item) => {
+          if (item.parentLessonId && shownIds.has(String(item.parentLessonId))) {
+            const pid = String(item.parentLessonId);
+            if (!subsByParent.has(pid)) subsByParent.set(pid, []);
+            subsByParent.get(pid).push(item);
+          } else {
+            topItems.push(item);
+          }
+        });
+
+        const renderExpandedDetails = (l, isSub = false) => h('div', {
+          key: `${l._id}-detail`,
+          className: `p-3 flex flex-wrap items-center justify-between gap-3 ${isSub ? 'bg-slate-50/70 border-t border-slate-100 pl-6' : 'bg-slate-50/60 border-t border-slate-100'}`
+        },
+          h('div', { className: 'flex items-center gap-3 min-w-0' },
+            l.thumbnail
+              ? h('img', { src: l.thumbnail, alt: '', className: 'w-20 h-12 rounded-md object-cover bg-slate-100 shrink-0' })
+              : h('div', { className: 'w-20 h-12 rounded-md bg-slate-100 flex items-center justify-center shrink-0' }, h(FileText, { className: 'w-5 h-5 text-slate-400' })),
+            h('div', { className: 'min-w-0' },
+              isSub ? h('div', { className: 'flex items-center gap-2 min-w-0 mb-0.5' },
+                h('span', { className: 'inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200' },
+                  l.lessonNumber || `Lesson ${String(l.order || 1).padStart(2, '0')}`),
+                h('span', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title)) : null,
+              h('div', { className: 'text-[11px] text-slate-500' }, `${l.courseTitle}${l.topic ? ` \u00B7 ${l.topic}` : ''} \u00B7 ${l.youtubeUrl ? 'Video added' : 'No video yet'}`),
+              h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Clock, { className: 'w-3 h-3' }), accessSummary(l)),
+              l.status === 'published' ? h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Eye, { className: 'w-3 h-3' }),
+                `${l.totalViews} plays by ${l.viewers} students${l.activeSpecialAccess ? ` \u00B7 ${l.activeSpecialAccess} special access active` : ''}`) : null)),
+          h('div', { className: 'flex flex-wrap items-center gap-1.5' },
+            h('button', { type: 'button', className: btnLight, onClick: () => edit(l) }, h(Edit, { className: 'w-3.5 h-3.5' }), 'Edit'),
+            l.status === 'draft'
+              ? h('button', { type: 'button', className: btnPrimary, onClick: () => quick(l, { status: 'published' }, 'Lesson published') }, h(Send, { className: 'w-3.5 h-3.5' }), 'Publish')
+              : h('button', { type: 'button', className: btnPrimary, onClick: () => setAccessLesson(l) }, h(Users, { className: 'w-3.5 h-3.5' }), 'Students and Access'),
+            l.status === 'draft'
+              ? h('button', { type: 'button', className: iconBtn, title: 'Delete draft', onClick: () => remove(l) }, h(Trash2, { className: 'w-4 h-4 text-rose-500' }))
+              : h('button', { type: 'button', className: iconBtn, title: 'Move back to draft (students stop seeing it)', onClick: () => quick(l, { status: 'draft' }, 'Moved to drafts') }, h(Save, { className: 'w-4 h-4' }))));
+
+        return topItems.map((l) => {
+          const isOpen = expandedLessonId === l._id;
+          const subs = subsByParent.get(String(l._id)) || [];
+          return h('div', {
+            key: l._id,
+            className: `rounded-xl border transition-colors overflow-hidden ${isOpen ? 'border-violet-300 shadow-xs' : 'border-slate-200'} ${editingId === l._id ? 'ring-2 ring-violet-400/50' : ''}`
+          },
+            h('div', {
+              onClick: () => setExpandedLessonId(isOpen ? null : l._id),
+              className: 'px-3.5 py-2.5 bg-white hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-2'
+            },
+              h('div', { className: 'flex items-center gap-2 min-w-0' },
+                isOpen
+                  ? h(ChevronDown, { className: 'w-4 h-4 text-violet-600 shrink-0' })
+                  : h(ChevronRight, { className: 'w-4 h-4 text-slate-400 shrink-0' }),
+                h('span', { className: `inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${l.parentLessonId ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-violet-100 text-violet-700'}` },
+                  l.lessonNumber || `Lesson ${String(l.order || 1).padStart(2, '0')}`),
+                h('span', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title),
+                subs.length > 0 ? h('span', { className: 'rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shrink-0' },
+                  `${subs.length} sub-module${subs.length > 1 ? 's' : ''}`) : null),
+              h('div', { className: 'flex items-center gap-2 shrink-0' },
+                h('span', { className: `text-[10px] font-semibold px-2 py-0.5 rounded-full ${l.youtubeUrl ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}` },
+                  l.youtubeUrl ? 'Video' : 'No video'),
+                h('button', {
+                  type: 'button',
+                  onClick: (e) => { e.stopPropagation(); edit(l); },
+                  className: 'p-1 rounded-md text-slate-400 hover:text-violet-700 hover:bg-violet-50',
+                  title: 'Edit lesson'
+                }, h(Edit, { className: 'w-3.5 h-3.5' })))),
+            isOpen ? h('div', null,
+              renderExpandedDetails(l, false),
+              subs.map((sub) => renderExpandedDetails(sub, true))) : null);
+        });
+      })()));
 
   return h('div', { className: 'space-y-4' },
     h(Banner, { notice, onClose: () => setNotice(null) }),
-    formCard,
     listCard,
+    formCard,
     accessLesson ? h(StudentAccessPanel, { lesson: accessLesson, onClose: () => setAccessLesson(null), onChanged: load }) : null);
 }

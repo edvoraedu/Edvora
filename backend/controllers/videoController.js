@@ -256,6 +256,7 @@ const sessionPayload = (session, lesson, tracking, student) => {
     watermark: {
       name: student.name || '',
       studentId: student.studentId || '',
+      phone: student.mobile || student.whatsappNumber || '',
       session: session.sessionId.slice(0, 8).toUpperCase()
     }
   };

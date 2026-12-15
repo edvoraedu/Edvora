@@ -170,8 +170,12 @@ export default function RecordedLessonsView() {
           />
           <AccessLine access={active.lesson.access} />
           {active.lesson.description && <p className="text-slate-600 whitespace-pre-line">{active.lesson.description}</p>}
-          <p className="text-[11px] text-slate-400 flex items-center gap-1">
-            <Lock className="w-3 h-3" /> Lesson videos are for your personal study only. Screen recording or sharing is prohibited and your name and ID are watermarked on the video.
+          <p className="text-[11px] text-slate-500 flex items-start gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-2">
+            <Lock className="w-3.5 h-3.5 text-violet-600 shrink-0 mt-0.5" />
+            <span>
+              Screen recording, screenshots, or switching to capture apps will immediately blur &amp; lock this video and report your Student ID to your teacher. ·{' '}
+              <span className="text-slate-600">තිරය පටිගත කිරීම හෝ screenshot ගැනීම තහනම්ය; එසේ කළහොත් video එක blur වී lock වේ.</span>
+            </span>
           </p>
         </div>
       )}

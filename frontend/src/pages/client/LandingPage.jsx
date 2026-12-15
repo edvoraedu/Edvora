@@ -53,38 +53,38 @@ const ROTATING_WORDS = ['Commerce', 'Science', 'Technology', 'Arts', 'O/L & A/L'
 const FEATURES = [
   {
     icon: Radio,
-    title: 'Live Online Classes',
-    text: 'Join your teacher in real time from home, ask questions and never miss a lesson.',
+    title: 'Live Online Classes (සජීවී පන්ති)',
+    text: 'ගෙදර ඉඳන්ම ගුරුවරයා එක්ක Live සම්බන්ධ වෙලා ප්‍රශ්න අහන්න, පාඩමක්වත් මගහරින්න එපා.',
     tint: '#8B5CF6',
   },
   {
     icon: MonitorPlay,
-    title: 'Recorded Lessons',
-    text: 'Rewatch any class whenever you need to. Revise at your own pace before exams.',
+    title: 'Recorded Lessons (පටිගත කළ පාඩම්)',
+    text: 'මගහැරුණු පන්ති ඕනෑම වෙලාවක නැවත බලන්න. Exam එකට කලින් ඔබේ වේගයෙන් revise කරන්න.',
     tint: '#2563EB',
   },
   {
     icon: ShieldCheck,
-    title: 'Secure Video Player',
-    text: 'Protected, watermarked lessons so teachers can share their best content with confidence.',
+    title: 'Secure Video Player (ආරක්ෂිත වීඩියෝ)',
+    text: 'Watermark සහ ආරක්ෂිත player එකක් හරහා ගුරුවරුන්ගේ පාඩම් විශ්වාසයෙන් නරඹන්න.',
     tint: '#14B8A6',
   },
   {
     icon: ChartLine,
-    title: 'Progress Tracking',
-    text: 'See what you have watched, how far you have come and what to study next.',
+    title: 'Progress Tracking (ප්‍රගතිය බලන්න)',
+    text: 'ඔබ බලපු පාඩම්, attendance සහ exam marks එකම තැනකින් පහසුවෙන් බලාගන්න.',
     tint: '#F97316',
   },
   {
     icon: Bell,
-    title: 'Instant Updates',
-    text: 'Class reminders, schedule changes and announcements delivered straight to you.',
+    title: 'Instant Updates (ක්ෂණික දැනුම්දීම්)',
+    text: 'පන්ති වේලාවන්, වෙනස්වීම් සහ වැදගත් නිවේදන එසැණින් ඔබ වෙත ලැබේ.',
     tint: '#E11D74',
   },
   {
     icon: Wallet,
-    title: 'Easy Payments',
-    text: 'Keep track of monthly class fees and payment history in one simple place.',
+    title: 'Easy Payments (පහසු ගෙවීම්)',
+    text: 'මාසික පන්ති ගාස්තු සහ payment history එක කිසිම කරදරයක් නැතුව බලාගන්න.',
     tint: '#0EA5E9',
   },
 ];
@@ -92,26 +92,26 @@ const FEATURES = [
 const STEPS = [
   {
     icon: UserPlus,
-    title: 'Create your account',
-    text: 'Sign up in a minute with your basic details. No paperwork, no queues.',
+    title: '1. Account එකක් හදන්න',
+    text: 'ඔබේ මූලික විස්තර දාලා විනාඩියෙන් register වෙන්න. කිසිම ලියකියවිලි කරදරයක් නෑ.',
   },
   {
     icon: BookOpen,
-    title: 'Choose your classes',
-    text: 'Browse courses by grade, subject or teacher and enroll in the ones you need.',
+    title: '2. පන්තිය තෝරගන්න',
+    text: 'ඔබේ Grade එක, Subject එක හෝ Teacher අනුව අවශ්‍ය පන්ති තෝරගෙන enroll වෙන්න.',
   },
   {
     icon: CalendarCheck,
-    title: 'Start learning',
-    text: 'Once approved, join live classes and watch lessons from any device.',
+    title: '3. ඉගෙනීම අරඹන්න',
+    text: 'Approve වුණ ගමන් ඕනෑම device එකකින් Live පන්ති වලට සහ Recorded පාඩම් වලට සම්බන්ධ වෙන්න.',
   },
 ];
 
 const STATS = [
-  { value: 500, suffix: '+', label: 'Active Students' },
-  { value: 50, suffix: '+', label: 'Expert Teachers' },
-  { value: 1000, suffix: '+', label: 'Video Lessons' },
-  { value: 24, suffix: '/7', label: 'Access Anywhere' },
+  { value: 500, suffix: '+', label: 'සක්‍රිය සිසුන් (Students)' },
+  { value: 50, suffix: '+', label: 'ප්‍රවීණ ගුරුවරු (Teachers)' },
+  { value: 1000, suffix: '+', label: 'වීඩියෝ පාඩම් (Lessons)' },
+  { value: 24, suffix: '/7', label: 'ඕනෑම වෙලාවක පිවිසෙන්න' },
 ];
 
 /* Reveal elements with [data-reveal] as they scroll into view */
@@ -545,35 +545,43 @@ export default function LandingPage() {
       </header>
 
       {/* ===================== Hero ===================== */}
-      <section className="ev-hero relative overflow-hidden pt-32 pb-24 lg:pt-40 lg:pb-32">
+      <section
+        className="ev-hero relative overflow-hidden pt-32 pb-24 lg:pt-40 lg:pb-32"
+        style={{
+          backgroundImage: "linear-gradient(180deg, rgba(18, 10, 46, 0.55) 0%, rgba(11, 6, 32, 0.78) 100%), url('/hero-bg.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
         <div className="ev-grid absolute inset-0" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-16 items-center">
           {/* Copy */}
           <div className="text-center lg:text-left">
-            <h1 className="ev-fade-up text-4xl sm:text-5xl lg:text-[3.25rem] xl:text-[3.9rem] font-extrabold tracking-tight leading-[1.08] text-white" style={{ animationDelay: '0.1s' }}>
-              <span className="sm:whitespace-nowrap">Unlock your potential</span>
-              <br /> in <RotatingWord />
-              <br /> with Edvora
+            <h1 className="ev-fade-up text-4xl sm:text-5xl lg:text-[3.1rem] xl:text-[3.6rem] font-extrabold tracking-tight leading-[1.15] text-white" style={{ animationDelay: '0.1s' }}>
+              <span className="sm:whitespace-nowrap">Edvora සමඟ ඔබේ</span>
+              <br /> <RotatingWord /> ගමන
+              <br /> අදම අරඹන්න
             </h1>
 
             <p className="ev-fade-up mt-6 text-lg sm:text-xl text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style={{ animationDelay: '0.2s' }}>
-              Learn from Sri Lanka&apos;s best teachers. Live classes, recorded lessons and progress tracking, all in one place, from anywhere.
+              ලංකාවේ හොඳම ගුරුවරුන්ගෙන් Online ඉගෙන ගන්න. Live පන්ති, Recorded පාඩම් සහ ඔබේ ප්‍රගතිය එකම තැනකින්, ඕනෑම තැනක සිට බලාගන්න.
             </p>
 
             <div className="ev-fade-up mt-10 flex flex-col sm:flex-row justify-center lg:justify-start gap-4" style={{ animationDelay: '0.3s' }}>
               <Link to="/student/register" className="ev-btn-primary ev-btn-lg">
-                Get Started Free
+                නොමිලේ ලියාපදිංචි වන්න
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <button type="button" onClick={() => scrollToId('courses')} className="ev-btn-glass ev-btn-lg">
                 <PlayCircle className="w-5 h-5" />
-                Browse Courses
+                පාඨමාලා බලන්න
               </button>
             </div>
 
             <div className="ev-fade-up mt-10 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-3 text-sm text-slate-300" style={{ animationDelay: '0.4s' }}>
-              {['Qualified teachers', 'Learn on any device', 'Secure video lessons'].map((t) => (
+              {['ප්‍රවීණ ගුරුවරු (Qualified Teachers)', 'ඕනෑම Device එකකින්', 'ආරක්ෂිත වීඩියෝ පාඩම්'].map((t) => (
                 <span key={t} className="inline-flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-emerald-400/15 flex items-center justify-center">
                     <Check className="w-3 h-3 text-emerald-300" />
@@ -585,19 +593,18 @@ export default function LandingPage() {
           </div>
 
           {/* Visual */}
-          <div className="relative hidden lg:block h-[560px]" aria-hidden="true">
-            <div className="ev-orbit ev-orbit-1" />
-            <div className="ev-orbit ev-orbit-2" />
-
+          <div className="relative hidden lg:flex items-center justify-center" aria-hidden="true">
             {/* Main video card */}
-            <div className="ev-float-a absolute top-10 left-6 right-10 ev-glass-card p-4">
-              <div className="relative rounded-2xl overflow-hidden h-56 bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600">
-                <div className="absolute inset-0 ev-grid opacity-40" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center">
-                    <PlayCircle className="w-9 h-9 text-violet-700" />
-                  </div>
-                </div>
+            <div className="w-full max-w-lg ev-glass-card p-4">
+              <div className="relative rounded-2xl overflow-hidden h-72 bg-slate-900">
+                <video
+                  src="/hero.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute top-3 left-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur text-white text-xs font-semibold">
                   <span className="ev-live-dot" /> LIVE
                 </div>
@@ -617,46 +624,6 @@ export default function LandingPage() {
                     </span>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            {/* Progress card */}
-            <div className="ev-float-b absolute -bottom-6 -left-4 w-64 ev-white-card p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-orange-50 flex items-center justify-center">
-                  <ChartLine className="w-5 h-5 text-orange-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-slate-500 font-medium">Weekly progress</p>
-                  <p className="text-lg font-extrabold text-slate-900">Keep it up</p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-end gap-2 h-16">
-                {[40, 65, 50, 80, 60, 95, 75].map((h, i) => (
-                  <div key={i} className="flex-1 rounded-md bg-gradient-to-t from-violet-600 to-blue-400 ev-bar" style={{ height: `${h}%`, animationDelay: `${0.6 + i * 0.08}s` }} />
-                ))}
-              </div>
-            </div>
-
-            {/* Secure card */}
-            <div className="ev-float-c absolute bottom-24 right-0 w-60 ev-white-card p-4 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0">
-                <ShieldCheck className="w-5 h-5 text-teal-600" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Secure lessons</p>
-                <p className="text-xs text-slate-500">Watermarked and protected</p>
-              </div>
-            </div>
-
-            {/* Enrolled chip */}
-            <div className="ev-float-b absolute top-0 right-2 ev-white-card px-4 py-3 flex items-center gap-3" style={{ animationDelay: '1.2s' }}>
-              <div className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center">
-                <Check className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Enrollment approved</p>
-                <p className="text-xs text-slate-500">You can start learning</p>
               </div>
             </div>
           </div>
@@ -1155,7 +1122,7 @@ export default function LandingPage() {
         @media (max-width: 767px) { .ev-stat:nth-child(3)::before { display: none; } }
 
         /* Reveal on scroll */
-        [data-reveal] { opacity: 0; transform: translateY(36px); transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .8s cubic-bezier(.2,.8,.2,1); }
+        [data-reveal] { opacity: 1; transform: none; transition: opacity .6s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1); }
         [data-reveal].ev-in { opacity: 1; transform: none; }
 
         /* Features */

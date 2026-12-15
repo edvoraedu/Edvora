@@ -1,4 +1,5 @@
 import API_CONFIG from '../config/api';
+import { handleStudentSessionRevoked, isSessionRevokedCode } from './studentSession';
 
 // Small fetch helpers for the secure video feature.
 // Student requests use the student token; teacher/admin requests use the staff token.
@@ -16,7 +17,7 @@ export class ApiError extends Error {
 const studentToken = () => localStorage.getItem('studentToken') || '';
 const staffToken = () => localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
 
-const request = async (path, { method = 'GET', body, token, headers = {}, keepalive = false, raw = false } = {}) => {
+const request = async (path, { method = 'GET', body, token, headers = {}, keepalive = false, raw = false, isStudent = false } = {}) => {
   let res;
   try {
     res = await fetch(`${API_CONFIG.API_URL}${path}`, {
@@ -39,6 +40,9 @@ const request = async (path, { method = 'GET', body, token, headers = {}, keepal
   } catch {
     // non-JSON body
   }
+  if (isStudent && res.status === 401 && isSessionRevokedCode(data.code)) {
+    handleStudentSessionRevoked(data);
+  }
   if (!res.ok || data.success === false) {
     throw new ApiError(data.message || `Request failed (${res.status})`, {
       status: res.status,
@@ -50,12 +54,12 @@ const request = async (path, { method = 'GET', body, token, headers = {}, keepal
   return data;
 };
 
-export const studentApi = (path, opts = {}) => request(path, { ...opts, token: studentToken() });
+export const studentApi = (path, opts = {}) => request(path, { ...opts, token: studentToken(), isStudent: true });
 export const staffApi = (path, opts = {}) => request(path, { ...opts, token: staffToken() });
 
 // Fetch an image that needs auth and return an object URL
 export const studentImageUrl = async (path) => {
-  const res = await request(path, { token: studentToken(), raw: true });
+  const res = await request(path, { token: studentToken(), raw: true, isStudent: true });
   const blob = await res.blob();
   return URL.createObjectURL(blob);
 };

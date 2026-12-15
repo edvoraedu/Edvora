@@ -1,11 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, useLocation, NavLink, useNavigate } from 'react-router-dom';
-import { Home, BookOpen, FileText, CreditCard } from 'lucide-react';
+import { Home, GraduationCap, CreditCard, Bell, UserCircle } from 'lucide-react';
 import StudentSidebar from './StudentSidebar';
 import StudentTopbar from './StudentTopbar';
 import { STUDENT_NAV } from './navConfig';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
+import API_CONFIG from '../config/api';
+import {
+  SESSION_REVOKED_EVENT,
+  handleStudentSessionRevoked,
+  isSessionRevokedCode,
+} from '../utils/studentSession';
 
 export default function StudentLayout() {
   usePageMeta({ title: 'Student Portal', noindex: true });
@@ -13,21 +19,81 @@ export default function StudentLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const lastCheckRef = useRef(0);
 
-  // Auth check: redirect to student login if not authenticated
+  // Auth & Single-Device Session Lock guard
   useEffect(() => {
     const token = localStorage.getItem('studentToken');
     const userStr = localStorage.getItem('studentUser');
     if (!token || !userStr) {
       navigate('/student/login', { replace: true });
+      return undefined;
     }
+
+    let cancelled = false;
+
+    const verifySession = async (force = false) => {
+      const currentToken = localStorage.getItem('studentToken');
+      if (!currentToken) {
+        if (!cancelled) navigate('/student/login', { replace: true });
+        return;
+      }
+      const now = Date.now();
+      if (!force && now - lastCheckRef.current < 3000) return;
+      lastCheckRef.current = now;
+
+      try {
+        const res = await fetch(`${API_CONFIG.API_URL}/students/auth/session-check`, {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        });
+        if (cancelled) return;
+        if (res.status === 401) {
+          let data = {};
+          try {
+            data = await res.json();
+          } catch {
+            // ignore
+          }
+          if (isSessionRevokedCode(data.code)) {
+            handleStudentSessionRevoked(data);
+          }
+        }
+      } catch {
+        // Ignore transient network hiccups; next heartbeat retries automatically
+      }
+    };
+
+    const onRevoked = () => {
+      if (!cancelled) navigate('/student/login', { replace: true });
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (!document.hidden) verifySession(false);
+    };
+
+    window.addEventListener(SESSION_REVOKED_EVENT, onRevoked);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    verifySession(true);
+    const timer = setInterval(() => {
+      if (!document.hidden) verifySession(false);
+    }, 15000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener(SESSION_REVOKED_EVENT, onRevoked);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
   }, [navigate]);
 
-  let currentTitle = 'Dashboard / Overview';
+  let currentTitle = 'Dashboard';
   for (const group of STUDENT_NAV) {
     const found = group.tabs.find((t) => location.pathname === t.path);
     if (found) {
-      currentTitle = `${group.title} / ${found.title}`;
+      currentTitle = found.title === group.title ? group.title : `${group.title} / ${found.title}`;
       break;
     }
   }
@@ -54,13 +120,14 @@ export default function StudentLayout() {
         </main>
       </div>
 
-      {/* Mobile Bottom Nav: Home · Learning · Assignments · Fees */}
+      {/* Mobile Bottom Nav: Home · Subjects · Payments · Alerts · Account */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#EDE5F5] flex items-center justify-around py-2 z-30 md:hidden">
         {[
           { to: '/student/dashboard/overview', label: 'Home', icon: Home },
-          { to: '/student/courses/all', label: 'Courses', icon: BookOpen },
-          { to: '/student/assignments/pending', label: 'Assignments', icon: FileText },
-          { to: '/student/payments/fees', label: 'Fees', icon: CreditCard },
+          { to: '/student/learning/subjects', label: 'Subjects', icon: GraduationCap },
+          { to: '/student/payments/fees', label: 'Payments', icon: CreditCard },
+          { to: '/student/notifications/announcements', label: 'Alerts', icon: Bell },
+          { to: '/student/account/profile', label: 'Account', icon: UserCircle },
         ].map((item) => {
           const Icon = item.icon;
           return (

@@ -21,7 +21,6 @@ import {
   Clock,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { TEACHER_STUDENTS } from '../../teacherData';
 import { staffApi } from '../../../utils/videoApi';
 
 const GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
@@ -314,6 +313,192 @@ function TeacherScheduledClassesView() {
           </tbody>
         </table>
       </div>
+
+      {modalStudent && (() => {
+        const stu = modalStudent;
+        const totalFee = Number(stu.totalFee ?? 0);
+        const paidFee = Number(stu.paidFee ?? 0);
+        const balanceFee = Number(stu.balanceFee ?? 0);
+        const isFeePaid = balanceFee <= 0;
+        const initials = (stu.name || 'S')
+          .split(' ')
+          .map((n) => n[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+            onClick={() => setModalStudent(null)}
+          >
+            <div
+              className="bg-slate-50 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="bg-white p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-violet-600 text-white flex items-center justify-center font-bold text-base shrink-0">
+                    {initials}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-slate-900">{stu.name}</h3>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold">
+                        {stu.id}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                        {stu.className}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          stu.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        }`}
+                      >
+                        {stu.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
+                      {stu.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3.5 h-3.5 text-slate-400" />
+                          {stu.phone}
+                        </span>
+                      )}
+                      {stu.email && (
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="w-3.5 h-3.5 text-slate-400" />
+                          {stu.email}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalStudent(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                {/* Summary Strip */}
+                <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+                  <div className="p-3.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
+                    <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      Rs. {balanceFee.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
+                    </div>
+                  </div>
+                  <div className="p-3.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">{stu.grade || '—'}</div>
+                    <div className="text-[11px] text-slate-500">{stu.className || '—'}</div>
+                  </div>
+                </div>
+
+                {/* Details Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
+                      <User className="w-4 h-4 text-violet-700" />
+                      <span>Student &amp; Enrollment</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Student ID</div>
+                        <div className="font-semibold text-slate-900 font-mono">{stu.id}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Date of Birth</div>
+                        <div className="font-semibold text-slate-900">{stu.dob || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Join Date</div>
+                        <div className="font-semibold text-slate-900">{stu.joinDate || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Class / Grade</div>
+                        <div className="font-semibold text-slate-900">
+                          {stu.className}{stu.grade ? ` (${stu.grade})` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <CreditCard className="w-4 h-4 text-violet-700" />
+                        <span>Payments &amp; Fees</span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        }`}
+                      >
+                        {isFeePaid ? 'Paid' : 'Pending'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Total Fee</div>
+                        <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Paid Amount</div>
+                        <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Balance Due</div>
+                        <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
+                          Rs. {balanceFee.toLocaleString()}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Last Paid Date</div>
+                        <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 md:col-span-2">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
+                      <Users className="w-4 h-4 text-violet-700" />
+                      <span>Parent / Guardian Details</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Guardian Name</div>
+                        <div className="font-semibold text-slate-900">{stu.parentName || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Relationship</div>
+                        <div className="font-semibold text-slate-900">{stu.relationship || stu.parentRelationship || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Contact Number</div>
+                        <div className="font-semibold text-slate-900">{stu.parentPhone || stu.phone || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Preferred Contact</div>
+                        <div className="font-semibold text-violet-700">{stu.preferredContact || '—'}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
@@ -659,20 +844,43 @@ export function TimetableView({ subtab }) {
 
 export function StudentsView({ subtab }) {
   const location = useLocation();
+  const [students, setStudents] = useState([]);
+  const [loadingStudents, setLoadingStudents] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(
-    () => location.state?.student || TEACHER_STUDENTS[0]
+    () => location.state?.student || null
   );
   const [classFilter, setClassFilter] = useState('All Classes');
+  const [gradeFilter, setGradeFilter] = useState('All Grades');
+  const [statusFilter, setStatusFilter] = useState('All Status');
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupOpen, setLookupOpen] = useState(false);
-  const [recentIds, setRecentIds] = useState(() => [TEACHER_STUDENTS[0]?.id].filter(Boolean));
+  const [recentIds, setRecentIds] = useState([]);
   const [attendanceMonth, setAttendanceMonth] = useState('Nov 2026');
   const [parentSearch, setParentSearch] = useState('');
   const [parentClassFilter, setParentClassFilter] = useState('All Classes');
   const [parentRelFilter, setParentRelFilter] = useState('All Relationships');
+  const [modalStudent, setModalStudent] = useState(null);
 
-  const classOptions = ['All Classes', ...Array.from(new Set(TEACHER_STUDENTS.map((s) => s.className)))];
+  useEffect(() => {
+    let active = true;
+    setLoadingStudents(true);
+    staffApi('/teacher/students')
+      .then((res) => {
+        if (!active) return;
+        const list = res.data || [];
+        setStudents(list);
+        setSelectedStudent((prev) => prev || list[0] || null);
+        setRecentIds((prev) => (prev.length ? prev : list[0]?.id ? [list[0].id] : []));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingStudents(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const classOptions = ['All Classes', ...Array.from(new Set(students.map((s) => s.className).filter(Boolean)))];
 
   const selectStudentProfile = (stu) => {
     setSelectedStudent(stu);
@@ -681,20 +889,20 @@ export function StudentsView({ subtab }) {
     setRecentIds((prev) => [stu.id, ...prev.filter((id) => id !== stu.id)].slice(0, 4));
   };
 
-  const lookupMatches = TEACHER_STUDENTS.filter((s) => {
+  const lookupMatches = students.filter((s) => {
     if (classFilter !== 'All Classes' && s.className !== classFilter) return false;
     const q = lookupQuery.trim().toLowerCase();
     if (!q) return true;
     return (
-      s.name.toLowerCase().includes(q) ||
-      s.id.toLowerCase().includes(q) ||
+      (s.name || '').toLowerCase().includes(q) ||
+      (s.id || '').toLowerCase().includes(q) ||
       (s.phone || '').toLowerCase().includes(q) ||
       (s.className || '').toLowerCase().includes(q)
     );
   }).slice(0, 15);
 
   const recentStudents = recentIds
-    .map((id) => TEACHER_STUDENTS.find((s) => s.id === id))
+    .map((id) => students.find((s) => s.id === id))
     .filter(Boolean);
 
   const renderStudentLookupBar = () => (
@@ -877,17 +1085,7 @@ export function StudentsView({ subtab }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-slate-50/50">
-                  <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Attendance</div>
-                    <div className={`text-lg font-bold mt-0.5 ${isLowAtt ? 'text-amber-600' : 'text-emerald-600'}`}>
-                      {selectedStudent.attendance}%
-                    </div>
-                  </div>
-                  <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Avg Mark</div>
-                    <div className="text-lg font-bold text-slate-900 mt-0.5">{selectedStudent.avgMark}%</div>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-slate-50/50">
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
                     <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
@@ -900,9 +1098,9 @@ export function StudentsView({ subtab }) {
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
                     <div className="text-lg font-bold text-slate-900 mt-0.5">
-                      Grade {selectedStudent.grade}
+                      {selectedStudent.grade || '—'}
                     </div>
-                    <div className="text-[11px] text-slate-500">Section {selectedStudent.className}</div>
+                    <div className="text-[11px] text-slate-500">{selectedStudent.className || '—'}</div>
                   </div>
                 </div>
               </div>
@@ -932,7 +1130,7 @@ export function StudentsView({ subtab }) {
                       <div>
                         <div className="text-slate-400">Class / Grade</div>
                         <div className="font-semibold text-slate-900">
-                          {selectedStudent.className} (Grade {selectedStudent.grade})
+                          {selectedStudent.className}{selectedStudent.grade ? ` (${selectedStudent.grade})` : ''}
                         </div>
                       </div>
                     </div>
@@ -946,25 +1144,25 @@ export function StudentsView({ subtab }) {
                     <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
                       <div>
                         <div className="text-slate-400">Guardian Name</div>
-                        <div className="font-semibold text-slate-900">{selectedStudent.parentName}</div>
+                        <div className="font-semibold text-slate-900">{selectedStudent.parentName || '—'}</div>
                       </div>
                       <div>
                         <div className="text-slate-400">Relationship</div>
-                        <div className="font-semibold text-slate-900">{selectedStudent.relationship}</div>
+                        <div className="font-semibold text-slate-900">{selectedStudent.relationship || selectedStudent.parentRelationship || '—'}</div>
                       </div>
                       <div>
                         <div className="text-slate-400">Contact Number</div>
-                        <div className="font-semibold text-slate-900">{selectedStudent.phone}</div>
+                        <div className="font-semibold text-slate-900">{selectedStudent.parentPhone || selectedStudent.phone || '—'}</div>
                       </div>
                       <div>
                         <div className="text-slate-400">Preferred Contact</div>
-                        <div className="font-semibold text-violet-700">{selectedStudent.preferredContact}</div>
+                        <div className="font-semibold text-violet-700">{selectedStudent.preferredContact || '—'}</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Right Column: Payments & Fees + Marks & Performance */}
+                {/* Right Column: Payments & Fees */}
                 <div className="space-y-4">
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -1001,83 +1199,7 @@ export function StudentsView({ subtab }) {
                       </div>
                     </div>
                   </div>
-
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        <Award className="w-4 h-4 text-violet-700" />
-                        <span>Marks &amp; Performance</span>
-                      </div>
-                      <span className="text-xs font-bold text-violet-700">Avg: {selectedStudent.avgMark}%</span>
-                    </div>
-                    {recentMarks.length === 0 ? (
-                      <div className="text-xs text-slate-400">No recent marks recorded.</div>
-                    ) : (
-                      <div className="divide-y divide-slate-100 text-xs">
-                        {recentMarks.map((m, idx) => (
-                          <div key={idx} className="py-1.5 flex items-center justify-between gap-2">
-                            <div>
-                              <div className="font-semibold text-slate-800">{m.title}</div>
-                              <div className="text-[11px] text-slate-400">{m.date}</div>
-                            </div>
-                            <span
-                              className={`px-2 py-0.5 rounded font-bold ${
-                                m.score >= 75
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : m.score >= 60
-                                    ? 'bg-violet-50 text-violet-700'
-                                    : 'bg-amber-50 text-amber-700'
-                              }`}
-                            >
-                              {m.score}%
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
-              </div>
-
-              {/* Full-Width Attendance Summary */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    <Calendar className="w-4 h-4 text-violet-700" />
-                    <span>Attendance Summary</span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-700">
-                    Overall Rate: {selectedStudent.attendance}%
-                  </span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${isLowAtt ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                    style={{ width: `${selectedStudent.attendance}%` }}
-                  />
-                </div>
-                {recentAtt.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-[11px] font-semibold text-slate-400">Recent Sessions:</span>
-                    {recentAtt.map((a, idx) => (
-                      <span
-                        key={idx}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                          a.present
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-rose-50 border-rose-200 text-rose-700'
-                        }`}
-                      >
-                        {a.present ? (
-                          <CheckCircle2 className="w-3 h-3" />
-                        ) : (
-                          <AlertCircle className="w-3 h-3" />
-                        )}
-                        {a.date}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
           );
@@ -1200,16 +1322,17 @@ export function StudentsView({ subtab }) {
   if (subtab === 'parents') {
     const relationshipOptions = [
       'All Relationships',
-      ...Array.from(new Set(TEACHER_STUDENTS.map((s) => s.relationship).filter(Boolean))),
+      ...Array.from(new Set(students.map((s) => s.relationship || s.parentRelationship).filter(Boolean))),
     ];
-    const filteredParents = TEACHER_STUDENTS.filter((s) => {
+    const filteredParents = students.filter((s) => {
       if (parentClassFilter !== 'All Classes' && s.className !== parentClassFilter) return false;
-      if (parentRelFilter !== 'All Relationships' && s.relationship !== parentRelFilter) return false;
+      const rel = s.relationship || s.parentRelationship;
+      if (parentRelFilter !== 'All Relationships' && rel !== parentRelFilter) return false;
       const q = parentSearch.trim().toLowerCase();
       if (!q) return true;
       return (
-        s.name.toLowerCase().includes(q) ||
-        s.id.toLowerCase().includes(q) ||
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.id || '').toLowerCase().includes(q) ||
         (s.parentName || '').toLowerCase().includes(q) ||
         (s.phone || '').toLowerCase().includes(q)
       );
@@ -1268,7 +1391,7 @@ export function StudentsView({ subtab }) {
           </div>
 
           <span className="text-[11px] font-semibold text-slate-500">
-            Showing {filteredParents.length} of {TEACHER_STUDENTS.length}
+            Showing {filteredParents.length} of {students.length}
           </span>
         </div>
 
@@ -1311,36 +1434,87 @@ export function StudentsView({ subtab }) {
     );
   }
 
-  // My Students / Progress / Attendance History / Performance
-  const filtered = TEACHER_STUDENTS.filter((s) =>
-    s.name.toLowerCase().includes(search.toLowerCase()) || s.className.toLowerCase().includes(search.toLowerCase())
-  );
+  // My Students
+  const gradeOptions = ['All Grades', ...Array.from(new Set(students.map((s) => s.grade).filter(Boolean)))];
+  const filtered = students.filter((s) => {
+    if (classFilter !== 'All Classes' && s.className !== classFilter) return false;
+    if (gradeFilter !== 'All Grades' && s.grade !== gradeFilter) return false;
+    if (statusFilter !== 'All Status' && s.status !== statusFilter) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (s.name || '').toLowerCase().includes(q) ||
+      (s.className || '').toLowerCase().includes(q) ||
+      (s.id || '').toLowerCase().includes(q) ||
+      (s.grade || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs">
           <div className="text-slate-500">Total My Students</div>
-          <div className="text-xl font-black text-slate-900">{TEACHER_STUDENTS.length}</div>
+          <div className="text-xl font-black text-slate-900">{loadingStudents ? '—' : students.length}</div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs">
           <div className="text-slate-500">Active</div>
           <div className="text-xl font-black text-emerald-600">
-            {TEACHER_STUDENTS.filter((s) => s.status === 'Active').length}
+            {loadingStudents ? '—' : students.filter((s) => s.status === 'Active').length}
           </div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs">
           <div className="text-slate-500">Low Attendance</div>
           <div className="text-xl font-black text-rose-600">
-            {TEACHER_STUDENTS.filter((s) => (s.attendance || 0) < 80).length}
+            {loadingStudents ? '—' : students.filter((s) => typeof s.attendance === 'number' && s.attendance < 80).length}
           </div>
         </div>
       </div>
-      <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-        <div className="relative w-72">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[220px] max-w-xs">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search my students..." className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, ID, or class..." className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-violet-500" />
         </div>
+        <select
+          value={classFilter}
+          onChange={(e) => setClassFilter(e.target.value)}
+          aria-label="Filter by Class"
+          className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+        >
+          {classOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select
+          value={gradeFilter}
+          onChange={(e) => setGradeFilter(e.target.value)}
+          aria-label="Filter by Grade"
+          className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+        >
+          {gradeOptions.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          aria-label="Filter by Status"
+          className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+        >
+          <option value="All Status">All Status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+        {(search || classFilter !== 'All Classes' || gradeFilter !== 'All Grades' || statusFilter !== 'All Status') && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setClassFilter('All Classes');
+              setGradeFilter('All Grades');
+              setStatusFilter('All Status');
+            }}
+            className="text-xs font-semibold text-violet-600 hover:underline px-2"
+          >
+            Reset
+          </button>
+        )}
       </div>
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <table className="w-full text-left text-xs">
@@ -1349,8 +1523,6 @@ export function StudentsView({ subtab }) {
               <th className="p-3.5">Student</th>
               <th className="p-3.5">ID</th>
               <th className="p-3.5">Class</th>
-              <th className="p-3.5">Attendance</th>
-              <th className="p-3.5">Avg Mark</th>
               <th className="p-3.5">Status</th>
               <th className="p-3.5 text-right">Profile</th>
             </tr>
@@ -1358,7 +1530,7 @@ export function StudentsView({ subtab }) {
           <tbody className="divide-y divide-slate-100">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-slate-400">
+                <td colSpan={5} className="p-8 text-center text-slate-400">
                   <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                   <p className="font-semibold text-slate-600">No students found</p>
                   <p className="text-xs text-slate-400">Students enrolled in your classes will appear here</p>
@@ -1370,21 +1542,19 @@ export function StudentsView({ subtab }) {
                   <td className="p-3.5 font-semibold text-slate-900">{s.name}</td>
                   <td className="p-3.5 text-slate-500">{s.id}</td>
                   <td className="p-3.5">{s.className}</td>
-                  <td className="p-3.5">{s.attendance}%</td>
-                  <td className="p-3.5 font-bold text-violet-600">{s.avgMark}</td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.attendance < 80 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                       {s.status}
                     </span>
                   </td>
                   <td className="p-3.5 text-right">
-                    <Link
-                      to="/teacher/students/profiles"
-                      state={{ student: s }}
+                    <button
+                      type="button"
+                      onClick={() => setModalStudent(s)}
                       className="inline-flex items-center gap-1 text-violet-600 hover:underline font-semibold"
                     >
                       <Eye className="w-3.5 h-3.5" /> View
-                    </Link>
+                    </button>
                   </td>
                 </tr>
               ))
@@ -1392,6 +1562,192 @@ export function StudentsView({ subtab }) {
           </tbody>
         </table>
       </div>
+
+      {modalStudent && (() => {
+        const stu = modalStudent;
+        const totalFee = Number(stu.totalFee ?? 0);
+        const paidFee = Number(stu.paidFee ?? 0);
+        const balanceFee = Number(stu.balanceFee ?? 0);
+        const isFeePaid = balanceFee <= 0;
+        const initials = (stu.name || 'S')
+          .split(' ')
+          .map((n) => n[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+            onClick={() => setModalStudent(null)}
+          >
+            <div
+              className="bg-slate-50 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="bg-white p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-violet-600 text-white flex items-center justify-center font-bold text-base shrink-0">
+                    {initials}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-slate-900">{stu.name}</h3>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold">
+                        {stu.id}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                        {stu.className}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          stu.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        }`}
+                      >
+                        {stu.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
+                      {stu.phone && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3.5 h-3.5 text-slate-400" />
+                          {stu.phone}
+                        </span>
+                      )}
+                      {stu.email && (
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="w-3.5 h-3.5 text-slate-400" />
+                          {stu.email}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalStudent(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                {/* Summary Strip */}
+                <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+                  <div className="p-3.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
+                    <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      Rs. {balanceFee.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
+                    </div>
+                  </div>
+                  <div className="p-3.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
+                    <div className="text-lg font-bold text-slate-900 mt-0.5">{stu.grade || '—'}</div>
+                    <div className="text-[11px] text-slate-500">{stu.className || '—'}</div>
+                  </div>
+                </div>
+
+                {/* Details Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
+                      <User className="w-4 h-4 text-violet-700" />
+                      <span>Student &amp; Enrollment</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Student ID</div>
+                        <div className="font-semibold text-slate-900 font-mono">{stu.id}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Date of Birth</div>
+                        <div className="font-semibold text-slate-900">{stu.dob || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Join Date</div>
+                        <div className="font-semibold text-slate-900">{stu.joinDate || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Class / Grade</div>
+                        <div className="font-semibold text-slate-900">
+                          {stu.className}{stu.grade ? ` (${stu.grade})` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <CreditCard className="w-4 h-4 text-violet-700" />
+                        <span>Payments &amp; Fees</span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        }`}
+                      >
+                        {isFeePaid ? 'Paid' : 'Pending'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Total Fee</div>
+                        <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Paid Amount</div>
+                        <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Balance Due</div>
+                        <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
+                          Rs. {balanceFee.toLocaleString()}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Last Paid Date</div>
+                        <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 md:col-span-2">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500 border-b border-slate-100 pb-2">
+                      <Users className="w-4 h-4 text-violet-700" />
+                      <span>Parent / Guardian Details</span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2.5 gap-x-4 text-xs">
+                      <div>
+                        <div className="text-slate-400">Guardian Name</div>
+                        <div className="font-semibold text-slate-900">{stu.parentName || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Relationship</div>
+                        <div className="font-semibold text-slate-900">{stu.relationship || stu.parentRelationship || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Contact Number</div>
+                        <div className="font-semibold text-slate-900">{stu.parentPhone || stu.phone || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-400">Preferred Contact</div>
+                        <div className="font-semibold text-violet-700">{stu.preferredContact || '—'}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   deleteLiveClass
 } from '../controllers/liveClassController.js';
 import { getMyAllocatedSubjects } from '../controllers/academicController.js';
+import { listAcademicYears } from '../controllers/adminInsightsController.js';
 import { uploadToS3 } from '../services/s3Service.js';
 import { getTeacherMainTopicsList } from '../services/classNotificationService.js';
 import {
@@ -145,6 +146,7 @@ router.post('/profile/image', (req, res, next) => {
 
 // ==================== MY SUBJECTS (allocated by super admin) ====================
 router.get('/my-subjects', getMyAllocatedSubjects);
+router.get('/academic-years', listAcademicYears);
 
 // ==================== LESSON BUILDER (Create New Lessons) ====================
 router.get('/lesson-builder', getLessonBuilder);

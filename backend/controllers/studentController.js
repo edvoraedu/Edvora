@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -13,15 +14,42 @@ import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
+import VideoSession from '../models/VideoSession.js';
 import { syncTeacherCommissions } from '../services/commissionService.js';
 import { recordStudentIdCardIncome } from '../services/idCardIncomeSync.js';
 import { getTeacherScope, getTeacherSubjectIds, getTeacherSubjectNames } from '../utils/teacherPermission.js';
 
-const generateStudentToken = (id) => jwt.sign(
-  { id, userType: 'student' },
+const generateStudentToken = (id, sessionId = '') => jwt.sign(
+  { id, userType: 'student', ...(sessionId ? { sid: sessionId } : {}) },
   process.env.JWT_SECRET || 'your-secret-key',
   { expiresIn: '7d' }
 );
+
+const parseStudentDeviceName = (ua = '') => {
+  const s = String(ua || '');
+  let browser = 'Browser';
+  if (/Edg\//i.test(s)) browser = 'Edge';
+  else if (/OPR\/|Opera/i.test(s)) browser = 'Opera';
+  else if (/Chrome\//i.test(s) && !/Chromium/i.test(s)) browser = 'Chrome';
+  else if (/Firefox\//i.test(s)) browser = 'Firefox';
+  else if (/Safari\//i.test(s)) browser = 'Safari';
+
+  let os = 'Device';
+  if (/iPhone/i.test(s)) os = 'iPhone';
+  else if (/iPad/i.test(s)) os = 'iPad';
+  else if (/Android/i.test(s)) os = 'Android';
+  else if (/Windows/i.test(s)) os = 'Windows';
+  else if (/Mac OS X|Macintosh/i.test(s)) os = 'Mac';
+  else if (/Linux/i.test(s)) os = 'Linux';
+
+  return `${browser} on ${os}`;
+};
+
+const getStudentClientIp = (req) => {
+  const fwd = req.headers?.['x-forwarded-for'];
+  const raw = Array.isArray(fwd) ? fwd[0] : (fwd || req.ip || req.socket?.remoteAddress || '');
+  return String(raw).split(',')[0].trim().slice(0, 80);
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1575,13 +1603,45 @@ export const studentAuthSignin = async (req, res) => {
       });
     }
 
+    // Single-Device Session Lock: create a fresh session id that immediately invalidates any prior device
+    const newSessionId = crypto.randomBytes(24).toString('hex');
+    const deviceName = parseStudentDeviceName(req.get('user-agent'));
+    const ip = getStudentClientIp(req);
+    const now = new Date();
+    const previousSessionRevoked = Boolean(student.activeSessionId);
+
+    await Student.updateOne(
+      { _id: student._id },
+      {
+        $set: {
+          activeSessionId: newSessionId,
+          activeDeviceName: deviceName,
+          activeSessionIp: ip,
+          lastLoginAt: now
+        }
+      }
+    );
+
+    // Revoke any active video playback sessions from a previously logged-in device
+    VideoSession.updateMany(
+      { studentId: student._id, isActive: true },
+      { $set: { isActive: false, endedAt: now } }
+    ).catch(() => {});
+
     const safeStudent = student.toObject();
     delete safeStudent.password;
+    delete safeStudent.activeSessionId;
+    safeStudent.activeDeviceName = deviceName;
+    safeStudent.lastLoginAt = now;
 
     res.status(200).json({
       success: true,
-      message: 'Welcome back!',
-      token: generateStudentToken(student._id),
+      message: previousSessionRevoked
+        ? 'Welcome back! Your previous device session has been signed out.'
+        : 'Welcome back!',
+      previousSessionRevoked,
+      activeDeviceName: deviceName,
+      token: generateStudentToken(student._id, newSessionId),
       data: safeStudent
     });
   } catch (error) {
@@ -1591,6 +1651,47 @@ export const studentAuthSignin = async (req, res) => {
       message: error.message || 'Login failed'
     });
   }
+};
+
+// @desc    Student portal sign-out: clears active single-device session
+// @route   POST /api/students/auth/signout
+// @access  Private (Student)
+export const studentAuthSignout = async (req, res) => {
+  try {
+    const now = new Date();
+    const sid = req.studentSessionId || '';
+    const filter = sid
+      ? { _id: req.student._id, activeSessionId: sid }
+      : { _id: req.student._id };
+
+    await Student.updateOne(filter, { $set: { activeSessionId: '' } });
+    VideoSession.updateMany(
+      { studentId: req.student._id, isActive: true },
+      { $set: { isActive: false, endedAt: now } }
+    ).catch(() => {});
+
+    res.status(200).json({
+      success: true,
+      message: 'Signed out successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to sign out'
+    });
+  }
+};
+
+// @desc    Lightweight heartbeat to confirm this device still holds the active student session
+// @route   GET /api/students/auth/session-check
+// @access  Private (Student)
+export const studentSessionCheck = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    active: true,
+    deviceName: req.student?.activeDeviceName || '',
+    lastLoginAt: req.student?.lastLoginAt || null
+  });
 };
 
 // @desc    Get complete student profile for Student Portal by ID, studentId, or email

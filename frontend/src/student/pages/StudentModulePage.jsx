@@ -34,15 +34,19 @@ export default function StudentModulePage({ moduleId }) {
   const currentTab = group?.tabs.find((t) => t.id === activeSubtab) || group?.tabs[0];
 
   const ViewComponent = VIEW_MAP[moduleId];
+  const heading =
+    group && currentTab && currentTab.title !== group.title
+      ? `${group.title} › ${currentTab.title}`
+      : group?.title || currentTab?.title || (moduleId === 'courses' ? 'My Subjects' : 'Student Portal');
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          {group?.title} › {currentTab?.title || 'Overview'}
+          {heading}
         </h1>
         <p className="text-xs text-slate-500">
-          Student Learning Portal: access your courses, videos, live classes, and payments.
+          Student Learning Portal: access your subjects, videos, live classes, materials, and payments.
         </p>
       </div>
 

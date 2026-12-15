@@ -23,6 +23,14 @@ import {
 } from '../controllers/videoController.js';
 import {
   listRegisteredStudents,
+  updateRegisteredStudent,
+  getStudentPaymentHistory,
+  promoteStudentGrades,
+  listAcademicYears,
+  createAcademicYear,
+  updateAcademicYear,
+  activateAcademicYear,
+  deleteAcademicYear,
   getPromoCodeStats,
   approveStudentRegistration,
   rejectStudentRegistration,
@@ -99,6 +107,8 @@ router.get('/videos/activity', getAdminVideoActivity);
 
 // Student registrations: search, filter, approve / reject, login SMS
 router.get('/registrations', listRegisteredStudents);
+router.put('/registrations/:id', updateRegisteredStudent);
+router.get('/registrations/:id/payments', getStudentPaymentHistory);
 router.put('/registrations/:id/approve', approveStudentRegistration);
 router.put('/registrations/:id/reject', rejectStudentRegistration);
 router.post('/registrations/:id/send-credentials', sendStudentCredentialsSms);
@@ -122,6 +132,12 @@ router.post('/academic/subjects', createGradeSubject);
 router.put('/academic/subjects/:id', updateGradeSubject);
 router.delete('/academic/subjects/:id', deleteGradeSubject);
 router.get('/academic/teachers', listAllocatableTeachers);
+router.post('/academic/promote-students', promoteStudentGrades);
+router.get('/academic-years', listAcademicYears);
+router.post('/academic-years', createAcademicYear);
+router.put('/academic-years/:id', updateAcademicYear);
+router.put('/academic-years/:id/activate', activateAcademicYear);
+router.delete('/academic-years/:id', deleteAcademicYear);
 router.post('/academic/subjects/:id/teachers', assignTeacherToSubject);
 router.delete('/academic/subjects/:id/teachers/:teacherId', removeTeacherFromSubject);
 

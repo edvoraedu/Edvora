@@ -22,11 +22,11 @@ export default function TeacherLayout() {
     }
   }, [navigate]);
 
-  let currentTitle = 'Dashboard / My Overview';
+  let currentTitle = 'Dashboard';
   for (const group of TEACHER_NAV) {
     const found = group.tabs.find((t) => location.pathname === t.path);
     if (found) {
-      currentTitle = `${group.title} / ${found.title}`;
+      currentTitle = found.title === group.title ? group.title : `${group.title} / ${found.title}`;
       break;
     }
   }

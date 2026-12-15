@@ -715,18 +715,18 @@ export default function TeacherDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              to="/teacher/assignments/create"
+              to="/teacher/content/assignments"
               className="px-4 py-2 bg-white text-[#241044] hover:bg-purple-50 rounded-xl text-xs font-bold shadow-md shadow-purple-950/20 transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-violet-700" />
               <span>New Assignment</span>
             </Link>
             <Link
-              to="/teacher/attendance/mark"
+              to="/teacher/content/upcoming"
               className="px-4 py-2 bg-white/15 hover:bg-white/20 backdrop-blur-md border border-white/25 rounded-xl text-xs font-bold text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <FileCheck className="w-3.5 h-3.5" />
-              <span>Mark Attendance</span>
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Live Zoom Classes</span>
             </Link>
           </div>
         </div>
@@ -736,7 +736,7 @@ export default function TeacherDashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: My Classes */}
         <Link
-          to="/teacher/workspace/classes"
+          to="/teacher/content/course-content"
           className="card-premium card-premium-interactive p-5 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
@@ -870,10 +870,10 @@ export default function TeacherDashboardPage() {
                     <div className="flex items-center gap-2.5">
                       {c.attendance === 'Pending' ? (
                         <Link
-                          to="/teacher/attendance/mark"
+                          to="/teacher/content/upcoming"
                           className="px-3 py-1.5 bg-[#6D28D9] hover:bg-[#5B21B6] text-white rounded-lg font-semibold shadow-xs text-xs transition-colors"
                         >
-                          Mark Attendance
+                          Open Class
                         </Link>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[11px]">
