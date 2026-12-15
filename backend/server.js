@@ -132,8 +132,9 @@ app.use('/api', (req, res) => {
   res.status(404).json({ success: false, message: 'API route not found' });
 });
 
-// Locally stored uploads (used when S3 is not configured)
+// Locally stored uploads (used when S3 is not configured) + repo-level uploads/teachers
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Serve the built React frontend (frontend/dist) from the same domain
 const frontendDist = process.env.FRONTEND_DIST
