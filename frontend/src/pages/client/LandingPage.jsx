@@ -736,8 +736,8 @@ export default function LandingPage() {
               </div>
               <div className="flex items-center justify-between mt-4 px-1">
                 <div>
-                  <p className="text-white font-bold">Combined Maths, Grade 13</p>
-                  <p className="text-slate-300 text-sm">Live class in progress</p>
+                  <p className="text-white font-bold">Edvora</p>
+                  <p className="text-slate-300 text-sm">{lang === 'si' ? 'සජීවී පන්තිය පැවැත්වෙමින්' : 'Live class in progress'}</p>
                 </div>
                 <div className="flex -space-x-2">
                   {['#8B5CF6', '#2563EB', '#14B8A6', '#F97316'].map((c) => (
