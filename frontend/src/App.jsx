@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 
 // After a new deploy, an open tab may ask for an old chunk file that no longer
 // exists. Reload the page once so the browser picks up the new build instead
@@ -16,7 +16,15 @@ const lazyRetry = (factory) => lazy(() => factory()
     }
     throw err;
   }));
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname, search]);
+  return null;
+}
 
 // Auth Pages
 import LandingPage from './pages/client/LandingPage';
@@ -53,6 +61,7 @@ import StudentProtectedRoute from './components/StudentProtectedRoute';
 
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { SettingsProvider } from './context/SettingsContext';
 
 import './App.css';
@@ -139,10 +148,12 @@ class ErrorBoundary extends React.Component {
 const App = () => {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
+      <LanguageProvider>
+        <ThemeProvider>
         <SettingsProvider>
           <NotificationProvider>
             <Router>
+              <ScrollToTop />
               <div className="app">
                 <Suspense fallback={<PageLoader />}>
                 <Routes>
@@ -341,6 +352,7 @@ const App = () => {
           </NotificationProvider>
         </SettingsProvider>
       </ThemeProvider>
+      </LanguageProvider>
     </ErrorBoundary>
   );
 };

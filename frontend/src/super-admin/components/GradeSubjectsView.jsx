@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, Edit, Check, X, UserPlus, Layers, BookOpen, Users, RefreshCw } from 'lucide-react';
+import { Plus, Trash2, Edit, Check, X, UserPlus, Layers, BookOpen, Users, RefreshCw, Image as ImageIcon, Upload } from 'lucide-react';
 import { staffApi } from '../../utils/videoApi';
+import API_CONFIG from '../../config/api';
+
+const resolveCoverUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
+  return `${API_CONFIG.BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+};
 
 // Academic Management > Grades & Subjects
 // 1) add a grade, 2) add subjects under it, 3) assign teachers to each subject.
@@ -66,11 +73,24 @@ function GradeRow({ grade, active, onSelect, onRename, onDelete }) {
     h('button', { type: 'button', title: 'Delete', className: iconBtn, onClick: () => onDelete(grade) }, h(Trash2, { className: 'w-3.5 h-3.5 text-rose-500' }))));
 }
 
-function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, onSave, onDelete, busy }) {
+function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, onSave, onDelete, onUploadCover, busy }) {
   const [pick, setPick] = useState('');
   const [editing, setEditing] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [form, setForm] = useState({ name: subject.name, monthlyFee: subject.monthlyFee || '', description: subject.description || '', streams: subject.streams || [] });
   useEffect(() => setForm({ name: subject.name, monthlyFee: subject.monthlyFee || '', description: subject.description || '', streams: subject.streams || [] }), [subject]);
+
+  const handleCoverPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      await onUploadCover(subject, file);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const assignedIds = new Set(subject.teachers.map((t) => String(t._id)));
   const available = teachers.filter((t) => !assignedIds.has(String(t._id)));
@@ -86,11 +106,22 @@ function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, on
         h('button', { type: 'button', className: btnPrimary, disabled: busy, onClick: async () => { if (await onSave(subject, subject.isAdvancedLevel ? form : { name: form.name, monthlyFee: form.monthlyFee, description: form.description })) setEditing(false); } }, h(Check, { className: 'w-3.5 h-3.5' }), 'Save'),
         h('button', { type: 'button', className: btnGhost, onClick: () => setEditing(false) }, 'Cancel')))
     : h('div', { className: 'flex items-start justify-between gap-3' },
-      h('div', null,
-        h('div', { className: 'text-sm font-bold text-slate-900 flex items-center gap-2' }, h(BookOpen, { className: 'w-4 h-4 text-indigo-600' }), subject.name),
-        h('div', { className: 'text-[11px] text-slate-500 mt-0.5' }, formatFee(subject.monthlyFee), subject.description ? ` \u00B7 ${subject.description}` : ''),
-        h(StreamChips, { streams: subject.streams })),
+      h('div', { className: 'flex items-start gap-3 min-w-0' },
+        h('label', { title: 'Upload subject cover photo', className: 'relative w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 cursor-pointer group' },
+          subject.thumbnail
+            ? h('img', { src: resolveCoverUrl(subject.thumbnail), alt: subject.name, className: 'w-full h-full object-cover' })
+            : h('div', { className: 'w-full h-full flex flex-col items-center justify-center text-slate-400' }, h(ImageIcon, { className: 'w-4 h-4' }), h('span', { className: 'text-[9px] font-semibold mt-0.5' }, 'Cover')),
+          h('div', { className: 'absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white' },
+            h(Upload, { className: `w-3.5 h-3.5 ${uploadingCover ? 'animate-pulse' : ''}` })),
+          h('input', { type: 'file', accept: 'image/*', className: 'hidden', disabled: busy || uploadingCover, onChange: handleCoverPick })),
+        h('div', { className: 'min-w-0' },
+          h('div', { className: 'text-sm font-bold text-slate-900 flex items-center gap-2' }, h(BookOpen, { className: 'w-4 h-4 text-indigo-600 shrink-0' }), h('span', { className: 'truncate' }, subject.name)),
+          h('div', { className: 'text-[11px] text-slate-500 mt-0.5' }, formatFee(subject.monthlyFee), subject.description ? ` \u00B7 ${subject.description}` : ''),
+          h(StreamChips, { streams: subject.streams }))),
       h('div', { className: 'flex items-center gap-0.5 shrink-0' },
+        h('label', { title: 'Upload cover photo', className: `${iconBtn} cursor-pointer` },
+          h(Upload, { className: `w-3.5 h-3.5 text-indigo-600 ${uploadingCover ? 'animate-pulse' : ''}` }),
+          h('input', { type: 'file', accept: 'image/*', className: 'hidden', disabled: busy || uploadingCover, onChange: handleCoverPick })),
         h('button', { type: 'button', title: 'Edit subject', className: iconBtn, onClick: () => setEditing(true) }, h(Edit, { className: 'w-3.5 h-3.5' })),
         h('button', { type: 'button', title: 'Delete subject', className: iconBtn, onClick: () => onDelete(subject) }, h(Trash2, { className: 'w-3.5 h-3.5 text-rose-500' }))));
 
@@ -200,6 +231,19 @@ export default function GradeSubjectsView() {
     if (!window.confirm(`Remove ${teacher.name} from ${subject.name}?`)) return;
     run(() => staffApi(`/super-admin/academic/subjects/${subject._id}/teachers/${teacher._id}`, { method: 'DELETE' }), 'Teacher removed');
   };
+  const uploadCover = (subject, file) => run(async () => {
+    const fd = new FormData();
+    fd.append('image', file);
+    const token = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+    const res = await fetch(`${API_CONFIG.API_URL}/super-admin/academic/subjects/${subject._id}/cover`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Cover upload failed');
+    return data;
+  }, 'Cover photo updated');
 
   return h('div', { className: 'space-y-5' },
     h('div', { className: 'flex items-start justify-between gap-3' },
@@ -244,6 +288,6 @@ export default function GradeSubjectsView() {
         h('div', { className: 'grid grid-cols-1 xl:grid-cols-2 gap-4' },
           gradeSubjects.map((s) => h(SubjectCard, {
             key: s._id, subject: s, teachers, streams, busy,
-            onAssign: assign, onRemoveTeacher: removeTeacher, onSave: saveSubject, onDelete: deleteSubject
+            onAssign: assign, onRemoveTeacher: removeTeacher, onSave: saveSubject, onDelete: deleteSubject, onUploadCover: uploadCover
           }))))));
 }

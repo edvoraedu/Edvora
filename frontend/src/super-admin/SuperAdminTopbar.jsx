@@ -1,9 +1,12 @@
 import React from 'react';
 import { Search, Bell, Menu, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import LanguageToggle from '../components/LanguageToggle';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#EDE5F5] flex items-center justify-between px-6 sticky top-0 z-20 shadow-xs">
@@ -17,7 +20,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
           <Menu className="w-5 h-5" />
         </button>
         <div className="text-xs text-[#475569] font-medium hidden sm:flex items-center gap-1.5">
-          <span>Super Admin</span>
+          <span>{t('common.superAdmin', 'Super Admin')}</span>
           <span className="text-[#C4B5FD]">/</span>
           <span className="text-[#352052] font-semibold">{breadcrumb || 'Dashboard'}</span>
         </div>
@@ -30,10 +33,12 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8B5CF6]" />
           <input
             type="text"
-            placeholder="Search anything across institute..."
+            placeholder={t('common.searchAdmin', 'Search anything across institute...')}
             className="w-full bg-[#F7F4FC] border border-[#EDE5F5] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#352052] placeholder:text-[#475569]/60 focus:outline-none focus:border-[#6D28D9] focus:ring-1 focus:ring-[#8B5CF6]"
           />
         </div>
+
+        <LanguageToggle variant="light" />
 
         {/* Notifications */}
         <button
@@ -61,7 +66,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
             }}
             className="text-xs text-rose-600 hover:underline ml-2 hidden sm:inline font-medium"
           >
-            Logout
+            {t('common.logout', 'Logout')}
           </button>
         </div>
       </div>

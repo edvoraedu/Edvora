@@ -24,6 +24,8 @@ import {
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';
 import { usePageMeta } from '../../utils/seo';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageToggle from '../../components/LanguageToggle';
 
 const loadExternalScript = (id, src) =>
   new Promise((resolve, reject) => {
@@ -45,6 +47,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
   usePageMeta({ title: 'Sign In', description: 'Sign in to Edvora with your Student ID or email to join live classes and watch your lessons.', path: '/student/login' });
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'admin'
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const si = lang === 'si';
 
   // Sync mode if route changes (e.g. / -> /admin/login)
   useEffect(() => {
@@ -550,12 +554,14 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             </div>
 
             <h2 className="edu-hero-heading">
-              Your Learning <br />
-              Journey <span>Starts Here</span>
+              {si ? 'ඔබේ ඉගෙනුම්' : 'Your Learning'} <br />
+              {si ? 'ගමන ' : 'Journey '}<span>{si ? 'මෙතැනින් අරඹන්න' : 'Starts Here'}</span>
             </h2>
 
             <p className="edu-hero-desc">
-              Join EDVORA LMS and explore a smarter, more interactive way of learning.
+              {si
+                ? 'EDVORA LMS සමඟ එක්ව වඩාත් දියුණු, සජීවී ඉගෙනුම් අත්දැකීමක් ලබාගන්න.'
+                : 'Join EDVORA LMS and explore a smarter, more interactive way of learning.'}
             </p>
 
             <div className="edu-feature-grid">
@@ -591,7 +597,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
               }}
             >
               <ShieldCheck size={15} />
-              <span>{mode === 'admin' ? 'Student Login' : 'Admin Login'}</span>
+              <span>{mode === 'admin' ? (si ? 'ශිෂ්‍ය පිවිසුම' : 'Student Login') : (si ? 'පරිපාලක පිවිසුම' : 'Admin Login')}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -599,13 +605,16 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
 
         {/* RIGHT AUTH CARD */}
         <section className="edu-card-section">
-          <div className="edu-auth-card">
+          <div className="edu-auth-card relative">
+            <div className="flex justify-end mb-2">
+              <LanguageToggle variant="light" />
+            </div>
             <div className="edu-card-brand">
               <div className="edu-card-logo overflow-hidden">
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2 className="edu-card-brand-name">EDVORA</h2>
-              <p className="edu-card-brand-tag">Learning Beyond Limits</p>
+              <p className="edu-card-brand-tag">{si ? 'සීමාවන්ගෙන් ඔබ්බට ඉගෙන ගන්න' : 'Learning Beyond Limits'}</p>
             </div>
 
             {/* 2-Tab Switcher: Student | Admin */}
@@ -622,7 +631,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                 }}
               >
                 <LogIn size={16} />
-                <span>Student</span>
+                <span>{si ? 'ශිෂ්‍යයා' : 'Student'}</span>
               </button>
               <button
                 type="button"
@@ -636,7 +645,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                 }}
               >
                 <ShieldCheck size={16} />
-                <span>Admin</span>
+                <span>{si ? 'පරිපාලක / ගුරු' : 'Admin'}</span>
               </button>
             </div>
 
@@ -644,8 +653,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signin' && isSignInSuccess && (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>Welcome back, {signedInUser?.name || 'Student'}!</h3>
-                <p>Redirecting you to your learning dashboard...</p>
+                <h3>{si ? `නැවතත් සාදරයෙන් පිළිගනිමු, ${signedInUser?.name || 'ශිෂ්‍යයා'}!` : `Welcome back, ${signedInUser?.name || 'Student'}!`}</h3>
+                <p>{si ? 'ඔබගේ ඉගෙනුම් පුවරුව වෙත යොමු කරමින්...' : 'Redirecting you to your learning dashboard...'}</p>
               </div>
             )}
 
@@ -653,10 +662,10 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signup' && isSignUpSuccess && (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>Registration Complete!</h3>
+                <h3>{si ? 'ලියාපදිංචිය සම්පූර්ණයි!' : 'Registration Complete!'}</h3>
                 <p>{signUpFeedback}</p>
                 {linkedStudent && (
-                  <p className="edu-linked-id">Student ID: {linkedStudent.studentId || 'Assigned'}</p>
+                  <p className="edu-linked-id">{si ? 'ශිෂ්‍ය අංකය' : 'Student ID'}: {linkedStudent.studentId || 'Assigned'}</p>
                 )}
               </div>
             )}
@@ -665,8 +674,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'signin' && !isSignInSuccess && (
               <form key="student-signin-form" className="edu-form" onSubmit={handleSignInSubmit} noValidate>
                 <div className="edu-form-header">
-                  <h3>Student Sign In</h3>
-                  <p>Sign in with your Student ID or email and password</p>
+                  <h3>{si ? 'ශිෂ්‍ය පිවිසුම' : 'Student Sign In'}</h3>
+                  <p>{si ? 'ඔබගේ Student ID හෝ ඊමේල් සහ මුරපදය ඇතුළත් කරන්න' : 'Sign in with your Student ID or email and password'}</p>
                 </div>
 
                 {signInErrors.identifier && (
@@ -702,7 +711,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="identifier"
                       value={signInData.identifier}
                       onChange={handleSignInChange}
-                      placeholder="Student ID (e.g. EDV-STU-00001) or email"
+                      placeholder={si ? 'Student ID (උදා: EDV-STU-00001) හෝ ඊමේල්' : 'Student ID (e.g. EDV-STU-00001) or email'}
                       autoComplete="username"
                     />
                   </div>
@@ -717,7 +726,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="password"
                       value={signInData.password}
                       onChange={handleSignInChange}
-                      placeholder="Password"
+                      placeholder={si ? 'මුරපදය' : 'Password'}
                       autoComplete="current-password"
                     />
                     <button
@@ -742,16 +751,16 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       checked={signInData.rememberMe}
                       onChange={handleSignInChange}
                     />
-                    <span>Remember me</span>
+                    <span>{si ? 'මතක තබා ගන්න' : 'Remember me'}</span>
                   </label>
                   <button
                     type="button"
                     className="edu-forgot-link"
                     onClick={() =>
-                      setInfoNotice('Please contact your institute administrator to reset your password.')
+                      setInfoNotice(si ? 'මුරපදය reset කිරීමට ආයතනයේ පරිපාලක සම්බන්ධ කරගන්න.' : 'Please contact your institute administrator to reset your password.')
                     }
                   >
-                    Forgot Password?
+                    {si ? 'මුරපදය අමතකද?' : 'Forgot Password?'}
                   </button>
                 </div>
 
@@ -761,13 +770,13 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                   className="edu-primary-btn"
                 >
                   <ArrowRight size={17} />
-                  <span>{isSignInSubmitting ? 'Signing In...' : 'Sign In'}</span>
+                  <span>{isSignInSubmitting ? (si ? 'පිවිසෙමින්...' : 'Signing In...') : (si ? 'පිවිසෙන්න' : 'Sign In')}</span>
                 </button>
 
                 <p className="edu-switch-prompt">
-                  New student?{' '}
+                  {si ? 'නව ශිෂ්‍යයෙක්ද?' : 'New student?'}{' '}
                   <Link to="/student/register" className="edu-switch-link">
-                    Register Now →
+                    {si ? 'දැන් ලියාපදිංචි වන්න →' : 'Register Now →'}
                   </Link>
                 </p>
               </form>
@@ -948,8 +957,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             {mode === 'admin' && (
               <form key="admin-signin-form" className="edu-form" onSubmit={handleAdminSubmit} noValidate>
                 <div className="edu-form-header">
-                  <h3>Admin Sign In</h3>
-                  <p>Authorized administrators &amp; staff only</p>
+                  <h3>{si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Admin Sign In'}</h3>
+                  <p>{si ? 'අවසර ලත් ගුරුවරුන් සහ පරිපාලකයින් සඳහා පමණි' : 'Authorized administrators & staff only'}</p>
                 </div>
 
                 {adminError && (
@@ -973,7 +982,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="email"
                       value={adminData.email}
                       onChange={handleAdminChange}
-                      placeholder="Admin Email Address"
+                      placeholder={si ? 'පරිපාලක ඊමේල් ලිපිනය' : 'Admin Email Address'}
                       autoComplete="email"
                     />
                   </div>
@@ -987,7 +996,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                       name="password"
                       value={adminData.password}
                       onChange={handleAdminChange}
-                      placeholder="Password"
+                      placeholder={si ? 'මුරපදය' : 'Password'}
                       autoComplete="current-password"
                     />
                     <button
@@ -1007,7 +1016,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
                   className="edu-primary-btn"
                 >
                   <ShieldCheck size={17} />
-                  <span>{isAdminSubmitting ? 'Signing In...' : 'Sign In as Admin'}</span>
+                  <span>{isAdminSubmitting ? (si ? 'පිවිසෙමින්...' : 'Signing In...') : (si ? 'පරිපාලක ලෙස පිවිසෙන්න' : 'Sign In as Admin')}</span>
                 </button>
 
                 <div className="edu-divider">

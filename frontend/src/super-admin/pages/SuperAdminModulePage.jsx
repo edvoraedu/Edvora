@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { SUPER_ADMIN_NAV } from '../navConfig';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   Download,
   Plus,
@@ -378,8 +379,12 @@ export default function SuperAdminModulePage({ moduleId }) {
     return <SettingsSecurityHub initialTab={mapped} />;
   }
 
+  const { lang, t } = useLanguage();
+  const si = lang === 'si';
   const group = SUPER_ADMIN_NAV.find(g => g.id === moduleId);
-  const currentTab = group?.tabs.find(t => t.id === subtab) || group?.tabs[0];
+  const currentTab = group?.tabs.find(tab => tab.id === subtab) || group?.tabs[0];
+  const groupTitle = group ? t(`admin.nav.${group.id}`, group.title) : '';
+  const tabTitle = currentTab ? t(`admin.nav.${currentTab.id}`, currentTab.title) : (si ? 'කළමනාකරණය' : 'Management');
 
   return (
     <div className="space-y-6">
@@ -387,10 +392,12 @@ export default function SuperAdminModulePage({ moduleId }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            {group?.title} › {currentTab?.title || 'Management'}
+            {groupTitle} › {tabTitle}
           </h1>
           <p className="text-xs text-slate-500">
-            Configure, manage and monitor institutional records for {currentTab?.title.toLowerCase()}
+            {si
+              ? `${tabTitle} සඳහා ආයතනික දත්ත සැකසීම, කළමනාකරණය සහ නිරීක්ෂණය.`
+              : `Configure, manage and monitor institutional records for ${(currentTab?.title || 'management').toLowerCase()}`}
           </p>
         </div>
         <div className="flex items-center gap-2">

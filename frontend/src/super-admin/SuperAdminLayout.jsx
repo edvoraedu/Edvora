@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import SuperAdminSidebar from './SuperAdminSidebar';
 import SuperAdminTopbar from './SuperAdminTopbar';
 import { SUPER_ADMIN_NAV } from './navConfig';
+import { useLanguage } from '../context/LanguageContext';
 import './superAdminTheme.css';
 import { usePageMeta } from '../utils/seo';
 
@@ -11,6 +12,7 @@ export default function SuperAdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Auth check: redirect to super-admin login if not authenticated
   useEffect(() => {
@@ -22,11 +24,13 @@ export default function SuperAdminLayout() {
   }, [navigate]);
 
   // Find active tab title for breadcrumbs
-  let currentTitle = 'Overview';
+  let currentTitle = t('admin.nav.overview', 'Overview');
   for (const group of SUPER_ADMIN_NAV) {
-    const found = group.tabs.find(t => location.pathname === t.path);
+    const found = group.tabs.find(tab => location.pathname === tab.path);
     if (found) {
-      currentTitle = group.tabs.length === 1 ? group.title : `${group.title} / ${found.title}`;
+      const groupTitle = t(`admin.nav.${group.id}`, group.title);
+      const tabTitle = t(`admin.nav.${found.id}`, found.title);
+      currentTitle = group.tabs.length === 1 ? groupTitle : `${groupTitle} / ${tabTitle}`;
       break;
     }
   }

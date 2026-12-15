@@ -1,9 +1,12 @@
 import React from 'react';
 import { Search, Bell, Menu, User, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import LanguageToggle from '../components/LanguageToggle';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   let teacherName = 'Mr. Perera';
   try {
@@ -29,7 +32,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
           <Menu className="w-5 h-5" />
         </button>
         <div className="text-xs text-slate-500 font-medium hidden sm:flex items-center gap-1.5">
-          <span>Teacher</span>
+          <span>{t('common.teacher', 'Teacher')}</span>
           <span className="text-slate-300">/</span>
           <span className="text-[#352052] font-semibold">{breadcrumb || 'Dashboard / My Overview'}</span>
         </div>
@@ -38,7 +41,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
       {/* Right: Search & Actions */}
       <div className="flex items-center gap-3">
         <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EDE5F5] text-[#6D28D9] text-[11px] font-semibold border border-[#DDD6FE]">
-          <Shield className="w-3 h-3" /> Assigned Classes Only
+          <Shield className="w-3 h-3" /> {t('common.assignedClassesOnly', 'Assigned Classes Only')}
         </span>
 
         {/* Search */}
@@ -46,10 +49,12 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search my classes, students..."
+            placeholder={t('common.searchTeacher', 'Search my classes, students...')}
             className="w-full bg-[#F7F4FC] border border-[#EDE5F5] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#352052] placeholder:text-slate-400 focus:outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]"
           />
         </div>
+
+        <LanguageToggle variant="light" />
 
         {/* Notifications */}
         <button
@@ -87,7 +92,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
             }}
             className="text-xs text-red-600 hover:underline ml-2 hidden sm:inline"
           >
-            Logout
+            {t('common.logout', 'Logout')}
           </button>
         </div>
       </div>

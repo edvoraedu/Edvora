@@ -4,6 +4,7 @@ import { Home, GraduationCap, CreditCard, Bell, UserCircle } from 'lucide-react'
 import StudentSidebar from './StudentSidebar';
 import StudentTopbar from './StudentTopbar';
 import { STUDENT_NAV } from './navConfig';
+import { useLanguage } from '../context/LanguageContext';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
 import API_CONFIG from '../config/api';
@@ -19,6 +20,7 @@ export default function StudentLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
   const lastCheckRef = useRef(0);
 
   // Auth & Single-Device Session Lock guard
@@ -89,17 +91,19 @@ export default function StudentLayout() {
     };
   }, [navigate]);
 
-  let currentTitle = 'Dashboard';
+  let currentTitle = t('student.nav.dashboard', 'Dashboard');
   for (const group of STUDENT_NAV) {
-    const found = group.tabs.find((t) => location.pathname === t.path);
+    const found = group.tabs.find((tab) => location.pathname === tab.path);
     if (found) {
-      currentTitle = found.title === group.title ? group.title : `${group.title} / ${found.title}`;
+      const groupTitle = t(`student.nav.${group.id}`, group.title);
+      const tabTitle = t(`student.nav.${found.id}`, found.title);
+      currentTitle = found.title === group.title ? groupTitle : `${groupTitle} / ${tabTitle}`;
       break;
     }
   }
 
   return (
-    <div lang="en" className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
+    <div lang={lang} className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569] pb-16 md:pb-0">
       <StudentSidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}

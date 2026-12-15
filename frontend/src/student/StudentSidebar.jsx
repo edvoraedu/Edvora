@@ -3,8 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, BookOpenCheck, X } from 'lucide-react';
 import { STUDENT_NAV } from './navConfig';
 import edvoraLogo from '../images/logo.jpg';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile }) {
+  const { t } = useLanguage();
   const location = useLocation();
   const [openGroup, setOpenGroup] = useState(() => {
     const current = STUDENT_NAV.find((g) => location.pathname.startsWith(g.basePath));
@@ -84,7 +86,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                   title={collapsed ? group.title : undefined}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                  {!collapsed && <span className="truncate text-[13px]">{t(`student.nav.${group.id}`, group.title)}</span>}
                 </NavLink>
               );
             }
@@ -99,7 +101,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                       ? 'bg-[#352052] text-white font-semibold'
                       : 'text-[#EDE5F5]/85 hover:bg-[#352052] hover:text-white'
                   }`}
-                  title={collapsed ? group.title : undefined}
+                  title={collapsed ? t(`student.nav.${group.id}`, group.title) : undefined}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Icon
@@ -107,7 +109,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                         isGroupActive ? 'text-[#C4B5FD]' : 'text-[#C4B5FD]/70'
                       }`}
                     />
-                    {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                    {!collapsed && <span className="truncate text-[13px]">{t(`student.nav.${group.id}`, group.title)}</span>}
                   </div>
                   {!collapsed &&
                     (isOpen ? (
@@ -132,7 +134,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                           }`
                         }
                       >
-                        {tab.title}
+                        {t(`student.nav.${group.id}.${tab.id}`, tab.title)}
                       </NavLink>
                     ))}
                   </div>
@@ -143,7 +145,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
         </div>
 
         <div className="p-3 border-t border-[#352052] text-xs text-[#C4B5FD]/70 text-center shrink-0">
-          {!collapsed && <span>EDVORA • Student Portal</span>}
+          {!collapsed && <span>EDVORA • {t('common.studentPortal', 'Student Portal')}</span>}
         </div>
       </aside>
     </>

@@ -4,6 +4,7 @@ import GradeSubject from '../models/GradeSubject.js';
 import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
 import Course from '../models/Course.js';
+import { uploadToS3 } from '../services/s3Service.js';
 
 // ============================================================================
 // Academic Management: grades, subjects per grade, and teacher allocation.
@@ -85,10 +86,16 @@ const linkLegacySubjects = async (catalog, gradeById) => {
 const ensureCourseForAllocation = async (allocation, teacherName = '') => {
   const existing = await Course.findOne({ teacherId: allocation.conductedBy, subjectId: allocation._id });
   if (existing) {
+    let changed = false;
     if (existing.status === 'archived') {
       existing.status = 'published';
-      await existing.save();
+      changed = true;
     }
+    if (!existing.thumbnail && allocation.image) {
+      existing.thumbnail = allocation.image;
+      changed = true;
+    }
+    if (changed) await existing.save();
     return existing;
   }
   return Course.create({
@@ -97,6 +104,7 @@ const ensureCourseForAllocation = async (allocation, teacherName = '') => {
     subjectId: allocation._id,
     teacherId: allocation.conductedBy,
     grade: allocation.grade || '',
+    thumbnail: allocation.image || '',
     price: allocation.monthlyFee || 0,
     status: 'published'
   });
@@ -289,6 +297,30 @@ export const updateGradeSubject = async (req, res) => {
     await subject.save();
     if (Object.keys(set).length) await Subject.updateMany({ gradeSubjectId: subject._id }, { $set: set });
     res.json({ success: true, message: 'Subject updated', data: subject });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+};
+
+export const uploadGradeSubjectCover = async (req, res) => {
+  try {
+    if (!isObjectId(req.params.id)) return fail(res, 400, 'Invalid subject');
+    if (!req.file) return fail(res, 400, 'Please select a cover image');
+    const subject = await GradeSubject.findById(req.params.id);
+    if (!subject) return fail(res, 404, 'Subject not found');
+
+    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    subject.thumbnail = imageUrl;
+    await subject.save();
+
+    const allocations = await Subject.find({ gradeSubjectId: subject._id }).select('_id').lean();
+    const subjectIds = allocations.map((a) => a._id);
+    await Subject.updateMany({ gradeSubjectId: subject._id }, { $set: { image: imageUrl } });
+    if (subjectIds.length) {
+      await Course.updateMany({ subjectId: { $in: subjectIds } }, { $set: { thumbnail: imageUrl } });
+    }
+
+    res.json({ success: true, message: 'Cover photo updated', data: { thumbnail: imageUrl, subject } });
   } catch (error) {
     fail(res, 500, error.message);
   }

@@ -3,17 +3,18 @@ import { Play, Lock, X, AlertTriangle, RefreshCw, CheckCircle2, Video, Search, C
 import SecureVideoPlayer from '../../../components/SecureVideoPlayer';
 import { studentApi, studentImageUrl, formatDuration } from '../../../utils/videoApi';
 import { getImageUrl } from '../../../utils/imageUtils';
+import { useLanguage } from '../../../context/LanguageContext';
 
 // Student: recorded lesson videos of the teachers the student is enrolled with.
 // Filters by teacher, subject and topic. Shows each video's lock state
 // (time period / remaining views) set by the teacher.
 
 const LOCK_TEXT = {
-  ACCESS_EXPIRED: 'Access Period Expired',
-  NOT_YET_OPEN: 'Not Yet Open',
-  VIEW_LIMIT_REACHED: 'View Limit Reached',
-  REGISTRATION_PAYMENT_REQUIRED: 'Registration Fee Required',
-  MONTHLY_PAYMENT_REQUIRED: 'Monthly Fee Required',
+  ACCESS_EXPIRED: { en: 'Access Period Expired', si: 'නැරඹිය හැකි කාලය අවසන්' },
+  NOT_YET_OPEN: { en: 'Not Yet Open', si: 'තවම විවෘත නැත' },
+  VIEW_LIMIT_REACHED: { en: 'View Limit Reached', si: 'නැරඹුම් වාර සීමාව අවසන්' },
+  REGISTRATION_PAYMENT_REQUIRED: { en: 'Registration Fee Required', si: 'ලියාපදිංචි ගාස්තුව ගෙවිය යුතුයි' },
+  MONTHLY_PAYMENT_REQUIRED: { en: 'Monthly Fee Required', si: 'මාසික ගාස්තුව ගෙවිය යුතුයි' },
 };
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('si-LK', { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -55,23 +56,27 @@ function LessonThumb({ lesson, locked }) {
   );
 }
 
-function AccessLine({ access }) {
+function AccessLine({ access, si = false }) {
   if (!access) return null;
   if (access.locked) {
-    return <div className="text-rose-600 font-semibold flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> {LOCK_TEXT[access.code] || 'Locked'}</div>;
+    const lockObj = LOCK_TEXT[access.code];
+    const msg = lockObj ? (si ? lockObj.si : lockObj.en) : (si ? 'අගුළු දමා ඇත' : 'Locked');
+    return <div className="text-rose-600 font-semibold flex items-center gap-1"><Lock className="w-3.5 h-3.5" /> {msg}</div>;
   }
   const bits = [];
   if (access.specialAccess) {
-    bits.push(<span key="sp" className="text-emerald-700">Special access until {fmtDate(access.specialAccess.endsAt)}</span>);
+    bits.push(<span key="sp" className="text-emerald-700">{si ? `විශේෂ අවසරය ${fmtDate(access.specialAccess.endsAt)} දක්වා` : `Special access until ${fmtDate(access.specialAccess.endsAt)}`}</span>);
   } else {
-    if (access.accessEndAt) bits.push(<span key="end" className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Until {fmtDate(access.accessEndAt)}</span>);
-    if (access.viewsLeft !== null && access.viewsLeft !== undefined) bits.push(<span key="v" className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {access.viewsLeft} views left</span>);
+    if (access.accessEndAt) bits.push(<span key="end" className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {si ? `${fmtDate(access.accessEndAt)} දක්වා` : `Until ${fmtDate(access.accessEndAt)}`}</span>);
+    if (access.viewsLeft !== null && access.viewsLeft !== undefined) bits.push(<span key="v" className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {si ? `තව වාර ${access.viewsLeft}` : `${access.viewsLeft} views left`}</span>);
   }
   if (!bits.length) return null;
   return <div className="text-slate-500 flex flex-wrap gap-x-3 gap-y-1">{bits}</div>;
 }
 
 export default function RecordedLessonsView() {
+  const { lang } = useLanguage();
+  const si = lang === 'si';
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -131,7 +136,7 @@ export default function RecordedLessonsView() {
   if (loading) {
     return (
       <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-xs text-slate-500">
-        <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> Loading your lesson videos...
+        <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-500" /> {si ? 'පාඩම් වීඩියෝ පූරණය වෙමින්...' : 'Loading your lesson videos...'}
       </div>
     );
   }
@@ -168,7 +173,7 @@ export default function RecordedLessonsView() {
             onProgress={(pct) => updateLocalProgress(active.lesson._id, pct)}
             onLocked={load}
           />
-          <AccessLine access={active.lesson.access} />
+          <AccessLine access={active.lesson.access} si={si} />
           {active.lesson.description && <p className="text-slate-600 whitespace-pre-line">{active.lesson.description}</p>}
           <p className="text-[11px] text-slate-500 flex items-start gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-2">
             <Lock className="w-3.5 h-3.5 text-violet-600 shrink-0 mt-0.5" />
@@ -183,39 +188,39 @@ export default function RecordedLessonsView() {
       {courses.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500 space-y-2">
           <Video className="w-6 h-6 mx-auto text-slate-400" />
-          <p>No lesson videos yet. Once you are approved in a course and your teacher adds videos, they will appear here.</p>
+          <p>{si ? 'තවම පාඩම් වීඩියෝ නොමැත. ඔබගේ පාඨමාලාව අනුමත වී ගුරුවරයා වීඩියෝ එකතු කළ පසු මෙහි දිස්වනු ඇත.' : 'No lesson videos yet. Once you are approved in a course and your teacher adds videos, they will appear here.'}</p>
         </div>
       ) : (
         <>
           <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
             <div className="flex items-center gap-2">
               <Search className="w-4 h-4 text-slate-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search videos..." className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={si ? 'වීඩියෝ සොයන්න...' : 'Search videos...'} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg" />
             </div>
             {teachers.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">Teacher:</span>
-                <button type="button" onClick={() => setTeacher('all')} className={chip(teacher === 'all')}>All</button>
+                <span className="text-slate-500 self-center shrink-0">{si ? 'ගුරුවරයා:' : 'Teacher:'}</span>
+                <button type="button" onClick={() => setTeacher('all')} className={chip(teacher === 'all')}>{si ? 'සියල්ල' : 'All'}</button>
                 {teachers.map((t) => <button key={t._id} type="button" onClick={() => setTeacher(String(t._id))} className={chip(teacher === String(t._id))}>{t.nameSinhala || t.name}</button>)}
               </div>
             )}
             {subjects.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">Subject:</span>
-                <button type="button" onClick={() => setSubject('all')} className={chip(subject === 'all')}>All</button>
+                <span className="text-slate-500 self-center shrink-0">{si ? 'විෂය:' : 'Subject:'}</span>
+                <button type="button" onClick={() => setSubject('all')} className={chip(subject === 'all')}>{si ? 'සියල්ල' : 'All'}</button>
                 {subjects.map((s) => <button key={s} type="button" onClick={() => setSubject(s)} className={chip(subject === s)}>{s}</button>)}
               </div>
             )}
             {topics.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <span className="text-slate-500 self-center shrink-0">Topic:</span>
-                <button type="button" onClick={() => setTopic('all')} className={chip(topic === 'all')}>All</button>
+                <span className="text-slate-500 self-center shrink-0">{si ? 'මාතෘකාව:' : 'Topic:'}</span>
+                <button type="button" onClick={() => setTopic('all')} className={chip(topic === 'all')}>{si ? 'සියල්ල' : 'All'}</button>
                 {topics.map((t) => <button key={t} type="button" onClick={() => setTopic(t)} className={chip(topic === t)}>{t}</button>)}
               </div>
             )}
           </div>
 
-          {visible.length === 0 && <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">No videos match these filters.</div>}
+          {visible.length === 0 && <div className="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500">{si ? 'මෙම පෙරහන් වලට ගැළපෙන වීඩියෝ නොමැත.' : 'No videos match these filters.'}</div>}
 
           {visible.map((course) => {
             const topicGroups = new Map();

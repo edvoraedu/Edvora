@@ -4,6 +4,7 @@ import TeacherSidebar from './TeacherSidebar';
 import TeacherTopbar from './TeacherTopbar';
 import { TEACHER_NAV } from './navConfig';
 import { TeacherProvider } from '../context/TeacherContext';
+import { useLanguage } from '../context/LanguageContext';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
 
@@ -12,6 +13,7 @@ export default function TeacherLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Auth check: redirect to admin login if no admin token
   useEffect(() => {
@@ -22,11 +24,13 @@ export default function TeacherLayout() {
     }
   }, [navigate]);
 
-  let currentTitle = 'Dashboard';
+  let currentTitle = t('teacher.nav.dashboard', 'Dashboard');
   for (const group of TEACHER_NAV) {
-    const found = group.tabs.find((t) => location.pathname === t.path);
+    const found = group.tabs.find((tab) => location.pathname === tab.path);
     if (found) {
-      currentTitle = found.title === group.title ? group.title : `${group.title} / ${found.title}`;
+      const groupTitle = t(`teacher.nav.${group.id}`, group.title);
+      const tabTitle = t(`teacher.nav.${found.id}`, found.title);
+      currentTitle = found.title === group.title ? groupTitle : `${groupTitle} / ${tabTitle}`;
       break;
     }
   }

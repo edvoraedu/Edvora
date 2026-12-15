@@ -27,6 +27,7 @@ import {
   getMyTeacherProfile,
   updateMyTeacherProfile,
   uploadMyTeacherProfileImage,
+  uploadCourseCoverImage,
   getMyScheduledClasses,
   createMyScheduledClass,
   updateMyScheduledClass,
@@ -165,6 +166,18 @@ router.get('/dashboard', getTeacherDashboard);
 router.get('/courses', getTeacherCourses);
 router.get('/courses/:id', getTeacherCourse);
 router.post('/courses', createCourse);
+router.post('/courses/upload-cover', (req, res, next) => {
+  profileImageUpload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
+    next();
+  });
+}, uploadCourseCoverImage);
+router.post('/courses/:id/cover', (req, res, next) => {
+  profileImageUpload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
+    next();
+  });
+}, uploadCourseCoverImage);
 router.put('/courses/:id', updateCourse);
 router.delete('/courses/:id', deleteCourse);
 

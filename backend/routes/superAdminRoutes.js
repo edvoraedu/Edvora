@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import { protect } from '../middleware/authMiddleware.js';
 import {
   getSuperAdminOverview,
@@ -58,6 +59,7 @@ import {
   listGradeSubjects,
   createGradeSubject,
   updateGradeSubject,
+  uploadGradeSubjectCover,
   deleteGradeSubject,
   listAllocatableTeachers,
   assignTeacherToSubject,
@@ -65,6 +67,18 @@ import {
 } from '../controllers/academicController.js';
 
 const router = express.Router();
+
+const subjectCoverUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files (JPG, PNG, WebP) are allowed'));
+    }
+  }
+});
 
 const requireAdminAccount = (req, res, next) => {
   if (req.userType !== 'admin') {
@@ -130,6 +144,12 @@ router.delete('/academic/grades/:id', deleteGrade);
 router.get('/academic/subjects', listGradeSubjects);
 router.post('/academic/subjects', createGradeSubject);
 router.put('/academic/subjects/:id', updateGradeSubject);
+router.post('/academic/subjects/:id/cover', (req, res, next) => {
+  subjectCoverUpload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
+    next();
+  });
+}, uploadGradeSubjectCover);
 router.delete('/academic/subjects/:id', deleteGradeSubject);
 router.get('/academic/teachers', listAllocatableTeachers);
 router.post('/academic/promote-students', promoteStudentGrades);

@@ -2,9 +2,12 @@ import React from 'react';
 import { Search, Bell, Menu, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { logoutStudentSession } from '../utils/studentSession';
+import LanguageToggle from '../components/LanguageToggle';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrumb }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   let studentName = 'Student';
   let studentCode = '';
@@ -39,9 +42,9 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           <Menu className="w-5 h-5" />
         </button>
         <div className="text-xs text-slate-500 font-medium hidden sm:flex items-center gap-1.5">
-          <span>Student</span>
+          <span>{t('common.student', 'Student')}</span>
           <span className="text-slate-300">/</span>
-          <span className="text-[#352052] font-semibold">{breadcrumb || 'Dashboard / Overview'}</span>
+          <span className="text-[#352052] font-semibold">{breadcrumb || t('student.nav.dashboard.overview', 'Dashboard / Overview')}</span>
         </div>
       </div>
 
@@ -50,16 +53,18 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search courses, materials..."
+            placeholder={t('common.searchCourses', 'Search courses, materials...')}
             className="w-full bg-[#F7F4FC] border border-[#EDE5F5] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#352052] placeholder:text-slate-400 focus:outline-none focus:border-[#8B5CF6] focus:ring-1 focus:ring-[#8B5CF6]"
           />
         </div>
+
+        <LanguageToggle variant="light" />
 
         <button
           type="button"
           onClick={() => navigate('/student/notifications/announcements')}
           className="relative p-2 rounded-lg text-[#352052] hover:bg-[#F7F4FC] transition-colors"
-          title="Notifications"
+          title={t('common.notifications', 'Notifications')}
         >
           <Bell className="w-5 h-5" />
         </button>
@@ -86,7 +91,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
             }}
             className="text-xs text-red-600 hover:underline ml-1 hidden sm:inline"
           >
-            Logout
+            {t('common.logout', 'Logout')}
           </button>
         </div>
       </div>

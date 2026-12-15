@@ -25,6 +25,7 @@ import {
 import API_CONFIG from '../../../config/api';
 import { studentApi } from '../../../utils/videoApi';
 import { getImageUrl } from '../../../utils/imageUtils';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const fmtMoney = (n) => `LKR ${Number(n || 0).toLocaleString()}`;
 const fmtDate = (d) =>
@@ -41,6 +42,8 @@ const STATUS_BADGE = {
 };
 
 export function StudentPaymentsView({ subtab }) {
+  const { lang } = useLanguage();
+  const si = lang === 'si';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -175,11 +178,11 @@ export function StudentPaymentsView({ subtab }) {
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">
-                Upload Payment Slip
+                {si ? 'ගෙවීම් රිසිට්පත (Slip) උඩුගත කරන්න' : 'Upload Payment Slip'}
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 {isReg
-                  ? 'One-Time Registration Fee'
+                  ? (si ? 'එක් වරක් පමණක් ගෙවන ලියාපදිංචි ගාස්තුව' : 'One-Time Registration Fee')
                   : `${uploadTarget.subject?.name} · ${data?.monthName || ''} (${data?.billingMonth || ''})`}
               </p>
             </div>
@@ -195,7 +198,7 @@ export function StudentPaymentsView({ subtab }) {
           <div className="p-5 space-y-4">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Amount Paid (LKR)
+                {si ? 'ගෙවූ මුදල (LKR)' : 'Amount Paid (LKR)'}
               </label>
               <input
                 type="number"
@@ -210,7 +213,7 @@ export function StudentPaymentsView({ subtab }) {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Bank / Receipt Reference (optional)
+                {si ? 'බැංකු / රිසිට් අංකය (විකල්ප)' : 'Bank / Receipt Reference (optional)'}
               </label>
               <input
                 type="text"
@@ -223,7 +226,7 @@ export function StudentPaymentsView({ subtab }) {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Payment Slip (Image or PDF, max 10 MB)
+                {si ? 'ගෙවීම් රිසිට්පත (Image හෝ PDF, උපරිම 10 MB)' : 'Payment Slip (Image or PDF, max 10 MB)'}
               </label>
               <label className="flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-300 hover:border-violet-400 bg-slate-50/70 rounded-xl p-4 cursor-pointer transition-colors">
                 <Upload className="w-5 h-5 text-violet-600" />
@@ -261,7 +264,7 @@ export function StudentPaymentsView({ subtab }) {
                 onClick={() => setUploadTarget(null)}
                 className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-50 cursor-pointer"
               >
-                Cancel
+                {si ? 'අවලංගු කරන්න' : 'Cancel'}
               </button>
               <button
                 type="submit"
@@ -269,7 +272,7 @@ export function StudentPaymentsView({ subtab }) {
                 className="px-4 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                {submitting ? 'Uploading…' : 'Submit Slip'}
+                {submitting ? (si ? 'උඩුගත වෙමින්…' : 'Uploading…') : (si ? 'රිසිට්පත යවන්න' : 'Submit Slip')}
               </button>
             </div>
           </div>
@@ -309,7 +312,7 @@ export function StudentPaymentsView({ subtab }) {
       {loading && !data ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-500">
           <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-violet-600" />
-          Loading your payment summary…
+          {si ? 'ඔබගේ ගෙවීම් විස්තර පූරණය වෙමින්…' : 'Loading your payment summary…'}
         </div>
       ) : (
         <>
@@ -318,24 +321,26 @@ export function StudentPaymentsView({ subtab }) {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold">
-                  Billing Cycle · {data?.monthName || 'Current Month'} ({data?.billingMonth || ''})
+                  {si ? 'බිල්පත් කාලය' : 'Billing Cycle'} · {data?.monthName || (si ? 'වත්මන් මාසය' : 'Current Month')} ({data?.billingMonth || ''})
                 </span>
                 {data?.isFreeCard ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold">
-                    Free Card Active
+                    {si ? 'නොමිලේ කාඩ්පත සක්‍රීයයි' : 'Free Card Active'}
                   </span>
                 ) : data?.inGraceWindow ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-400/25 border border-sky-300/40 text-sky-100 text-[11px] font-bold">
-                    <Clock className="w-3 h-3" /> Day {data.dayOfMonth} · Open Window (1st–10th)
+                    <Clock className="w-3 h-3" /> {si ? `දිනය ${data.dayOfMonth} · විවෘත කාලය (1–10)` : `Day ${data.dayOfMonth} · Open Window (1st–10th)`}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/35 border border-rose-300/40 text-rose-100 text-[11px] font-bold">
-                    <Lock className="w-3 h-3" /> Day {data?.dayOfMonth} · Past 10th (Unpaid Locked)
+                    <Lock className="w-3 h-3" /> {si ? `දිනය ${data?.dayOfMonth} · 10න් පසු (නොගෙවූ විෂයයන් අගුළු දමා ඇත)` : `Day ${data?.dayOfMonth} · Past 10th (Unpaid Locked)`}
                   </span>
                 )}
               </div>
               <p className="text-xs text-purple-100/90 max-w-lg leading-relaxed">
-                Pay monthly subject fees between the 1st–10th of each month. Upload your bank slip and videos unlock as soon as Super Admin approves it.
+                {si
+                  ? 'සෑම මසකම 1–10 අතර මාසික විෂය ගාස්තු ගෙවන්න. බැංකු රිසිට්පත upload කර Super Admin අනුමත කළ වහාම වීඩියෝ විවෘත වේ.'
+                  : 'Pay monthly subject fees between the 1st–10th of each month. Upload your bank slip and videos unlock as soon as Super Admin approves it.'}
               </p>
             </div>
 

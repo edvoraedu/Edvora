@@ -3,8 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { SUPER_ADMIN_NAV } from './navConfig';
 import edvoraLogo from '../images/logo.jpg';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SuperAdminSidebar({ collapsed }) {
+  const { t } = useLanguage();
   const location = useLocation();
   const [openGroups, setOpenGroups] = useState(() => {
     const current = SUPER_ADMIN_NAV.find(g => location.pathname.startsWith(g.basePath));
@@ -64,7 +66,7 @@ export default function SuperAdminSidebar({ collapsed }) {
                 title={collapsed ? group.title : undefined}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                {!collapsed && <span className="truncate text-[13px]">{t(`admin.nav.${group.id}`, group.title)}</span>}
               </NavLink>
             );
           }
@@ -79,11 +81,11 @@ export default function SuperAdminSidebar({ collapsed }) {
                     ? 'bg-[#352052] text-white font-semibold'
                     : 'text-[#EDE5F5]/85 hover:bg-[#352052]/80 hover:text-white'
                 }`}
-                title={collapsed ? group.title : undefined}
+                title={collapsed ? t(`admin.nav.${group.id}`, group.title) : undefined}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon className={`w-4 h-4 shrink-0 ${isGroupActive ? 'text-[#C4B5FD]' : 'text-[#EDE5F5]/70'}`} />
-                  {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                  {!collapsed && <span className="truncate text-[13px]">{t(`admin.nav.${group.id}`, group.title)}</span>}
                 </div>
                 {!collapsed && (
                   isOpen ? (

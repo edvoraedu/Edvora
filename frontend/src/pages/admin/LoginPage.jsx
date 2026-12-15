@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import './LoginPage.css';
 import edvoraLogo from '../../images/logo.jpg';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageToggle from '../../components/LanguageToggle';
 
 const loadExternalScript = (id, src) =>
   new Promise((resolve, reject) => {
@@ -42,6 +44,8 @@ const LoginPage = () => {
   const [oauthLoading, setOauthLoading] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const si = lang === 'si';
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
   const appleClientId = import.meta.env.VITE_APPLE_CLIENT_ID || '';
@@ -215,30 +219,31 @@ const LoginPage = () => {
             </div>
             <div>
               <h1 className="admin-brand-name">EDVORA</h1>
-              <p className="admin-brand-sub">Administrator Portal</p>
+              <p className="admin-brand-sub">{si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Administrator Portal'}</p>
             </div>
           </div>
 
           <div className="admin-hero-body">
             <span className="admin-badge">
               <ShieldCheck size={14} />
-              <span>Authorized Staff &amp; Admins Only</span>
+              <span>{si ? 'අවසර ලත් ගුරුවරුන් සහ පරිපාලකයින් සඳහා පමණි' : 'Authorized Staff & Admins Only'}</span>
             </span>
 
             <h2 className="admin-hero-title">
-              Manage Your Institute, <span>All From One Place.</span>
+              {si ? 'ඔබේ ආයතනය,' : 'Manage Your Institute,'} <span>{si ? 'එකම තැනකින් පාලනය කරන්න.' : 'All From One Place.'}</span>
             </h2>
 
             <p className="admin-hero-desc">
-              Oversee student records, courses, classes, payments, attendance, and analytics with a
-              secure administrator login.
+              {si
+                ? 'ශිෂ්‍ය තොරතුරු, පාඨමාලා, පන්ති, ගෙවීම්, පැමිණීම සහ විශ්ලේෂණ ආරක්ෂිත පරිපාලක පිවිසුමකින් කළමනාකරණය කරන්න.'
+                : 'Oversee student records, courses, classes, payments, attendance, and analytics with a secure administrator login.'}
             </p>
           </div>
 
           <div className="admin-hero-footer">
             <Link to="/" className="admin-back-link">
               <ArrowLeft size={15} />
-              <span>Back to Student Portal</span>
+              <span>{si ? 'මුල් පිටුවට ආපසු' : 'Back to Student Portal'}</span>
             </Link>
             <span className="admin-copyright">
               © {new Date().getFullYear()} EDVORA LMS
@@ -249,12 +254,15 @@ const LoginPage = () => {
         {/* RIGHT LOGIN CARD */}
         <main className="admin-card-wrap">
           <div className="admin-auth-card">
+            <div className="flex justify-end mb-2">
+              <LanguageToggle variant="light" />
+            </div>
             <div className="admin-card-header">
               <div className="admin-card-logo overflow-hidden">
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
-              <h2>Admin Sign In</h2>
-              <p>Sign in with your administrator account</p>
+              <h2>{si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Admin Sign In'}</h2>
+              <p>{si ? 'ඔබගේ පරිපාලක හෝ ගුරු ගිණුමෙන් පිවිසෙන්න' : 'Sign in with your administrator account'}</p>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="admin-form">
@@ -272,7 +280,7 @@ const LoginPage = () => {
               )}
 
               <div className="admin-input-group">
-                <label htmlFor="email">Admin Email</label>
+                <label htmlFor="email">{si ? 'ඊමේල් ලිපිනය' : 'Admin Email'}</label>
                 <div className="admin-input-wrap">
                   <Mail size={17} className="admin-input-icon" />
                   <input
@@ -289,7 +297,7 @@ const LoginPage = () => {
               </div>
 
               <div className="admin-input-group">
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{si ? 'මුරපදය' : 'Password'}</label>
                 <div className="admin-input-wrap">
                   <Lock size={17} className="admin-input-icon" />
                   <input
@@ -298,7 +306,7 @@ const LoginPage = () => {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Enter your password"
+                    placeholder={si ? 'ඔබගේ මුරපදය ඇතුළත් කරන්න' : 'Enter your password'}
                     required
                     autoComplete="current-password"
                   />
@@ -315,7 +323,7 @@ const LoginPage = () => {
 
               <button type="submit" disabled={loading || Boolean(oauthLoading)} className="admin-submit-btn">
                 <ArrowRight size={17} />
-                <span>{loading ? 'Signing In...' : 'Sign In to Dashboard'}</span>
+                <span>{loading ? (si ? 'පිවිසෙමින්...' : 'Signing In...') : (si ? 'පුවරුවට පිවිසෙන්න' : 'Sign In to Dashboard')}</span>
               </button>
 
               <div className="admin-divider">

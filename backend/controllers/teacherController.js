@@ -1204,6 +1204,27 @@ export const uploadMyTeacherProfileImage = async (req, res) => {
   }
 };
 
+export const uploadCourseCoverImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please select a cover image' });
+    }
+    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    if (req.params.id) {
+      const course = await Course.findOne({ _id: req.params.id, teacherId: req.user._id });
+      if (!course) {
+        return res.status(404).json({ success: false, message: 'Course not found' });
+      }
+      course.thumbnail = imageUrl;
+      await course.save();
+      return res.status(200).json({ success: true, message: 'Cover photo updated', data: { thumbnail: imageUrl, course } });
+    }
+    res.status(200).json({ success: true, message: 'Cover photo uploaded', data: { thumbnail: imageUrl } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // ==================== TEACHER SCHEDULED CLASSES ====================
 
 // @desc    Get all scheduled classes for the logged-in teacher

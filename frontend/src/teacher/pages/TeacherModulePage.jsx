@@ -7,6 +7,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { TEACHER_NAV } from '../navConfig';
+import { useLanguage } from '../../context/LanguageContext';
 import { ContentView } from './modules/WorkspaceAndContentViews';
 import { StudentsView } from './modules/TimetableAndStudentViews';
 import TeacherClassesHub from './modules/TeacherClassesHub';
@@ -133,22 +134,28 @@ const VIEW_MAP = {
 
 export default function TeacherModulePage({ moduleId }) {
   const { subtab } = useParams();
+  const { lang, t } = useLanguage();
+  const si = lang === 'si';
   const group = TEACHER_NAV.find((g) => g.id === moduleId);
   const activeSubtab = subtab || group?.tabs[0]?.id || '';
-  const currentTab = group?.tabs.find((t) => t.id === activeSubtab) || group?.tabs[0];
+  const currentTab = group?.tabs.find((tab) => tab.id === activeSubtab) || group?.tabs[0];
 
   const ViewComponent = VIEW_MAP[moduleId] || ContentView;
-  const pageTitle = group?.title || FALLBACK_GROUP_TITLES[moduleId] || 'Teacher Portal';
-  const showSubTitle = group && group.tabs.length > 1 && currentTab?.title && currentTab.title !== pageTitle;
+  const fallbackTitle = FALLBACK_GROUP_TITLES[moduleId] || 'Teacher Portal';
+  const pageTitle = group ? t(`teacher.nav.${group.id}`, group.title) : fallbackTitle;
+  const tabTitle = currentTab ? t(`teacher.nav.${currentTab.id}`, currentTab.title) : '';
+  const showSubTitle = group && group.tabs.length > 1 && tabTitle && tabTitle !== pageTitle;
 
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-          {showSubTitle ? `${pageTitle} › ${currentTab.title}` : pageTitle}
+          {showSubTitle ? `${pageTitle} › ${tabTitle}` : pageTitle}
         </h1>
         <p className="text-xs text-slate-500">
-          Restricted Teacher Portal — scoped to your assigned classes and students.
+          {si
+            ? 'ගුරු පිවිසුම — ඔබට පවරා ඇති පන්ති සහ ශිෂ්‍යයින් සඳහා පමණි.'
+            : 'Restricted Teacher Portal — scoped to your assigned classes and students.'}
         </p>
       </div>
 

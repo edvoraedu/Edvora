@@ -31,6 +31,8 @@ import {
 import './StudentAuthPage.css';
 import edvoraLogo from '../../images/logo.jpg';
 import { usePageMeta } from '../../utils/seo';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageToggle from '../../components/LanguageToggle';
 
 const GRADE_OPTIONS = [
   'Grade 6',
@@ -77,6 +79,12 @@ export default function StudentRegisterPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const courseIdFromUrl = searchParams.get('courseId');
+  const { lang } = useLanguage();
+  const si = lang === 'si';
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
 
   const [signUpData, setSignUpData] = useState({
     firstName: '',
@@ -579,13 +587,14 @@ export default function StudentRegisterPage() {
             </div>
 
             <h2 className="edu-hero-heading">
-              Create Your <br />
-              Student <span>Account</span>
+              {si ? 'ඔබේ ශිෂ්‍ය ගිණුම' : 'Create Your'} <br />
+              {si ? 'දැන්ම ' : 'Student '}<span>{si ? 'සාදාගන්න' : 'Account'}</span>
             </h2>
 
             <p className="edu-hero-desc">
-              Register as an EDVORA student to access live classes, courses, exams, and track your
-              academic progress.
+              {si
+                ? 'සජීවී පන්ති, පාඨමාලා, විභාග සහ ඔබේ අධ්‍යයන ප්‍රගතිය බලාගැනීමට EDVORA ශිෂ්‍යයෙකු ලෙස ලියාපදිංචි වන්න.'
+                : 'Register as an EDVORA student to access live classes, courses, exams, and track your academic progress.'}
             </p>
 
             <div className="edu-feature-grid">
@@ -611,42 +620,47 @@ export default function StudentRegisterPage() {
             </p>
             <Link to="/" className="edu-admin-pill">
               <ArrowLeft size={15} />
-              <span>Back to Sign In</span>
+              <span>{si ? 'පිවිසුමට ආපසු' : 'Back to Sign In'}</span>
             </Link>
           </div>
         </section>
 
         <section className="edu-card-section">
           <div className="edu-auth-card edu-auth-card--wide">
+            <div className="flex justify-end mb-2">
+              <LanguageToggle variant="light" />
+            </div>
             <div className="edu-card-brand">
               <div className="edu-card-logo overflow-hidden">
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2 className="edu-card-brand-name">EDVORA</h2>
-              <p className="edu-card-brand-tag">Student Registration</p>
+              <p className="edu-card-brand-tag">{si ? 'ශිෂ්‍ය ලියාපදිංචිය' : 'Student Registration'}</p>
             </div>
 
             {isSignUpSuccess ? (
               <div className="edu-success-box">
                 <CheckCircle2 size={44} className="edu-success-icon" />
-                <h3>Registration Complete!</h3>
+                <h3>{si ? 'ලියාපදිංචිය සම්පූර්ණයි!' : 'Registration Complete!'}</h3>
                 <p>{signUpFeedback}</p>
                 {linkedStudent && (
-                  <p className="edu-linked-id">Student ID: {linkedStudent.studentId || 'Assigned'}</p>
+                  <p className="edu-linked-id">{si ? 'ශිෂ්‍ය අංකය' : 'Student ID'}: {linkedStudent.studentId || 'Assigned'}</p>
                 )}
                 <p className="text-xs text-slate-500 mt-2">
                   <Clock size={14} className="inline mr-1" />
-                  Your account is pending approval. The administrator will review your enrollment and send you login credentials.
+                  {si
+                    ? 'ඔබගේ ගිණුම පරිපාලක අනුමැතිය සඳහා යොමු කර ඇත. අනුමත කළ පසු ඔබට පිවිසුම් තොරතුරු ලැබෙනු ඇත.'
+                    : 'Your account is pending approval. The administrator will review your enrollment and send you login credentials.'}
                 </p>
                 <Link to="/" className="mt-4 inline-block px-4 py-2 bg-white text-violet-700 rounded-lg font-semibold hover:bg-violet-50">
-                  Back to Home
+                  {si ? 'මුල් පිටුවට' : 'Back to Home'}
                 </Link>
               </div>
             ) : (
               <form className="edu-form" onSubmit={handleSignUpSubmit} noValidate>
                 <div className="edu-form-header">
-                  <h3>Create Student Account</h3>
-                  <p>Sign up is available for students only</p>
+                  <h3>{si ? 'නව ශිෂ්‍ය ගිණුමක් සාදන්න' : 'Create Student Account'}</h3>
+                  <p>{si ? 'ලියාපදිංචිය ශිෂ්‍යයින් සඳහා පමණි' : 'Sign up is available for students only'}</p>
                 </div>
 
                 {signUpErrors.form && (
@@ -658,12 +672,12 @@ export default function StudentRegisterPage() {
 
                 {/* Personal Information */}
                 <div className="edu-form-section">
-                  <h4 className="edu-section-title">Personal Information</h4>
+                  <h4 className="edu-section-title">{si ? 'පෞද්ගලික තොරතුරු' : 'Personal Information'}</h4>
 
                   <div className="edu-row-3">
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        First name
+                        {si ? 'මුල් නම' : 'First name'}
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.firstName ? 'has-error' : ''}`}>
                         <User size={16} className="edu-input-icon" />
@@ -673,7 +687,7 @@ export default function StudentRegisterPage() {
                           name="firstName"
                           value={signUpData.firstName}
                           onChange={handleSignUpChange}
-                          placeholder="First name"
+                          placeholder={si ? 'මුල් නම' : 'First name'}
                         />
                       </div>
                       {signUpErrors.firstName && (
@@ -683,7 +697,7 @@ export default function StudentRegisterPage() {
 
                     <div className="edu-input-group">
                       <label className="edu-field-label">
-                        Last name
+                        {si ? 'අවසන් නම' : 'Last name'}
                       </label>
                       <div className={`edu-input-wrap ${signUpErrors.lastName ? 'has-error' : ''}`}>
                         <User size={16} className="edu-input-icon" />
@@ -693,7 +707,7 @@ export default function StudentRegisterPage() {
                           name="lastName"
                           value={signUpData.lastName}
                           onChange={handleSignUpChange}
-                          placeholder="Last name"
+                          placeholder={si ? 'අවසන් නම' : 'Last name'}
                         />
                       </div>
                       {signUpErrors.lastName && (
@@ -702,7 +716,7 @@ export default function StudentRegisterPage() {
                     </div>
 
                     <div className="edu-input-group">
-                      <label className="edu-field-label">Contact number</label>
+                      <label className="edu-field-label">{si ? 'දුරකථන අංකය' : 'Contact number'}</label>
                       <div className="edu-input-wrap">
                         <Phone size={16} className="edu-input-icon" />
                         <input

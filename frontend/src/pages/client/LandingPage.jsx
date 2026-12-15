@@ -27,6 +27,8 @@ import {
   Smartphone,
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
+import LanguageToggle from '../../components/LanguageToggle';
+import { useLanguage } from '../../context/LanguageContext';
 import footerBg from '../../../footerbg.avif';
 import { getImageUrl } from '../../utils/imageUtils';
 
@@ -50,69 +52,136 @@ const getStreamColor = (stream) => {
 
 const ROTATING_WORDS = ['Commerce', 'Science', 'Technology', 'Arts', 'O/L & A/L'];
 
-const FEATURES = [
-  {
-    icon: Radio,
-    title: 'Live Online Classes (සජීවී පන්ති)',
-    text: 'ගෙදර ඉඳන්ම ගුරුවරයා එක්ක Live සම්බන්ධ වෙලා ප්‍රශ්න අහන්න, පාඩමක්වත් මගහරින්න එපා.',
-    tint: '#8B5CF6',
-  },
-  {
-    icon: MonitorPlay,
-    title: 'Recorded Lessons (පටිගත කළ පාඩම්)',
-    text: 'මගහැරුණු පන්ති ඕනෑම වෙලාවක නැවත බලන්න. Exam එකට කලින් ඔබේ වේගයෙන් revise කරන්න.',
-    tint: '#2563EB',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Secure Video Player (ආරක්ෂිත වීඩියෝ)',
-    text: 'Watermark සහ ආරක්ෂිත player එකක් හරහා ගුරුවරුන්ගේ පාඩම් විශ්වාසයෙන් නරඹන්න.',
-    tint: '#14B8A6',
-  },
-  {
-    icon: ChartLine,
-    title: 'Progress Tracking (ප්‍රගතිය බලන්න)',
-    text: 'ඔබ බලපු පාඩම්, attendance සහ exam marks එකම තැනකින් පහසුවෙන් බලාගන්න.',
-    tint: '#F97316',
-  },
-  {
-    icon: Bell,
-    title: 'Instant Updates (ක්ෂණික දැනුම්දීම්)',
-    text: 'පන්ති වේලාවන්, වෙනස්වීම් සහ වැදගත් නිවේදන එසැණින් ඔබ වෙත ලැබේ.',
-    tint: '#E11D74',
-  },
-  {
-    icon: Wallet,
-    title: 'Easy Payments (පහසු ගෙවීම්)',
-    text: 'මාසික පන්ති ගාස්තු සහ payment history එක කිසිම කරදරයක් නැතුව බලාගන්න.',
-    tint: '#0EA5E9',
-  },
-];
+const FEATURES_I18N = {
+  en: [
+    {
+      icon: Radio,
+      title: 'Live Online Classes',
+      text: 'Join live interactive classes from home, ask questions directly, and never miss a lesson.',
+      tint: '#8B5CF6',
+    },
+    {
+      icon: MonitorPlay,
+      title: 'Recorded Lessons',
+      text: 'Rewatch any missed class anytime and revise at your own pace before exams.',
+      tint: '#2563EB',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Secure Video Player',
+      text: 'Watch lessons safely with watermarked, protected streaming built for Sri Lankan data packages.',
+      tint: '#14B8A6',
+    },
+    {
+      icon: ChartLine,
+      title: 'Progress Tracking',
+      text: 'Track watched lessons, attendance, and exam marks in one clean dashboard.',
+      tint: '#F97316',
+    },
+    {
+      icon: Bell,
+      title: 'Instant Updates',
+      text: 'Receive class schedules, SMS alerts, and important announcements immediately.',
+      tint: '#E11D74',
+    },
+    {
+      icon: Wallet,
+      title: 'Easy Payments',
+      text: 'Upload monthly payment slips and track your fee status without any hassle.',
+      tint: '#0EA5E9',
+    },
+  ],
+  si: [
+    {
+      icon: Radio,
+      title: 'සජීවී ඔන්ලයින් පන්ති',
+      text: 'ගෙදර ඉඳන්ම ගුරුවරයා එක්ක Live සම්බන්ධ වෙලා ප්‍රශ්න අහන්න, පාඩමක්වත් මගහරින්න එපා.',
+      tint: '#8B5CF6',
+    },
+    {
+      icon: MonitorPlay,
+      title: 'පටිගත කළ පාඩම්',
+      text: 'මගහැරුණු පන්ති ඕනෑම වෙලාවක නැවත බලන්න. විභාගයට කලින් ඔබේ වේගයෙන් පුනරීක්ෂණය කරන්න.',
+      tint: '#2563EB',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'ආරක්ෂිත වීඩියෝ පද්ධතිය',
+      text: 'Watermark සහ ආරක්ෂිත player එකක් හරහා ගුරුවරුන්ගේ පාඩම් විශ්වාසයෙන් නරඹන්න.',
+      tint: '#14B8A6',
+    },
+    {
+      icon: ChartLine,
+      title: 'ප්‍රගතිය බලන්න',
+      text: 'ඔබ බලපු පාඩම්, පැමිණීම සහ විභාග ලකුණු එකම තැනකින් පහසුවෙන් බලාගන්න.',
+      tint: '#F97316',
+    },
+    {
+      icon: Bell,
+      title: 'ක්ෂණික දැනුම්දීම්',
+      text: 'පන්ති වේලාවන්, වෙනස්වීම් සහ වැදගත් නිවේදන එසැණින් SMS මගින් ඔබ වෙත ලැබේ.',
+      tint: '#E11D74',
+    },
+    {
+      icon: Wallet,
+      title: 'පහසු ගෙවීම්',
+      text: 'මාසික පන්ති ගාස්තු slip upload කරලා payment history එක කිසිම කරදරයක් නැතුව බලාගන්න.',
+      tint: '#0EA5E9',
+    },
+  ],
+};
 
-const STEPS = [
-  {
-    icon: UserPlus,
-    title: '1. Account එකක් හදන්න',
-    text: 'ඔබේ මූලික විස්තර දාලා විනාඩියෙන් register වෙන්න. කිසිම ලියකියවිලි කරදරයක් නෑ.',
-  },
-  {
-    icon: BookOpen,
-    title: '2. පන්තිය තෝරගන්න',
-    text: 'ඔබේ Grade එක, Subject එක හෝ Teacher අනුව අවශ්‍ය පන්ති තෝරගෙන enroll වෙන්න.',
-  },
-  {
-    icon: CalendarCheck,
-    title: '3. ඉගෙනීම අරඹන්න',
-    text: 'Approve වුණ ගමන් ඕනෑම device එකකින් Live පන්ති වලට සහ Recorded පාඩම් වලට සම්බන්ධ වෙන්න.',
-  },
-];
+const STEPS_I18N = {
+  en: [
+    {
+      icon: UserPlus,
+      title: '1. Create an Account',
+      text: 'Register in under a minute with your basic details — no paperwork required.',
+    },
+    {
+      icon: BookOpen,
+      title: '2. Choose Your Subjects',
+      text: 'Filter by Grade, A/L Stream, Subject, or Teacher and select your classes.',
+    },
+    {
+      icon: CalendarCheck,
+      title: '3. Start Learning',
+      text: 'Once approved, join Live Zoom classes and watch Recorded lessons from any device.',
+    },
+  ],
+  si: [
+    {
+      icon: UserPlus,
+      title: '1. ගිණුමක් සාදන්න',
+      text: 'ඔබේ මූලික විස්තර දාලා විනාඩියෙන් register වෙන්න. කිසිම ලියකියවිලි කරදරයක් නෑ.',
+    },
+    {
+      icon: BookOpen,
+      title: '2. විෂයයන් තෝරාගන්න',
+      text: 'ඔබේ Grade එක, Stream එක, විෂය හෝ ගුරුවරයා අනුව අවශ්‍ය පන්ති තෝරගෙන enroll වෙන්න.',
+    },
+    {
+      icon: CalendarCheck,
+      title: '3. ඉගෙනීම අරඹන්න',
+      text: 'Approve වුණ ගමන් ඕනෑම device එකකින් Live පන්ති වලට සහ Recorded පාඩම් වලට සම්බන්ධ වෙන්න.',
+    },
+  ],
+};
 
-const STATS = [
-  { value: 500, suffix: '+', label: 'සක්‍රිය සිසුන් (Students)' },
-  { value: 50, suffix: '+', label: 'ප්‍රවීණ ගුරුවරු (Teachers)' },
-  { value: 1000, suffix: '+', label: 'වීඩියෝ පාඩම් (Lessons)' },
-  { value: 24, suffix: '/7', label: 'ඕනෑම වෙලාවක පිවිසෙන්න' },
-];
+const STATS_I18N = {
+  en: [
+    { value: 500, suffix: '+', label: 'Active Students' },
+    { value: 50, suffix: '+', label: 'Expert Teachers' },
+    { value: 1000, suffix: '+', label: 'Video Lessons' },
+    { value: 24, suffix: '/7', label: 'Anytime Access' },
+  ],
+  si: [
+    { value: 500, suffix: '+', label: 'සක්‍රිය සිසුන්' },
+    { value: 50, suffix: '+', label: 'ප්‍රවීණ ගුරුවරු' },
+    { value: 1000, suffix: '+', label: 'වීඩියෝ පාඩම්' },
+    { value: 24, suffix: '/7', label: 'ඕනෑම වෙලාවක' },
+  ],
+};
 
 /* Reveal elements with [data-reveal] as they scroll into view */
 function useScrollReveal(deps = []) {
@@ -203,11 +272,11 @@ function RotatingWord() {
 
 function SectionHeading({ title, highlight, text, dark = false }) {
   return (
-    <div className="text-center max-w-2xl mx-auto mb-14" data-reveal>
-      <h2 className={`text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight leading-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
+    <div className="text-center max-w-2xl mx-auto mb-10" data-reveal>
+      <h2 className={`text-2xl sm:text-3xl lg:text-[2.25rem] font-extrabold tracking-tight leading-tight ${dark ? 'text-white' : 'text-slate-900'}`}>
         {title} <span className="ev-gradient-text sm:whitespace-nowrap">{highlight}</span>
       </h2>
-      {text && <p className={`mt-4 text-base sm:text-lg ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{text}</p>}
+      {text && <p className={`mt-2.5 text-sm sm:text-base ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{text}</p>}
     </div>
   );
 }
@@ -215,31 +284,37 @@ function SectionHeading({ title, highlight, text, dark = false }) {
 function TeacherCard({ teacher }) {
   const stream = getStreamColor(teacher.subjectStream);
   const name = teacher.nameWeb || teacher.name;
+  const initials = (name || 'T').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return (
-    <div className="ev-teacher-card flex-shrink-0 w-[300px] sm:w-[320px]" style={{ '--ring': stream.ring }}>
-      <div className="flex items-center gap-4">
-        <div className="relative w-[72px] h-[72px] flex-shrink-0">
-          <div className="absolute -inset-[2px] rounded-2xl" style={{ background: stream.accent }} />
-          <div className="relative w-full h-full rounded-2xl overflow-hidden bg-white">
+    <div
+      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-violet-200 transition-all duration-300 w-full h-full flex flex-col"
+      style={{ '--ring': stream.ring }}
+    >
+      <div className="flex items-center gap-3.5">
+        <div className="relative w-16 h-16 flex-shrink-0 rounded-2xl p-[2px]" style={{ background: `linear-gradient(135deg, ${stream.accent}, #7c3aed)` }}>
+          <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
             {getImageUrl(teacher.profileImage) ? (
-              <img src={getImageUrl(teacher.profileImage)} alt={name} className="w-full h-full object-cover" />
+              <img src={getImageUrl(teacher.profileImage)} alt={name} className="w-full h-full object-cover object-top" />
             ) : teacher.classLogo ? (
               <img src={getImageUrl(teacher.classLogo)} alt={`${name} class logo`} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: stream.soft }}>
-                <User className="w-8 h-8" style={{ color: stream.accent }} />
+              <div
+                className="w-full h-full flex items-center justify-center font-extrabold text-base tracking-tight"
+                style={{ background: `linear-gradient(135deg, ${stream.soft} 0%, #ffffff 100%)`, color: stream.accent }}
+              >
+                {initials}
               </div>
             )}
           </div>
         </div>
-        <div className="min-w-0">
-          <h3 className="font-bold text-slate-900 truncate flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold text-slate-900 text-[15px] leading-snug truncate flex items-center gap-1.5">
             <span className="truncate">{name}</span>
             <BadgeCheck className="w-4 h-4 flex-shrink-0 text-violet-600" />
           </h3>
           {teacher.subjectStream && (
             <span
-              className="inline-block mt-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full"
+              className="inline-block mt-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full"
               style={{ backgroundColor: stream.soft, color: stream.accent }}
             >
               {teacher.subjectStream}
@@ -247,102 +322,127 @@ function TeacherCard({ teacher }) {
           )}
         </div>
       </div>
-      {teacher.qualifications && (
-        <p className="mt-4 text-sm text-slate-600 line-clamp-2 min-h-[2.5rem]">{teacher.qualifications}</p>
-      )}
-      {!teacher.qualifications && teacher.bio && (
-        <p className="mt-4 text-sm text-slate-500 line-clamp-2 min-h-[2.5rem]">{teacher.bio}</p>
-      )}
-      {((Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0) || (teacher.subjects && teacher.subjects.length > 0)) && (
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {(Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0
+
+      <p className="mt-3.5 text-xs text-slate-600 leading-relaxed line-clamp-2 min-h-[2.25rem]">
+        {teacher.qualifications || teacher.bio || ''}
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {((Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0) || (teacher.subjects && teacher.subjects.length > 0)) &&
+          (Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0
             ? teacher.subjectNames
             : teacher.subjects.map((s) => s.name || s)
           ).slice(0, 3).map((subName) => (
-            <span key={subName} className="px-2.5 py-1 bg-violet-50 rounded-lg text-xs font-medium text-violet-700 border border-violet-100">
+            <span key={subName} className="px-2.5 py-0.5 bg-violet-50 rounded-md text-[11px] font-semibold text-violet-700 border border-violet-100">
               {subName}
             </span>
           ))}
-        </div>
-      )}
-      {Array.isArray(teacher.grades) && teacher.grades.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-2">
-          {teacher.grades.map((g) => (
-            <span key={g} className="px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-semibold text-slate-600">
-              {g}
-            </span>
-          ))}
-        </div>
-      )}
-      <Link to={`/teachers/${teacher._id}`} className="ev-teacher-btn mt-5">
-        View Profile &amp; Courses
-        <ArrowRight className="w-4 h-4" />
+        {Array.isArray(teacher.grades) && teacher.grades.slice(0, 3).map((g) => (
+          <span key={g} className="px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-semibold text-slate-600">
+            {g}
+          </span>
+        ))}
+      </div>
+
+      <Link
+        to={`/teachers/${teacher._id}`}
+        className="mt-auto pt-4"
+      >
+        <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-violet-600 text-slate-700 hover:text-white border border-slate-200/80 hover:border-violet-600 text-xs font-semibold transition-all duration-200">
+          View Profile &amp; Courses
+          <ArrowRight className="w-3.5 h-3.5" />
+        </span>
       </Link>
     </div>
   );
 }
 
-function CourseCard({ course, onEnroll, index }) {
-  const stream = getStreamColor(course.subjectId?.name);
+function CourseCard({ course, onEnroll, index, lang = 'en' }) {
+  const stream = getStreamColor(course.subjectId?.name || course.title);
+  const teacherPhoto = getImageUrl(course.teacherId?.profileImage || course.teacherId?.classLogo || '');
+  const teacherDisplay = course.teacherId?.nameWeb || course.teacherId?.name || (lang === 'si' ? 'Edvora ගුරුවරයා' : 'Edvora Teacher');
+  const subjectLabel = course.subjectId?.name || course.title;
   return (
-    <div className="ev-course-card group" data-reveal style={{ transitionDelay: `${Math.min(index, 5) * 70}ms` }}>
-      <div className="relative h-48 overflow-hidden">
+    <div
+      className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
+      data-reveal
+      style={{ transitionDelay: `${Math.min(index, 5) * 60}ms` }}
+    >
+      <div className="relative h-40 overflow-hidden">
         {course.thumbnail ? (
-          <img
-            src={course.thumbnail}
-            alt={course.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          />
+          <>
+            <img
+              src={getImageUrl(course.thumbnail)}
+              alt={course.title}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent" />
+          </>
         ) : (
           <div
-            className="w-full h-full flex items-center justify-center relative"
-            style={{ background: `radial-gradient(circle at 30% 20%, ${stream.soft} 0%, #ffffff 70%)` }}
+            className="w-full h-full relative flex flex-col justify-end p-4 overflow-hidden"
+            style={{
+              background: `linear-gradient(135deg, ${stream.accent} 0%, #1e1b4b 100%)`,
+            }}
           >
-            <div className="ev-course-placeholder" style={{ color: stream.accent }}>
-              <BookOpen className="w-10 h-10" />
+            <div
+              className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full opacity-15"
+              style={{ backgroundColor: '#ffffff' }}
+            />
+            <BookOpen className="absolute right-4 bottom-4 w-16 h-16 text-white/15 -rotate-12 transition-transform duration-500 group-hover:scale-110" />
+            <div className="relative z-10">
+              <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-white/75 mb-0.5">
+                {course.grade || 'Edvora'}
+              </span>
+              <p className="text-white font-extrabold text-lg leading-tight line-clamp-2 drop-shadow-xs">
+                {subjectLabel}
+              </p>
             </div>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-        <div className="absolute top-3 left-3 flex gap-2 flex-wrap">
+        <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap z-10">
           {course.grade && (
-            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full text-white shadow-md" style={{ backgroundColor: stream.accent }}>
+            <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-white/95 text-slate-900 shadow-sm backdrop-blur-xs">
               {course.grade}
             </span>
           )}
           {course.classType && (
-            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-white/95 text-emerald-700 shadow-md">
+            <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/95 text-white shadow-sm">
               {course.classType}
             </span>
           )}
         </div>
       </div>
-      <div className="p-6 flex flex-col flex-1">
+      <div className="p-4 flex flex-col flex-1">
         {course.subjectId && (
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: stream.accent }}>
-            <BookOpen className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: stream.accent }}>
+            <BookOpen className="w-3 h-3" />
             <span>{course.subjectId.name}</span>
           </div>
         )}
-        <h3 className="font-bold text-slate-900 text-lg leading-snug mb-2 group-hover:text-violet-700 transition-colors">{course.title}</h3>
-        <p className="text-sm text-slate-500 mb-5 line-clamp-2">{course.description}</p>
+        <h3 className="font-bold text-slate-900 text-base leading-snug mb-1 group-hover:text-violet-700 transition-colors">{course.title}</h3>
+        <p className="text-xs text-slate-500 mb-4 line-clamp-2 leading-relaxed">{course.description}</p>
         <div className="mt-auto">
-          <div className="flex items-center gap-3 pb-5 mb-5 border-b border-slate-100">
-            {course.teacherId?.profileImage ? (
-              <img src={course.teacherId.profileImage} alt={course.teacherId.name} className="w-9 h-9 rounded-full object-cover ring-2 ring-white shadow" />
+          <div className="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-100">
+            {teacherPhoto ? (
+              <img src={teacherPhoto} alt={teacherDisplay} className="w-8 h-8 rounded-full object-cover object-top ring-2 ring-violet-100 shadow-xs shrink-0" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-violet-50 flex items-center justify-center ring-2 ring-white shadow">
-                <User className="w-4 h-4 text-violet-500" />
+              <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center ring-2 ring-violet-100 shrink-0 text-xs font-bold text-violet-600">
+                {teacherDisplay.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Teacher</p>
-              <p className="text-sm font-semibold text-slate-700 truncate">{course.teacherId?.name || 'Edvora Teacher'}</p>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">{lang === 'si' ? 'ගුරුවරයා' : 'Teacher'}</p>
+              <p className="text-xs font-semibold text-slate-800 truncate">{teacherDisplay}</p>
             </div>
           </div>
-          <button type="button" onClick={() => onEnroll(course._id)} className="ev-enroll-btn">
-            Enroll Now
-            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+          <button
+            type="button"
+            onClick={() => onEnroll(course._id)}
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all"
+          >
+            {lang === 'si' ? 'ලියාපදිංචි වන්න' : 'Enroll Now'}
+            <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
           </button>
         </div>
       </div>
@@ -387,8 +487,9 @@ export default function LandingPage() {
 
   // Hide the page scrollbar while the landing page is shown (scrolling still works)
   useEffect(() => {
-    document.documentElement.classList.add('ev-no-scrollbar');
-    return () => document.documentElement.classList.remove('ev-no-scrollbar');
+    // ev-fluid scales the whole landing page up on large / high-resolution screens
+    document.documentElement.classList.add('ev-no-scrollbar', 'ev-fluid');
+    return () => document.documentElement.classList.remove('ev-no-scrollbar', 'ev-fluid');
   }, []);
 
   useEffect(() => {
@@ -462,19 +563,20 @@ export default function LandingPage() {
   const marqueeBase = teachers.length > 0 && teachers.length < 4 ? [...teachers, ...teachers, ...teachers] : teachers;
   const teachersForMarquee = [...marqueeBase, ...marqueeBase];
 
+  const { lang, t } = useLanguage();
   const navLinks = [
-    { id: 'features', label: 'Features' },
-    { id: 'teachers', label: 'Teachers' },
-    { id: 'courses', label: 'Courses' },
-    { id: 'how-it-works', label: 'How It Works' },
+    { id: 'features', label: lang === 'si' ? 'විශේෂාංග' : 'Features' },
+    { id: 'teachers', label: t('nav.teachers', 'Teachers') },
+    { id: 'courses', label: t('nav.courses', 'Courses') },
+    { id: 'how-it-works', label: t('nav.howItWorks', 'How It Works') },
   ];
 
   return (
-    <div lang="en" className="ev-landing min-h-screen bg-white text-slate-900 overflow-x-hidden">
+    <div lang={lang} className="ev-landing min-h-screen bg-white text-slate-900 overflow-x-hidden">
       {/* ===================== Header ===================== */}
       <header className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${scrolled ? 'ev-header-solid' : 'ev-header-clear'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-[72px]">
+          <div className="flex justify-between items-center h-[4.5rem]">
             <Link to="/" className="flex items-center gap-3 group">
               <img src={edvoraLogo} alt="Edvora" className="h-11 w-11 object-contain transition-transform duration-300 group-hover:scale-105" />
               <span className="text-xl font-extrabold tracking-tight text-white">
@@ -496,14 +598,15 @@ export default function LandingPage() {
             </nav>
 
             <div className="hidden sm:flex items-center gap-3">
+              <LanguageToggle variant="dark" />
               <Link
                 to="/student/login"
                 className="px-4 py-2 font-semibold rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors"
               >
-                Sign In
+                {t('nav.signIn', 'Sign In')}
               </Link>
               <Link to="/student/register" className="ev-btn-primary px-5 py-2.5 text-sm">
-                Sign Up
+                {t('nav.signUp', 'Sign Up')}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -532,12 +635,15 @@ export default function LandingPage() {
                 {l.label}
               </button>
             ))}
+            <div className="pt-2 flex justify-center">
+              <LanguageToggle variant="light" />
+            </div>
             <div className="grid grid-cols-2 gap-2 pt-3">
               <Link to="/student/login" className="text-center px-4 py-2.5 rounded-xl font-semibold text-violet-700 bg-violet-50">
-                Sign In
+                {t('nav.signIn', 'Sign In')}
               </Link>
               <Link to="/student/register" className="ev-btn-primary justify-center px-4 py-2.5 text-sm">
-                Sign Up
+                {t('nav.signUp', 'Sign Up')}
               </Link>
             </div>
           </div>
@@ -559,34 +665,50 @@ export default function LandingPage() {
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-16 items-center">
           {/* Copy */}
           <div className="text-center lg:text-left">
-            <h1 className="ev-fade-up text-4xl sm:text-5xl lg:text-[3.1rem] xl:text-[3.6rem] font-extrabold tracking-tight leading-[1.15] text-white" style={{ animationDelay: '0.1s' }}>
-              <span className="sm:whitespace-nowrap">Edvora සමඟ ඔබේ</span>
-              <br /> <RotatingWord /> ගමන
-              <br /> අදම අරඹන්න
+            <h1 className="ev-fade-up text-4xl sm:text-5xl lg:text-[3.1rem] xl:text-[3.5rem] font-extrabold tracking-tight leading-[1.15] text-white" style={{ animationDelay: '0.1s' }}>
+              {lang === 'si' ? (
+                <>
+                  <span className="sm:whitespace-nowrap">Edvora සමඟ ඔබේ</span>
+                  <br /> <RotatingWord /> ගමන
+                  <br /> අදම අරඹන්න
+                </>
+              ) : (
+                <>
+                  <span className="sm:whitespace-nowrap">Start Your</span>{' '}
+                  <RotatingWord />
+                  <br /> Learning Journey
+                  <br /> with Edvora
+                </>
+              )}
             </h1>
 
-            <p className="ev-fade-up mt-6 text-lg sm:text-xl text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style={{ animationDelay: '0.2s' }}>
-              ලංකාවේ හොඳම ගුරුවරුන්ගෙන් Online ඉගෙන ගන්න. Live පන්ති, Recorded පාඩම් සහ ඔබේ ප්‍රගතිය එකම තැනකින්, ඕනෑම තැනක සිට බලාගන්න.
+            <p className="ev-fade-up mt-5 text-base sm:text-lg text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed" style={{ animationDelay: '0.2s' }}>
+              {lang === 'si'
+                ? 'ලංකාවේ හොඳම ගුරුවරුන්ගෙන් Online ඉගෙන ගන්න. Live පන්ති, Recorded පාඩම් සහ ඔබේ ප්‍රගතිය එකම තැනකින්, ඕනෑම තැනක සිට බලාගන්න.'
+                : 'Learn online from Sri Lanka’s top educators. Join live Zoom classes, watch recorded lessons, and track your progress anywhere, anytime.'}
             </p>
 
-            <div className="ev-fade-up mt-10 flex flex-col sm:flex-row justify-center lg:justify-start gap-4" style={{ animationDelay: '0.3s' }}>
+            <div className="ev-fade-up mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3.5" style={{ animationDelay: '0.3s' }}>
               <Link to="/student/register" className="ev-btn-primary ev-btn-lg">
-                නොමිලේ ලියාපදිංචි වන්න
+                {lang === 'si' ? 'නොමිලේ ලියාපදිංචි වන්න' : 'Register Free'}
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <button type="button" onClick={() => scrollToId('courses')} className="ev-btn-glass ev-btn-lg">
                 <PlayCircle className="w-5 h-5" />
-                පාඨමාලා බලන්න
+                {lang === 'si' ? 'පාඨමාලා බලන්න' : 'Browse Courses'}
               </button>
             </div>
 
-            <div className="ev-fade-up mt-10 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-3 text-sm text-slate-300" style={{ animationDelay: '0.4s' }}>
-              {['ප්‍රවීණ ගුරුවරු (Qualified Teachers)', 'ඕනෑම Device එකකින්', 'ආරක්ෂිත වීඩියෝ පාඩම්'].map((t) => (
-                <span key={t} className="inline-flex items-center gap-2">
+            <div className="ev-fade-up mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-3 text-sm text-slate-300" style={{ animationDelay: '0.4s' }}>
+              {(lang === 'si'
+                ? ['ප්‍රවීණ ගුරුවරු', 'ඕනෑම Device එකකින්', 'ආරක්ෂිත වීඩියෝ පාඩම්']
+                : ['Qualified Teachers', 'Any Device Access', 'Protected Video Lessons']
+              ).map((item) => (
+                <span key={item} className="inline-flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full bg-emerald-400/15 flex items-center justify-center">
                     <Check className="w-3 h-3 text-emerald-300" />
                   </span>
-                  {t}
+                  {item}
                 </span>
               ))}
             </div>
@@ -630,9 +752,9 @@ export default function LandingPage() {
         </div>
 
         {/* Stats */}
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
           <div className="ev-stats grid grid-cols-2 md:grid-cols-4" data-reveal>
-            {STATS.map((s) => (
+            {(STATS_I18N[lang] || STATS_I18N.en).map((s) => (
               <div key={s.label} className="ev-stat">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white">
                   <CountUp end={s.value} suffix={s.suffix} />
@@ -649,23 +771,25 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== Features ===================== */}
-      <section id="features" className="relative py-24 bg-white scroll-mt-20">
+      <section id="features" className="relative py-16 bg-white scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="Everything you need to"
-            highlight="learn better"
-            text="A complete learning experience built for Sri Lankan students, teachers and parents."
+            title={lang === 'si' ? 'හොඳින් ඉගෙන ගැනීමට' : 'Everything you need to'}
+            highlight={lang === 'si' ? 'අවශ්‍ය සියල්ල' : 'learn better'}
+            text={lang === 'si'
+              ? 'ශ්‍රී ලාංකික සිසුන්, ගුරුවරුන් සහ දෙමාපියන් සඳහාම නිර්මාණය කළ සම්පූර්ණ ඉගෙනුම් අත්දැකීම.'
+              : 'A complete learning experience built for Sri Lankan students, teachers, and parents.'}
           />
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {FEATURES.map((f, i) => {
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {(FEATURES_I18N[lang] || FEATURES_I18N.en).map((f, i) => {
               const Icon = f.icon;
               return (
-                <div key={f.title} className="ev-feature group" data-reveal style={{ transitionDelay: `${i * 80}ms`, '--tint': f.tint }}>
+                <div key={f.title} className="ev-feature group" data-reveal style={{ transitionDelay: `${i * 60}ms`, '--tint': f.tint }}>
                   <div className="ev-feature-icon">
-                    <Icon className="w-6 h-6" />
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="mt-6 text-xl font-bold text-slate-900">{f.title}</h3>
-                  <p className="mt-2 text-slate-600 leading-relaxed">{f.text}</p>
+                  <h3 className="mt-4 text-base font-bold text-slate-900">{f.title}</h3>
+                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{f.text}</p>
                 </div>
               );
             })}
@@ -674,13 +798,15 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== Teachers ===================== */}
-      <section id="teachers" className="relative py-24 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
+      <section id="teachers" className="relative py-16 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
         <div className="ev-dots absolute inset-0 opacity-60" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="Meet our"
-            highlight="expert teachers"
-            text="Browse teachers by subject and grade (Grade 6–10, O/L, A/L)."
+            title={lang === 'si' ? 'අපගේ ප්‍රවීණ' : 'Meet our'}
+            highlight={lang === 'si' ? 'ගුරු මණ්ඩලය' : 'expert teachers'}
+            text={lang === 'si'
+              ? 'විෂය සහ ශ්‍රේණිය (Grade 6–10, O/L, A/L) අනුව ගුරුවරුන් සොයන්න.'
+              : 'Browse teachers by subject and grade (Grade 6–10, O/L, A/L).'}
           />
 
           {/* Teacher Filters */}
@@ -776,7 +902,7 @@ export default function LandingPage() {
                 {loading ? (
                   <div className="flex gap-6 justify-center">
                     {[0, 1, 2].map((i) => (
-                      <div key={i} className="w-[320px] h-56 rounded-3xl ev-shimmer hidden md:block first:block" />
+                      <div key={i} className="w-[20rem] h-56 rounded-3xl ev-shimmer hidden md:block first:block" />
                     ))}
                   </div>
                 ) : teachers.length === 0 ? (
@@ -797,7 +923,7 @@ export default function LandingPage() {
                     <p className="mt-1 text-sm text-slate-500">Try a different subject or grade.</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center items-stretch">
                     {filteredTeachers.map((teacher) => (
                       <TeacherCard key={teacher._id} teacher={teacher} />
                     ))}
@@ -810,12 +936,14 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== Courses ===================== */}
-      <section id="courses" className="relative py-24 bg-white scroll-mt-20">
+      <section id="courses" className="relative py-16 bg-white scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            title="Discover your"
-            highlight="next course"
-            text="Find the perfect class by grade, subject or teacher and enroll in minutes."
+            title={lang === 'si' ? 'ඔබේ ඊළඟ' : 'Discover your'}
+            highlight={lang === 'si' ? 'පාඨමාලාව තෝරන්න' : 'next course'}
+            text={lang === 'si'
+              ? 'ශ්‍රේණිය, විෂය හෝ ගුරුවරයා අනුව ඔබට ගැළපෙන පන්තිය පහසුවෙන් සොයාගන්න.'
+              : 'Find the perfect class by grade, subject or teacher and enroll in minutes.'}
           />
 
           {/* Filters */}
@@ -888,9 +1016,9 @@ export default function LandingPage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {courses.map((course, i) => (
-                <CourseCard key={course._id} course={course} onEnroll={handleEnroll} index={i} />
+                <CourseCard key={course._id} course={course} onEnroll={handleEnroll} index={i} lang={lang} />
               ))}
             </div>
           )}
@@ -898,21 +1026,32 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== How it works ===================== */}
-      <section id="how-it-works" className="relative py-24 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
+      <section id="how-it-works" className="relative py-14 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading title="Start learning in" highlight="three simple steps" />
-          <div className="relative grid md:grid-cols-3 gap-10 md:gap-6">
-            <div className="ev-steps-line hidden md:block" />
-            {STEPS.map((s, i) => {
+          <SectionHeading
+            title={lang === 'si' ? 'පියවර 3කින්' : 'Start learning in'}
+            highlight={lang === 'si' ? 'ඉගෙනීම අරඹන්න' : 'three simple steps'}
+          />
+          <div className="grid md:grid-cols-3 gap-5">
+            {(STEPS_I18N[lang] || STEPS_I18N.en).map((s, i) => {
               const Icon = s.icon;
               return (
-                <div key={s.title} className="relative text-center px-4" data-reveal style={{ transitionDelay: `${i * 150}ms` }}>
-                  <div className="ev-step-icon mx-auto">
-                    <Icon className="w-7 h-7" />
-                    <span className="ev-step-num">{i + 1}</span>
+                <div
+                  key={s.title}
+                  className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md hover:border-violet-200 transition-all text-left flex flex-col"
+                  data-reveal
+                  style={{ transitionDelay: `${i * 100}ms` }}
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="text-xs font-extrabold tracking-widest uppercase text-violet-500 bg-violet-50 px-2.5 py-1 rounded-full">
+                      0{i + 1}
+                    </span>
                   </div>
-                  <h3 className="mt-6 text-xl font-bold text-slate-900">{s.title}</h3>
-                  <p className="mt-2 text-slate-600 leading-relaxed max-w-xs mx-auto">{s.text}</p>
+                  <h3 className="text-base font-bold text-slate-900">{s.title}</h3>
+                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{s.text}</p>
                 </div>
               );
             })}
@@ -921,25 +1060,30 @@ export default function LandingPage() {
       </section>
 
       {/* ===================== CTA ===================== */}
-      <section className="relative py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="ev-cta relative overflow-hidden rounded-[2rem] px-6 py-16 sm:px-16 text-center" data-reveal>
-            <div className="ev-grid absolute inset-0 opacity-50" />
+      <section className="relative py-14 bg-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="ev-cta relative overflow-hidden rounded-3xl px-6 py-10 sm:px-12 text-center shadow-xl" data-reveal>
+            <div className="ev-grid absolute inset-0 opacity-40" />
             <div className="relative z-10">
-              <GraduationCap className="w-14 h-14 mx-auto text-white/90 ev-float-a" />
-              <h2 className="mt-6 text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
-                Your best results start today
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white/90 text-xs font-semibold mb-4 backdrop-blur-xs">
+                <GraduationCap className="w-4 h-4" />
+                <span>Edvora LMS</span>
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                {lang === 'si' ? 'ඔබේ විශිෂ්ට ප්‍රතිඵල අදම අරඹන්න' : 'Your best results start today'}
               </h2>
-              <p className="mt-4 text-lg text-white/80 max-w-2xl mx-auto">
-                Join hundreds of students already learning with Sri Lanka&apos;s top teachers on Edvora.
+              <p className="mt-2.5 text-sm sm:text-base text-white/80 max-w-xl mx-auto">
+                {lang === 'si'
+                  ? 'ශ්‍රී ලංකාවේ ප්‍රවීණ ගුරුවරුන් සමඟ Edvora හි ඉගෙන ගන්නා සිසුන් සමඟ ඔබත් එක්වන්න.'
+                  : "Join hundreds of students already learning with Sri Lanka's top teachers on Edvora."}
               </p>
-              <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
                 <Link to="/student/register" className="ev-btn-white ev-btn-lg">
-                  Create Free Account
+                  {lang === 'si' ? 'නොමිලේ ගිණුමක් හදන්න' : 'Create Free Account'}
                   <ArrowRight className="w-5 h-5" />
                 </Link>
                 <Link to="/student/login" className="ev-btn-glass ev-btn-lg">
-                  I already have an account
+                  {lang === 'si' ? 'මට දැනටමත් ගිණුමක් ඇත' : 'I already have an account'}
                 </Link>
               </div>
             </div>
@@ -1016,6 +1160,12 @@ export default function LandingPage() {
       </footer>
 
       <style>{`
+        /* Responsive scaling: everything on this page is sized in rem, so growing the
+           root font size on wide screens scales text, spacing and the content width
+           together instead of leaving a small block in the middle of a big monitor. */
+        html.ev-fluid { font-size: 16px; }
+        @media (min-width: 1700px) { html.ev-fluid { font-size: clamp(16px, 0.94vw, 30px); } }
+        html.ev-fluid body { overflow-x: hidden; }
         html.ev-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         html.ev-no-scrollbar::-webkit-scrollbar, html.ev-no-scrollbar body::-webkit-scrollbar { display: none; width: 0; height: 0; }
         .ev-landing { font-family: var(--app-font, 'Plus Jakarta Sans', 'Noto Sans Sinhala', system-ui, sans-serif); }
@@ -1127,18 +1277,18 @@ export default function LandingPage() {
 
         /* Features */
         .ev-feature {
-          position: relative; padding: 2rem; border-radius: 1.5rem; background: #fff; border: 1px solid #EEF0F6; overflow: hidden;
-          transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease, border-color .4s ease;
+          position: relative; padding: 1.35rem; border-radius: 1.15rem; background: #fff; border: 1px solid #EEF0F6; overflow: hidden;
+          transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, border-color .35s ease;
         }
         .ev-feature::before {
           content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease;
-          background: radial-gradient(500px circle at 0% 0%, color-mix(in srgb, var(--tint) 10%, transparent), transparent 60%);
+          background: radial-gradient(400px circle at 0% 0%, color-mix(in srgb, var(--tint) 9%, transparent), transparent 60%);
         }
-        .ev-feature.ev-in:hover { transform: translateY(-8px); box-shadow: 0 30px 60px -25px color-mix(in srgb, var(--tint) 45%, transparent); border-color: color-mix(in srgb, var(--tint) 30%, #fff); }
+        .ev-feature.ev-in:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -22px color-mix(in srgb, var(--tint) 40%, transparent); border-color: color-mix(in srgb, var(--tint) 30%, #fff); }
         .ev-feature:hover::before { opacity: 1; }
         .ev-feature > * { position: relative; }
         .ev-feature-icon {
-          width: 3.5rem; height: 3.5rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; color: #fff;
+          width: 2.75rem; height: 2.75rem; border-radius: .85rem; display: flex; align-items: center; justify-content: center; color: #fff;
           background: var(--tint); transition: transform .3s ease;
         }
         .ev-feature:hover .ev-feature-icon { transform: translateY(-2px); }
@@ -1150,37 +1300,37 @@ export default function LandingPage() {
         .ev-marquee:hover .ev-marquee-track { animation-play-state: paused; }
         @keyframes ev-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.75rem)); } }
         .ev-teacher-card {
-          background: #fff; border-radius: 1.5rem; padding: 1.5rem; border: 1px solid #ECE8F8;
-          box-shadow: 0 10px 30px -18px rgba(76,29,149,0.35); transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease;
+          background: #fff; border-radius: 1.15rem; padding: 1.15rem; border: 1px solid #ECE8F8;
+          box-shadow: 0 8px 24px -16px rgba(76,29,149,0.3); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease;
         }
-        .ev-teacher-card:hover { transform: translateY(-6px); box-shadow: 0 28px 50px -20px var(--ring); }
+        .ev-teacher-card:hover { transform: translateY(-4px); box-shadow: 0 22px 42px -20px var(--ring); }
         .ev-teacher-btn {
-          width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .7rem 1rem; border-radius: .85rem;
-          font-weight: 700; font-size: .9rem; color: #5B21B6; background: #F3EEFF; transition: all .3s ease;
+          width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .6rem .9rem; border-radius: .75rem;
+          font-weight: 700; font-size: .82rem; color: #5B21B6; background: #F3EEFF; transition: all .3s ease;
         }
         .ev-teacher-btn:hover { color: #fff; background: linear-gradient(135deg,#7C3AED,#2563EB); }
 
         /* Courses */
-        .ev-filter-bar { padding: .75rem; border-radius: 1.4rem; background: #fff; border: 1px solid #ECEAF5; box-shadow: 0 20px 50px -30px rgba(76,29,149,0.35); }
+        .ev-filter-bar { padding: .65rem; border-radius: 1.15rem; background: #fff; border: 1px solid #ECEAF5; box-shadow: 0 16px 40px -28px rgba(76,29,149,0.3); }
         .ev-input {
-          width: 100%; height: 3.25rem; padding-left: 1rem; padding-right: 1rem; border-radius: .95rem; border: 1px solid #E5E7EB; background: #FAFAFD;
-          font-weight: 500; color: #1E293B; outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
+          width: 100%; height: 2.85rem; padding-left: 1rem; padding-right: 1rem; border-radius: .8rem; border: 1px solid #E5E7EB; background: #FAFAFD;
+          font-size: .875rem; font-weight: 500; color: #1E293B; outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
         }
-        .ev-input.pl-12 { padding-left: 3rem; }
-        .ev-input:focus { border-color: #8B5CF6; background: #fff; box-shadow: 0 0 0 4px rgba(139,92,246,0.15); }
+        .ev-input.pl-12 { padding-left: 2.75rem; }
+        .ev-input:focus { border-color: #8B5CF6; background: #fff; box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
         .ev-course-card {
-          display: flex; flex-direction: column; background: #fff; border-radius: 1.5rem; overflow: hidden; border: 1px solid #EEF0F6;
-          box-shadow: 0 10px 30px -20px rgba(15,23,42,0.25);
-          transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease, border-color .4s ease;
+          display: flex; flex-direction: column; background: #fff; border-radius: 1.15rem; overflow: hidden; border: 1px solid #EEF0F6;
+          box-shadow: 0 8px 24px -18px rgba(15,23,42,0.22);
+          transition: opacity .8s cubic-bezier(.2,.8,.2,1), transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, border-color .35s ease;
         }
-        .ev-course-card.ev-in:hover { transform: translateY(-10px); box-shadow: 0 35px 60px -25px rgba(91,33,182,0.4); border-color: #DDD3FB; }
+        .ev-course-card.ev-in:hover { transform: translateY(-5px); box-shadow: 0 24px 48px -22px rgba(91,33,182,0.35); border-color: #DDD3FB; }
         .ev-course-placeholder {
-          width: 5.5rem; height: 5.5rem; border-radius: 1.5rem; background: #fff; border: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: center;
-          transition: transform .6s cubic-bezier(.2,.8,.2,1);
+          width: 4.25rem; height: 4.25rem; border-radius: 1.1rem; background: #fff; border: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: center;
+          transition: transform .5s cubic-bezier(.2,.8,.2,1);
         }
-        .ev-course-card:hover .ev-course-placeholder { transform: translateY(-3px); }
+        .ev-course-card:hover .ev-course-placeholder { transform: translateY(-2px); }
         .ev-enroll-btn {
-          width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .85rem 1rem; border-radius: .95rem;
+          width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .65rem .9rem; border-radius: .75rem;
           font-weight: 700; color: #fff; background: #EA580C;
           transition: transform .25s ease, background .25s ease;
         }

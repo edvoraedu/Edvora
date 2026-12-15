@@ -237,7 +237,7 @@ export const getPublicCourses = async (req, res) => {
 
     const courses = await Course.find(query)
       .populate('subjectId', 'name grade code')
-      .populate('teacherId', 'name nameSinhala profileImage qualifications subjectStream')
+      .populate('teacherId', 'name nameWeb nameSinhala profileImage classLogo qualifications subjectStream')
       .sort({ createdAt: -1 });
 
     res.status(200).json({

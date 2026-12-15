@@ -11,6 +11,7 @@ const gradeSubjectSchema = new mongoose.Schema({
   monthlyFee: { type: Number, min: 0, default: 0 },
   // A/L only: the stream(s) this subject belongs to (e.g. Physical Science, Commerce)
   streams: [{ type: String, trim: true }],
+  thumbnail: { type: String, trim: true, default: '' },
   status: { type: String, enum: ['active', 'inactive'], default: 'active' }
 }, { timestamps: true });
 

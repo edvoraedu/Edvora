@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
+import { useLanguage } from '../../context/LanguageContext';
+import LanguageToggle from '../../components/LanguageToggle';
 
 const SuperAdminLoginPage = () => {
   const navigate = useNavigate();
+  const { lang } = useLanguage();
+  const si = lang === 'si';
   const [email, setEmail] = useState('edvoraeduofficial@gmail.com');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -74,6 +78,9 @@ const SuperAdminLoginPage = () => {
         backdropFilter: 'blur(16px)'
       }}>
         {/* Header Badge */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+          <LanguageToggle variant="dark" />
+        </div>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div style={{
             width: '60px',
@@ -91,10 +98,10 @@ const SuperAdminLoginPage = () => {
             </svg>
           </div>
           <h1 style={{ fontSize: '1.55rem', fontWeight: 800, margin: '0 0 0.35rem 0', color: '#ffffff' }}>
-            Owner Executive Portal
+            {si ? 'ප්‍රධාන පරිපාලක පිවිසුම' : 'Owner Executive Portal'}
           </h1>
           <p style={{ margin: 0, fontSize: '0.85rem', color: '#EDE5F5' }}>
-            LMS-EDVORA • Super Admin Access
+            {si ? 'LMS-EDVORA • ප්‍රධාන පරිපාලක ප්‍රවේශය' : 'LMS-EDVORA • Super Admin Access'}
           </p>
         </div>
 

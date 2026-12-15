@@ -3,8 +3,10 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, GraduationCap } from 'lucide-react';
 import { TEACHER_NAV } from './navConfig';
 import edvoraLogo from '../images/logo.jpg';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function TeacherSidebar({ collapsed }) {
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [openGroups, setOpenGroups] = useState(() => {
@@ -72,7 +74,7 @@ export default function TeacherSidebar({ collapsed }) {
                 title={collapsed ? group.title : undefined}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                {!collapsed && <span className="truncate text-[13px]">{t(`teacher.nav.${group.id}`, group.title)}</span>}
               </NavLink>
             );
           }
@@ -92,7 +94,7 @@ export default function TeacherSidebar({ collapsed }) {
                     ? 'bg-[#352052] text-white font-semibold'
                     : 'text-[#EDE5F5]/85 hover:bg-[#352052] hover:text-white'
                 }`}
-                title={collapsed ? group.title : undefined}
+                title={collapsed ? t(`teacher.nav.${group.id}`, group.title) : undefined}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon
@@ -100,7 +102,7 @@ export default function TeacherSidebar({ collapsed }) {
                       isGroupActive ? 'text-[#C4B5FD]' : 'text-[#C4B5FD]/70'
                     }`}
                   />
-                  {!collapsed && <span className="truncate text-[13px]">{group.title}</span>}
+                  {!collapsed && <span className="truncate text-[13px]">{t(`teacher.nav.${group.id}`, group.title)}</span>}
                 </div>
                 {!collapsed &&
                   (isOpen ? (
