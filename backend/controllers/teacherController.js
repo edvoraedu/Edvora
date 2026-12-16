@@ -963,7 +963,7 @@ export const getTeacherStudents = async (req, res) => {
     }
 
     const students = await Student.find({ $or: orClauses })
-      .select('name studentId email grade mobile whatsappNumber birthday createdAt status subject subjects enrolledSubjects guardianName guardianTelephone guardianRelationship parentName parentPhone')
+      .select('name studentId email grade mobile whatsappNumber birthday createdAt status studentMode subject subjects enrolledSubjects guardianName guardianTelephone guardianRelationship parentName parentPhone')
       .sort({ name: 1 })
       .lean();
 
@@ -1001,14 +1001,15 @@ export const getTeacherStudents = async (req, res) => {
         Number(courses.find((c) => c.subjectId && subjectIds.includes(String(c.subjectId)))?.price) ||
         0;
 
-      const stuPayments = payments.filter((p) => String(p.studentId) === sid);
+      const isPhysical = s.studentMode === 'physical';
+      const stuPayments = isPhysical ? [] : payments.filter((p) => String(p.studentId) === sid);
       const monthPayments = stuPayments.filter((p) => p.billingMonth === currentMonth);
       const paidThisMonth = monthPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const totalPaidEver = stuPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const effectivePaid = paidThisMonth > 0 ? paidThisMonth : (stuPayments[0] ? Number(stuPayments[0].amount) || 0 : 0);
-      const totalFee = feeFromSubject > 0 ? feeFromSubject : effectivePaid;
-      const balanceFee = Math.max(0, totalFee - effectivePaid);
-      const lastPaidDate = stuPayments[0]?.createdAt ? fmtDate(stuPayments[0].createdAt) : '—';
+      const totalFee = isPhysical ? 0 : (feeFromSubject > 0 ? feeFromSubject : effectivePaid);
+      const balanceFee = isPhysical ? 0 : Math.max(0, totalFee - effectivePaid);
+      const lastPaidDate = isPhysical ? 'Offline (Physical)' : (stuPayments[0]?.createdAt ? fmtDate(stuPayments[0].createdAt) : '—');
 
       return {
         _id: s._id,
@@ -1021,11 +1022,13 @@ export const getTeacherStudents = async (req, res) => {
         dob: fmtDate(s.birthday),
         joinDate: fmtDate(s.createdAt),
         className: studentCourseMap.get(sid) || matchedSubject,
+        studentMode: isPhysical ? 'physical' : 'online',
+        financialsManagedOffline: isPhysical,
         status: s.status === 'inactive' || s.status === 'suspended' ? 'Inactive' : 'Active',
         attendance: '—',
         avgMark: '—',
         totalFee,
-        paidFee: totalPaidEver || effectivePaid,
+        paidFee: isPhysical ? 0 : (totalPaidEver || effectivePaid),
         balanceFee,
         overdueDays: 0,
         lastPaidDate,
@@ -1051,6 +1054,112 @@ export const getTeacherStudents = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// @desc    Get pending course enrollment requests for teacher's courses
+// @route   GET /api/teacher/enrollments/pending
+// @access  Private (Teacher)
+export const getTeacherPendingEnrollments = async (req, res) => {
+  try {
+    const teacherId = req.teacher._id;
+    const courses = await Course.find({ teacherId }).select('_id title grade').lean();
+    const courseIds = courses.map((c) => c._id);
+    if (courseIds.length === 0) {
+      return res.status(200).json({ success: true, count: 0, data: [] });
+    }
+
+    const pending = await CourseEnrollment.find({
+      courseId: { $in: courseIds },
+      status: { $regex: /^pending$/i }
+    })
+      .populate('studentId', 'name studentId email mobile whatsappNumber grade studentMode registrationStatus')
+      .populate('courseId', 'title grade')
+      .sort({ enrolledAt: -1 })
+      .lean();
+
+    const data = pending
+      .filter((e) => e.studentId && e.courseId)
+      .map((e) => ({
+        _id: e._id,
+        status: e.status,
+        paymentRequired: e.paymentRequired !== false,
+        notes: e.notes || '',
+        enrolledAt: e.enrolledAt,
+        course: {
+          _id: e.courseId._id,
+          title: e.courseId.title,
+          grade: e.courseId.grade || ''
+        },
+        student: {
+          _id: e.studentId._id,
+          name: e.studentId.name,
+          studentId: e.studentId.studentId,
+          email: e.studentId.email || '',
+          phone: e.studentId.mobile || e.studentId.whatsappNumber || '',
+          grade: e.studentId.grade || '',
+          studentMode: e.studentId.studentMode || 'online',
+          registrationStatus: e.studentId.registrationStatus || 'Pending'
+        }
+      }));
+
+    res.status(200).json({ success: true, count: data.length, data });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Approve a pending enrollment for one of teacher's courses
+// @route   PUT /api/teacher/enrollments/:enrollmentId/approve
+// @access  Private (Teacher)
+export const approveTeacherEnrollment = async (req, res) => {
+  try {
+    const teacherId = req.teacher._id;
+    const enrollment = await CourseEnrollment.findById(req.params.enrollmentId).populate('courseId', 'teacherId title');
+    if (!enrollment || !enrollment.courseId) {
+      return res.status(404).json({ success: false, message: 'Enrollment request not found' });
+    }
+    if (String(enrollment.courseId.teacherId) !== String(teacherId)) {
+      return res.status(403).json({ success: false, message: 'You can only approve enrollments for your own courses' });
+    }
+
+    enrollment.status = 'approved';
+    enrollment.approvedAt = new Date();
+    enrollment.rejectionReason = '';
+    await enrollment.save();
+
+    await Course.updateOne(
+      { _id: enrollment.courseId._id },
+      { $addToSet: { enrolledStudents: enrollment.studentId } }
+    );
+
+    res.status(200).json({ success: true, message: 'Enrollment approved', data: enrollment });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Reject a pending enrollment for one of teacher's courses
+// @route   PUT /api/teacher/enrollments/:enrollmentId/reject
+// @access  Private (Teacher)
+export const rejectTeacherEnrollment = async (req, res) => {
+  try {
+    const teacherId = req.teacher._id;
+    const enrollment = await CourseEnrollment.findById(req.params.enrollmentId).populate('courseId', 'teacherId title');
+    if (!enrollment || !enrollment.courseId) {
+      return res.status(404).json({ success: false, message: 'Enrollment request not found' });
+    }
+    if (String(enrollment.courseId.teacherId) !== String(teacherId)) {
+      return res.status(403).json({ success: false, message: 'You can only reject enrollments for your own courses' });
+    }
+
+    enrollment.status = 'rejected';
+    enrollment.rejectionReason = String(req.body?.reason || '').trim().slice(0, 300);
+    await enrollment.save();
+
+    res.status(200).json({ success: true, message: 'Enrollment rejected', data: enrollment });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 

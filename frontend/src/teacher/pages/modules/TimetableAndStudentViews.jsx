@@ -358,6 +358,15 @@ function TeacherScheduledClassesView() {
                       >
                         {stu.status}
                       </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          stu.studentMode === 'physical'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-sky-50 text-sky-700 border border-sky-200'
+                        }`}
+                      >
+                        {stu.studentMode === 'physical' ? 'Physical' : 'Online'}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
                       {stu.phone && (
@@ -390,12 +399,21 @@ function TeacherScheduledClassesView() {
                 <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
-                    <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      Rs. {balanceFee.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
-                    </div>
+                    {stu.studentMode === 'physical' ? (
+                      <>
+                        <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
+                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          Rs. {balanceFee.toLocaleString()}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
@@ -441,32 +459,40 @@ function TeacherScheduledClassesView() {
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                          stu.studentMode === 'physical'
+                            ? 'bg-indigo-50 text-indigo-700'
+                            : isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        {isFeePaid ? 'Paid' : 'Pending'}
+                        {stu.studentMode === 'physical' ? 'Offline (Physical)' : isFeePaid ? 'Paid' : 'Pending'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
-                      <div>
-                        <div className="text-slate-400">Total Fee</div>
-                        <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                    {stu.studentMode === 'physical' ? (
+                      <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-900">
+                        Physical student — admission and class fees are paid offline at the institute and are <strong>NOT</strong> managed in this system.
                       </div>
-                      <div>
-                        <div className="text-slate-400">Paid Amount</div>
-                        <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400">Balance Due</div>
-                        <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
-                          Rs. {balanceFee.toLocaleString()}
+                    ) : (
+                      <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                        <div>
+                          <div className="text-slate-400">Total Fee</div>
+                          <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Paid Amount</div>
+                          <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Balance Due</div>
+                          <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
+                            Rs. {balanceFee.toLocaleString()}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Last Paid Date</div>
+                          <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-slate-400">Last Paid Date</div>
-                        <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 md:col-span-2">
@@ -853,6 +879,9 @@ export function StudentsView({ subtab }) {
   const [classFilter, setClassFilter] = useState('All Classes');
   const [gradeFilter, setGradeFilter] = useState('All Grades');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [modeFilter, setModeFilter] = useState('All Modes');
+  const [pendingEnrollments, setPendingEnrollments] = useState([]);
+  const [enrollmentActionId, setEnrollmentActionId] = useState(null);
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupOpen, setLookupOpen] = useState(false);
   const [recentIds, setRecentIds] = useState([]);
@@ -877,8 +906,43 @@ export function StudentsView({ subtab }) {
       .finally(() => {
         if (active) setLoadingStudents(false);
       });
+    staffApi('/teacher/enrollments/pending')
+      .then((res) => {
+        if (!active) return;
+        setPendingEnrollments(res.data || []);
+      })
+      .catch(() => {});
     return () => { active = false; };
   }, []);
+
+  const handleTeacherApproveEnrollment = async (enrollmentId) => {
+    setEnrollmentActionId(enrollmentId);
+    try {
+      await staffApi(`/teacher/enrollments/${enrollmentId}/approve`, { method: 'PUT' });
+      setPendingEnrollments((prev) => prev.filter((e) => e._id !== enrollmentId));
+      const refreshed = await staffApi('/teacher/students').catch(() => null);
+      if (refreshed?.data) setStudents(refreshed.data);
+    } catch (err) {
+      console.error('Failed to approve enrollment:', err);
+    } finally {
+      setEnrollmentActionId(null);
+    }
+  };
+
+  const handleTeacherRejectEnrollment = async (enrollmentId) => {
+    setEnrollmentActionId(enrollmentId);
+    try {
+      await staffApi(`/teacher/enrollments/${enrollmentId}/reject`, {
+        method: 'PUT',
+        body: JSON.stringify({ reason: 'Not verified for physical class' })
+      });
+      setPendingEnrollments((prev) => prev.filter((e) => e._id !== enrollmentId));
+    } catch (err) {
+      console.error('Failed to reject enrollment:', err);
+    } finally {
+      setEnrollmentActionId(null);
+    }
+  };
 
   const classOptions = ['All Classes', ...Array.from(new Set(students.map((s) => s.className).filter(Boolean)))];
 
@@ -1064,6 +1128,15 @@ export function StudentsView({ subtab }) {
                         >
                           {selectedStudent.status}
                         </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            selectedStudent.studentMode === 'physical'
+                              ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                              : 'bg-sky-50 text-sky-700 border border-sky-200'
+                          }`}
+                        >
+                          {selectedStudent.studentMode === 'physical' ? 'Physical' : 'Online'}
+                        </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1">
@@ -1088,12 +1161,21 @@ export function StudentsView({ subtab }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-slate-50/50">
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
-                    <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      Rs. {balanceFee.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {isFeePaid ? 'Fully Paid' : `Overdue ${selectedStudent.overdueDays} days`}
-                    </div>
+                    {selectedStudent.studentMode === 'physical' ? (
+                      <>
+                        <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
+                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          Rs. {balanceFee.toLocaleString()}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {isFeePaid ? 'Fully Paid' : `Overdue ${selectedStudent.overdueDays} days`}
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
@@ -1440,6 +1522,7 @@ export function StudentsView({ subtab }) {
     if (classFilter !== 'All Classes' && s.className !== classFilter) return false;
     if (gradeFilter !== 'All Grades' && s.grade !== gradeFilter) return false;
     if (statusFilter !== 'All Status' && s.status !== statusFilter) return false;
+    if (modeFilter !== 'All Modes' && (s.studentMode || 'online') !== modeFilter) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -1501,7 +1584,17 @@ export function StudentsView({ subtab }) {
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
         </select>
-        {(search || classFilter !== 'All Classes' || gradeFilter !== 'All Grades' || statusFilter !== 'All Status') && (
+        <select
+          value={modeFilter}
+          onChange={(e) => setModeFilter(e.target.value)}
+          aria-label="Filter by Study Mode"
+          className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700"
+        >
+          <option value="All Modes">All Modes</option>
+          <option value="online">Online</option>
+          <option value="physical">Physical</option>
+        </select>
+        {(search || classFilter !== 'All Classes' || gradeFilter !== 'All Grades' || statusFilter !== 'All Status' || modeFilter !== 'All Modes') && (
           <button
             type="button"
             onClick={() => {
@@ -1509,6 +1602,7 @@ export function StudentsView({ subtab }) {
               setClassFilter('All Classes');
               setGradeFilter('All Grades');
               setStatusFilter('All Status');
+              setModeFilter('All Modes');
             }}
             className="text-xs font-semibold text-violet-600 hover:underline px-2"
           >
@@ -1516,6 +1610,57 @@ export function StudentsView({ subtab }) {
           </button>
         )}
       </div>
+      {pendingEnrollments.length > 0 && (
+        <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-between">
+            <div className="text-xs font-bold text-amber-900">
+              Pending Course Access Requests ({pendingEnrollments.length}) — Verify Physical/Offline Enrollments
+            </div>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {pendingEnrollments.map((reqItem) => (
+              <div key={reqItem._id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-900">{reqItem.student.name}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{reqItem.student.studentId}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      reqItem.student.studentMode === 'physical'
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-sky-50 text-sky-700 border border-sky-200'
+                    }`}>
+                      {reqItem.student.studentMode === 'physical' ? 'Physical (Offline Fees)' : 'Online'}
+                    </span>
+                  </div>
+                  <div className="text-slate-500 mt-0.5">
+                    Course: <span className="font-semibold text-slate-700">{reqItem.course.title}</span>
+                    {reqItem.student.phone ? ` · ${reqItem.student.phone}` : ''}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={enrollmentActionId === reqItem._id}
+                    onClick={() => handleTeacherApproveEnrollment(reqItem._id)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50"
+                  >
+                    Approve Access
+                  </button>
+                  <button
+                    type="button"
+                    disabled={enrollmentActionId === reqItem._id}
+                    onClick={() => handleTeacherRejectEnrollment(reqItem._id)}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase">
@@ -1523,6 +1668,7 @@ export function StudentsView({ subtab }) {
               <th className="p-3.5">Student</th>
               <th className="p-3.5">ID</th>
               <th className="p-3.5">Class</th>
+              <th className="p-3.5">Mode</th>
               <th className="p-3.5">Status</th>
               <th className="p-3.5 text-right">Profile</th>
             </tr>
@@ -1530,7 +1676,7 @@ export function StudentsView({ subtab }) {
           <tbody className="divide-y divide-slate-100">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-slate-400">
+                <td colSpan={6} className="p-8 text-center text-slate-400">
                   <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                   <p className="font-semibold text-slate-600">No students found</p>
                   <p className="text-xs text-slate-400">Students enrolled in your classes will appear here</p>
@@ -1542,6 +1688,15 @@ export function StudentsView({ subtab }) {
                   <td className="p-3.5 font-semibold text-slate-900">{s.name}</td>
                   <td className="p-3.5 text-slate-500">{s.id}</td>
                   <td className="p-3.5">{s.className}</td>
+                  <td className="p-3.5">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      s.studentMode === 'physical'
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-sky-50 text-sky-700 border border-sky-200'
+                    }`}>
+                      {s.studentMode === 'physical' ? 'Physical (No System Fees)' : 'Online'}
+                    </span>
+                  </td>
                   <td className="p-3.5">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                       {s.status}
@@ -1607,6 +1762,15 @@ export function StudentsView({ subtab }) {
                       >
                         {stu.status}
                       </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          stu.studentMode === 'physical'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-sky-50 text-sky-700 border border-sky-200'
+                        }`}
+                      >
+                        {stu.studentMode === 'physical' ? 'Physical' : 'Online'}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
                       {stu.phone && (
@@ -1639,12 +1803,21 @@ export function StudentsView({ subtab }) {
                 <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
-                    <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      Rs. {balanceFee.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
-                    </div>
+                    {stu.studentMode === 'physical' ? (
+                      <>
+                        <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
+                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          Rs. {balanceFee.toLocaleString()}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="p-3.5">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
@@ -1690,32 +1863,40 @@ export function StudentsView({ subtab }) {
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                          stu.studentMode === 'physical'
+                            ? 'bg-indigo-50 text-indigo-700'
+                            : isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        {isFeePaid ? 'Paid' : 'Pending'}
+                        {stu.studentMode === 'physical' ? 'Offline (Physical)' : isFeePaid ? 'Paid' : 'Pending'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
-                      <div>
-                        <div className="text-slate-400">Total Fee</div>
-                        <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                    {stu.studentMode === 'physical' ? (
+                      <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-900">
+                        Physical student — admission and class fees are paid offline at the institute and are <strong>NOT</strong> managed in this system.
                       </div>
-                      <div>
-                        <div className="text-slate-400">Paid Amount</div>
-                        <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
-                      </div>
-                      <div>
-                        <div className="text-slate-400">Balance Due</div>
-                        <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
-                          Rs. {balanceFee.toLocaleString()}
+                    ) : (
+                      <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+                        <div>
+                          <div className="text-slate-400">Total Fee</div>
+                          <div className="font-semibold text-slate-900">Rs. {totalFee.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Paid Amount</div>
+                          <div className="font-semibold text-emerald-700">Rs. {paidFee.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Balance Due</div>
+                          <div className={`font-bold ${isFeePaid ? 'text-slate-700' : 'text-rose-600'}`}>
+                            Rs. {balanceFee.toLocaleString()}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-400">Last Paid Date</div>
+                          <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-slate-400">Last Paid Date</div>
-                        <div className="font-semibold text-slate-900">{stu.lastPaidDate || '—'}</div>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3 md:col-span-2">

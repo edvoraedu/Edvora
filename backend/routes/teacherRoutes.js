@@ -23,6 +23,9 @@ import {
   deleteQuiz,
   getQuizSubmissions,
   getTeacherStudents,
+  getTeacherPendingEnrollments,
+  approveTeacherEnrollment,
+  rejectTeacherEnrollment,
   getTeacherDashboard,
   getMyTeacherProfile,
   updateMyTeacherProfile,
@@ -204,6 +207,9 @@ router.get('/quizzes/:id/submissions', getQuizSubmissions);
 
 // ==================== STUDENTS ====================
 router.get('/students', getTeacherStudents);
+router.get('/enrollments/pending', getTeacherPendingEnrollments);
+router.put('/enrollments/:enrollmentId/approve', approveTeacherEnrollment);
+router.put('/enrollments/:enrollmentId/reject', rejectTeacherEnrollment);
 
 // ==================== LESSON VIDEOS ====================
 router.get('/videos', getTeacherVideos);

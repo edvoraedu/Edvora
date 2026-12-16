@@ -42,6 +42,8 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   const dayOfMonth = now.getDate();
   const inGraceWindow = dayOfMonth <= 10;
   const isFreeCard = student?.cardType === 'Free Card';
+  const isPhysicalStudent = student?.studentMode === 'physical';
+  const studentMode = isPhysicalStudent ? 'physical' : 'online';
 
   const [registrationFeeAmount, payments] = await Promise.all([
     getRegistrationFeeAmount(),
@@ -125,7 +127,7 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
     const latest = matching[0] || null;
 
     let status = 'approved';
-    if (isFreeCard || approved) status = 'approved';
+    if (isPhysicalStudent || isFreeCard || approved) status = 'approved';
     else if (pending) status = 'pending';
     else if (inGraceWindow) status = 'grace_due';
     else status = 'locked';
@@ -145,8 +147,10 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   });
 
   return {
-    registrationPaid: regApproved,
-    registrationPending: regPending,
+    studentMode,
+    financialsManagedOffline: isPhysicalStudent,
+    registrationPaid: isPhysicalStudent || regApproved,
+    registrationPending: isPhysicalStudent ? false : regPending,
     registrationFeeAmount,
     latestRegistrationPayment: latestRegPayment,
     billingMonth,

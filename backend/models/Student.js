@@ -161,6 +161,11 @@ const studentSchema = new mongoose.Schema({
     enum: ['Active', 'Inactive', 'Pending'],
     default: 'Pending'
   },
+  studentMode: {
+    type: String,
+    enum: ['online', 'physical'],
+    default: 'online'
+  },
   cardType: {
     type: String,
     enum: ['Full Card', 'Half Card', 'Free Card'],

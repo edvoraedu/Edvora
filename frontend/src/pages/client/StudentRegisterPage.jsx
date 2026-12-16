@@ -107,6 +107,7 @@ export default function StudentRegisterPage() {
     selectedSubjectNames: [],
     selectedClasses: [],
     promoCode: '',
+    studentMode: 'online',
   });
   const [availableSubjects, setAvailableSubjects] = useState([]);
   const [availableClasses, setAvailableClasses] = useState([]);
@@ -471,6 +472,7 @@ export default function StudentRegisterPage() {
         selectedClasses: signUpData.selectedClasses,
         courseId: courseIdFromUrl || null,
         promoCode: signUpData.promoCode.trim(),
+        studentMode: signUpData.studentMode,
       };
       console.log('[DEBUG Frontend Registration] Request body courseId:', requestBody.courseId);
 
@@ -492,6 +494,7 @@ export default function StudentRegisterPage() {
           studentId: student.studentId,
           profileImage: student.profileImage || '',
           role: 'student',
+          studentMode: student.studentMode || signUpData.studentMode || 'online',
           subjects: student.subjects || [],
           totalPrice: student.totalPrice || 0,
         };
@@ -669,6 +672,75 @@ export default function StudentRegisterPage() {
                     <span>{signUpErrors.form}</span>
                   </div>
                 )}
+
+                {/* Study Mode Selection: Online vs Physical */}
+                <div className="edu-form-section">
+                  <h4 className="edu-section-title">
+                    {si ? 'ඉගෙනුම් ක්‍රමය තෝරන්න' : 'Study Mode'}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setSignUpData((prev) => ({ ...prev, studentMode: 'online' }))}
+                      className={`text-left p-3.5 rounded-xl border-2 transition-all ${
+                        signUpData.studentMode === 'online'
+                          ? 'border-violet-600 bg-violet-50/70 shadow-sm'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-slate-900">
+                          {si ? 'Online ශිෂ්‍යයෙක්' : 'Online Student'}
+                        </span>
+                        <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                          signUpData.studentMode === 'online' ? 'border-violet-600 bg-violet-600' : 'border-slate-300'
+                        }`}>
+                          {signUpData.studentMode === 'online' && <Check size={10} className="text-white" />}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {si
+                          ? 'මාර්ගගත පන්ති හා වීඩියෝ සඳහා system එක හරහා ගෙවීම් සිදු කරයි.'
+                          : 'Learn online and manage admission & monthly class fees via the portal.'}
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSignUpData((prev) => ({ ...prev, studentMode: 'physical' }))}
+                      className={`text-left p-3.5 rounded-xl border-2 transition-all ${
+                        signUpData.studentMode === 'physical'
+                          ? 'border-indigo-600 bg-indigo-50/70 shadow-sm'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-slate-900">
+                          {si ? 'Physical ශිෂ්‍යයෙක්' : 'Physical Student'}
+                        </span>
+                        <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                          signUpData.studentMode === 'physical' ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300'
+                        }`}>
+                          {signUpData.studentMode === 'physical' && <Check size={10} className="text-white" />}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {si
+                          ? 'ආයතනයේදී පන්ති ගාස්තු ගෙවා ඇති භෞතික පන්ති ශිෂ්‍යයින්.'
+                          : 'Attending physical classes at the institute (fees already paid offline).'}
+                      </p>
+                    </button>
+                  </div>
+
+                  {signUpData.studentMode === 'physical' && (
+                    <div className="mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 leading-relaxed">
+                      <strong>{si ? 'සැලකිය යුතුයි:' : 'Note:'}</strong>{' '}
+                      {si
+                        ? 'Physical ශිෂ්‍යයින්ගේ admission හෝ පන්ති ගාස්තු (financials) මෙම system එකෙන් handle නොවේ. පහතින් ඔබේ විෂයයන් තෝරා register වන්න — Admin හෝ Teacher විසින් ඔබේ physical පන්ති ලියාපදිංචිය verify කළ පසු අදාළ courses සඳහා access ලැබෙනු ඇත.'
+                        : 'Admission and class fees for Physical students are NOT managed in this system. Select your subjects below to submit your access request — once verified by Admin or your Teacher, you will receive access to your courses.'}
+                    </div>
+                  )}
+                </div>
 
                 {/* Personal Information */}
                 <div className="edu-form-section">

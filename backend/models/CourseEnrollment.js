@@ -21,6 +21,10 @@ const courseEnrollmentSchema = new mongoose.Schema({
     enum: ['self', 'admin', 'teacher'],
     default: 'self'
   },
+  paymentRequired: {
+    type: Boolean,
+    default: true
+  },
   status: {
     type: String,
     enum: ['pending', 'approved', 'rejected', 'active', 'completed', 'dropped', 'suspended'],

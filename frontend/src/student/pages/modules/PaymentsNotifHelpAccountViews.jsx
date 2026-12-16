@@ -281,6 +281,26 @@ export function StudentPaymentsView({ subtab }) {
     );
   };
 
+  if (!loading && (data?.studentMode === 'physical' || data?.financialsManagedOffline)) {
+    return (
+      <div className="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-3">
+        <div className="flex items-center gap-2.5">
+          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            {si ? 'Physical ශිෂ්‍යයෙක්' : 'Physical Student'}
+          </span>
+          <h2 className="text-base font-bold text-slate-900">
+            {si ? 'පන්ති ගාස්තු ආයතනයේදී කළමනාකරණය කෙරේ' : 'Fees Managed Offline at the Institute'}
+          </h2>
+        </div>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {si
+            ? 'ඔබ Physical ශිෂ්‍යයෙකු ලෙස ලියාපදිංචි වී ඇති බැවින් ඔබගේ admission සහ පන්ති ගාස්තු මෙම online system එක හරහා handle නොවේ. ඔබගේ physical පන්ති ගාස්තු ආයතනයේදී ගෙවීමෙන් පසු Admin හෝ Teacher විසින් ඔබේ courses වලට access ලබා දෙනු ඇත.'
+            : 'You are registered as a Physical student, so your admission and class fees are NOT managed through this online portal. Once your offline enrollment is verified by Admin or your Teacher, you will automatically have access to your courses.'}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {renderUploadModal()}

@@ -266,6 +266,7 @@ function SubjectVideoThumb({ lesson, locked }) {
 function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
   const [myProfile, setMyProfile] = useState(null);
   const [myCourses, setMyCourses] = useState([]);
+  const [pendingCourses, setPendingCourses] = useState([]);
   const [videoLibrary, setVideoLibrary] = useState([]);
   const [scheduledClasses, setScheduledClasses] = useState([]);
   const [liveClasses, setLiveClasses] = useState([]);
@@ -322,6 +323,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
       ]);
       if (meRes?.data?.user) setMyProfile(meRes.data.user);
       if (Array.isArray(myCoursesRes?.data)) setMyCourses(myCoursesRes.data);
+      if (Array.isArray(myCoursesRes?.pendingCourses)) setPendingCourses(myCoursesRes.pendingCourses);
       if (Array.isArray(vidRes?.data)) setVideoLibrary(vidRes.data);
       if (Array.isArray(schRes?.data)) setScheduledClasses(schRes.data);
       if (Array.isArray(liveRes?.data)) setLiveClasses(liveRes.data);
@@ -383,18 +385,45 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
   const alStreams = DEFAULT_AL_STREAMS;
 
-  const enrolledSubjectIds = useMemo(
-    () => new Set((myProfile?.subjects || []).map((s) => String(s._id || s))),
-    [myProfile]
-  );
+  const isPhysicalStudent = myProfile?.studentMode === 'physical';
+
+  const pendingSubjectIds = useMemo(() => {
+    const ids = new Set();
+    pendingCourses.forEach((pc) => {
+      if (pc?.subjectId) ids.add(String(pc.subjectId));
+    });
+    return ids;
+  }, [pendingCourses]);
+
+  const pendingSubjectNames = useMemo(() => {
+    const names = new Set();
+    pendingCourses.forEach((pc) => {
+      if (pc?.subjectName) names.add(String(pc.subjectName).toLowerCase().trim());
+      if (pc?.title) names.add(String(pc.title).toLowerCase().trim());
+    });
+    return names;
+  }, [pendingCourses]);
+
+  const enrolledSubjectIds = useMemo(() => {
+    const ids = new Set((myProfile?.subjects || []).map((s) => String(s._id || s)));
+    myCourses.forEach((c) => {
+      if (c?.subjectId?._id) ids.add(String(c.subjectId._id));
+      else if (c?.subjectId && typeof c.subjectId === 'string') ids.add(String(c.subjectId));
+    });
+    return ids;
+  }, [myProfile, myCourses]);
 
   const enrolledSubjectNames = useMemo(() => {
     const names = new Set();
     (myProfile?.subjects || []).forEach((s) => { if (s?.name) names.add(s.name.toLowerCase().trim()); });
     (myProfile?.enrolledSubjects || []).forEach((es) => { if (es?.subjectName) names.add(es.subjectName.toLowerCase().trim()); });
     String(myProfile?.subject || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).forEach((n) => names.add(n));
+    myCourses.forEach((c) => {
+      const subName = c?.subjectId?.name || c?.subject || c?.title;
+      if (subName) names.add(String(subName).toLowerCase().trim());
+    });
     return names;
-  }, [myProfile]);
+  }, [myProfile, myCourses]);
 
   const enrolledCourseIds = useMemo(
     () => new Set(myCourses.map((c) => String(c._id))),
@@ -428,6 +457,18 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
       if (es?.subjectName) addCard({ name: es.subjectName, teacherName: es.teacherName, subjectId: es.subjectId });
     });
     String(myProfile?.subject || '').split(',').map((x) => x.trim()).filter(Boolean).forEach((n) => addCard({ name: n }));
+    myCourses.forEach((c) => {
+      const subName = c?.subjectId?.name || c?.subject || c?.title;
+      if (subName) {
+        addCard({
+          name: subName,
+          grade: c?.grade || c?.subjectId?.grade || '',
+          stream: c?.subjectId?.stream || '',
+          teacherName: c?.teacherId?.name || '',
+          subjectId: c?.subjectId?._id || (typeof c?.subjectId === 'string' ? c.subjectId : ''),
+        });
+      }
+    });
 
     return Array.from(map.values()).map((card) => {
       const key = card.key;
@@ -568,6 +609,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
         teacherName: s.conductedBy?.name || '',
         price: Number(s.monthlyFee || s.price || 0),
         enrolled: enrolledSubjectIds.has(String(s._id)) || enrolledSubjectNames.has((s.name || '').toLowerCase().trim()),
+        pending: pendingSubjectIds.has(String(s._id)) || pendingSubjectNames.has((s.name || '').toLowerCase().trim()),
       });
     });
 
@@ -641,6 +683,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
             teacherName: tName,
             price: 0,
             enrolled: enrolledSubjectNames.has(nameKey),
+            pending: pendingSubjectNames.has(nameKey),
           });
         });
       });
@@ -696,6 +739,12 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           ? { subjectId: item.subjectId }
           : { subjectName: item.name, teacherName: item.teacherName },
       });
+      if (res?.pending) {
+        setPendingCourses((prev) => [
+          ...prev,
+          { subjectId: item.subjectId || null, subjectName: item.name, title: item.name },
+        ]);
+      }
       setMsg({ type: 'ok', text: res.message || `${item.name} selected!` });
       loadAll();
     } catch (err) {
@@ -1864,11 +1913,15 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                           </div>
                         </div>
                       </div>
-                      {item.enrolled && (
+                      {item.enrolled ? (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] shrink-0">
                           Enrolled
                         </span>
-                      )}
+                      ) : item.pending ? (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[10px] shrink-0">
+                          Pending Verification
+                        </span>
+                      ) : null}
                     </div>
 
                     {item.teacherName && (
@@ -1879,7 +1932,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                     )}
 
                     <div className="pt-0.5">
-                      {item.price > 0 ? (
+                      {isPhysicalStudent ? (
+                        <div className="text-[11.5px] font-semibold text-indigo-700">
+                          Physical Class · Fees managed offline (Requires Verification)
+                        </div>
+                      ) : item.price > 0 ? (
                         <div className="flex items-baseline gap-1">
                           <span className="text-lg font-black text-slate-900">LKR {item.price.toLocaleString()}</span>
                           <span className="text-[11px] text-slate-400 font-medium">/ month</span>
@@ -1895,20 +1952,24 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                   <div className="pt-3 border-t border-slate-100">
                     <button
                       type="button"
-                      disabled={item.enrolled || busyKey === item.key}
+                      disabled={item.enrolled || item.pending || busyKey === item.key}
                       onClick={() => enrollSubject(item)}
                       className={`w-full py-2.5 px-3 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 transition ${
                         item.enrolled
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                          : 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-sm cursor-pointer disabled:opacity-50'
+                          : item.pending
+                            ? 'bg-amber-50 text-amber-800 border border-amber-200 cursor-default'
+                            : 'bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-sm cursor-pointer disabled:opacity-50'
                       }`}
                     >
                       {item.enrolled ? (
                         <><CheckCircle2 className="w-4 h-4" /> Already Selected</>
+                      ) : item.pending ? (
+                        <><Clock className="w-4 h-4" /> Pending Verification</>
                       ) : busyKey === item.key ? (
-                        'Adding Subject...'
+                        isPhysicalStudent ? 'Submitting Request...' : 'Adding Subject...'
                       ) : (
-                        <><Plus className="w-4 h-4" /> Select Subject</>
+                        <><Plus className="w-4 h-4" /> {isPhysicalStudent ? 'Request Access' : 'Select Subject'}</>
                       )}
                     </button>
                   </div>

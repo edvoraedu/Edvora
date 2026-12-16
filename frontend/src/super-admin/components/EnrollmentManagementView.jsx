@@ -171,7 +171,16 @@ export default function EnrollmentManagementView() {
               {filtered.map((s) => (
                 <tr key={s._id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="p-3.5">
-                    <div className="font-bold text-slate-900">{s.name}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold text-slate-900">{s.name}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        s.studentMode === 'physical'
+                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                          : 'bg-sky-50 text-sky-700 border border-sky-200'
+                      }`}>
+                        {s.studentMode === 'physical' ? 'Physical' : 'Online'}
+                      </span>
+                    </div>
                     <div className="text-[11px] text-slate-500">
                       <span className="font-mono text-indigo-600 font-semibold">{s.studentId}</span> · {s.grade || '—'} · {s.subject || 'No subjects'}
                     </div>
@@ -180,15 +189,21 @@ export default function EnrollmentManagementView() {
                     {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
                   </td>
                   <td className="p-3.5">
-                    <span
-                      className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
-                        s.paymentStatus === 'Paid'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {s.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
-                    </span>
+                    {s.studentMode === 'physical' ? (
+                      <span className="px-2 py-0.5 rounded-full font-semibold text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Offline (Physical)
+                      </span>
+                    ) : (
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                          s.paymentStatus === 'Paid'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {s.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
+                      </span>
+                    )}
                   </td>
                   <td className="p-3.5">
                     <span

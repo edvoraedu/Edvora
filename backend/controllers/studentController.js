@@ -100,6 +100,7 @@ const getStudentProfileData = (student) => ({
   profileImage: student.profileImage || '',
   grade: student.grade || '',
   classType: student.classType || '',
+  studentMode: student.studentMode || 'online',
   subject: student.subject || '',
   subjects: student.subjects || [],
   enrolledSubjects: student.enrolledSubjects || [],
@@ -1139,8 +1140,10 @@ const enrollDebug = (...args) => console.log('[ENROLL-DEBUG]', ...args);
 // Creates (or re-opens) a PENDING CourseEnrollment for a student who registered from the
 // Landing Page "Enroll Now" button. Returns { enrollment, warning } and never throws, so a
 // course problem can't break registration, but the reason is reported back to the caller.
-const createPendingCourseEnrollment = async (studentObjectId, courseId) => {
+const createPendingCourseEnrollment = async (studentObjectId, courseId, options = {}) => {
   if (!courseId) return { enrollment: null, warning: null };
+  const paymentRequired = options.paymentRequired !== undefined ? Boolean(options.paymentRequired) : true;
+  const notes = options.notes || '';
 
   if (!mongoose.Types.ObjectId.isValid(courseId)) {
     enrollDebug('enrollment skipped: invalid courseId', courseId);
@@ -1169,6 +1172,8 @@ const createPendingCourseEnrollment = async (studentObjectId, courseId) => {
       if (['rejected', 'dropped'].includes(current)) {
         // A new request for a previously rejected/dropped course goes back to the admin queue
         enrollment.status = 'pending';
+        enrollment.paymentRequired = paymentRequired;
+        if (notes) enrollment.notes = notes;
         enrollment.rejectionReason = '';
         enrollment.approvedBy = null;
         enrollment.approvedAt = null;
@@ -1185,6 +1190,8 @@ const createPendingCourseEnrollment = async (studentObjectId, courseId) => {
       studentId: studentObjectId,
       courseId: course._id,
       enrollmentType: 'self',
+      paymentRequired,
+      notes,
       status: 'pending',
       progress: 0,
       completedLessons: [],
@@ -1230,12 +1237,15 @@ export const studentAuthSignup = async (req, res) => {
       selectedSubjectNames,
       selectedClasses,
       courseId, // New: Course ID for enrollment request
-      promoCode
+      promoCode,
+      studentMode
     } = req.body;
+    const resolvedStudentMode = String(studentMode || '').toLowerCase() === 'physical' ? 'physical' : 'online';
+    const isPhysicalStudent = resolvedStudentMode === 'physical';
     // Optional promo code: letters, digits, dash and underscore, max 30 chars
     const cleanPromo = String(promoCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30);
 
-    enrollDebug('registration request received; courseId =', courseId || '(none)');
+    enrollDebug('registration request received; courseId =', courseId || '(none)', 'studentMode =', resolvedStudentMode);
 
     if (!firstName?.trim() || !lastName?.trim()) {
       return res.status(400).json({
@@ -1383,6 +1393,9 @@ export const studentAuthSignup = async (req, res) => {
       }
 
       const wasActiveAdminRecord = student.registrationStatus === 'Active';
+      if (studentMode !== undefined) {
+        student.studentMode = resolvedStudentMode;
+      }
       if (!wasActiveAdminRecord) {
         student.registrationStatus = 'Pending';
         student.rejectedAt = null;
@@ -1390,9 +1403,24 @@ export const studentAuthSignup = async (req, res) => {
       }
 
       await student.save();
-      enrollDebug('existing student record updated', String(student._id), 'registrationStatus =', student.registrationStatus);
+      enrollDebug('existing student record updated', String(student._id), 'registrationStatus =', student.registrationStatus, 'studentMode =', student.studentMode);
 
-      const linkedEnrollment = await createPendingCourseEnrollment(student._id, courseId);
+      const enrollOpts = isPhysicalStudent
+        ? { paymentRequired: false, notes: 'Physical student sign-up request (fees managed offline)' }
+        : { paymentRequired: true };
+      const linkedEnrollment = await createPendingCourseEnrollment(student._id, courseId, enrollOpts);
+
+      if (isPhysicalStudent && resolvedSubjectIds.length > 0) {
+        const matchingCourses = await Course.find({
+          subjectId: { $in: resolvedSubjectIds },
+          status: 'published',
+          ...(grade?.trim() ? { $or: [{ grade: grade.trim() }, { grade: '' }, { grade: null }] } : {})
+        }).select('_id').lean();
+        for (const mc of matchingCourses) {
+          if (courseId && String(mc._id) === String(courseId)) continue;
+          await createPendingCourseEnrollment(student._id, mc._id, enrollOpts);
+        }
+      }
 
       const populatedStudent = await Student.findById(student._id)
         .populate('subjects', 'name category price description duration image')
@@ -1435,6 +1463,7 @@ export const studentAuthSignup = async (req, res) => {
       lastName: lastName.trim(),
       studentId: generatedStudentId,
       registrationStatus: 'Pending',
+      studentMode: resolvedStudentMode,
       ...(cleanEmail ? { email: cleanEmail } : {}),
       // Password will be set during approval - don't set it here
       birthday: !isNaN(parsedBirthday.getTime()) ? parsedBirthday : new Date('2005-01-01'),
@@ -1467,9 +1496,24 @@ export const studentAuthSignup = async (req, res) => {
 
     enrollDebug('student record created', String(newStudent._id), 'registrationStatus =', newStudent.registrationStatus);
 
-    // Create pending enrollment if courseId is provided
+    // Create pending enrollment if courseId is provided (or for physical student's selected subjects)
+    const enrollOpts = isPhysicalStudent
+      ? { paymentRequired: false, notes: 'Physical student sign-up request (fees managed offline)' }
+      : { paymentRequired: true };
     const { enrollment: enrollmentData, warning: enrollmentWarning } =
-      await createPendingCourseEnrollment(newStudent._id, courseId);
+      await createPendingCourseEnrollment(newStudent._id, courseId, enrollOpts);
+
+    if (isPhysicalStudent && resolvedSubjectIds.length > 0) {
+      const matchingCourses = await Course.find({
+        subjectId: { $in: resolvedSubjectIds },
+        status: 'published',
+        ...(grade?.trim() ? { $or: [{ grade: grade.trim() }, { grade: '' }, { grade: null }] } : {})
+      }).select('_id').lean();
+      for (const mc of matchingCourses) {
+        if (courseId && String(mc._id) === String(courseId)) continue;
+        await createPendingCourseEnrollment(newStudent._id, mc._id, enrollOpts);
+      }
+    }
 
     res.status(201).json({
       success: true,
@@ -2149,6 +2193,22 @@ export const studentSelfEnrollSubject = async (req, res) => {
     // Support selecting a teacher's subject by name when no Subject doc exists yet
     if (!subjectId && reqSubjectName && String(reqSubjectName).trim()) {
       const cleanName = String(reqSubjectName).trim();
+      if (student.studentMode === 'physical') {
+        const subRx = new RegExp(cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        const matchingCourses = await Course.find({ title: subRx, status: { $ne: 'archived' } }).select('_id').lean();
+        for (const mc of matchingCourses) {
+          await createPendingCourseEnrollment(student._id, mc._id, {
+            paymentRequired: false,
+            notes: 'Physical student subject access request (fees managed offline)'
+          });
+        }
+        return res.status(200).json({
+          success: true,
+          pending: true,
+          message: `Access request for ${cleanName} submitted! An Admin or Teacher will verify your physical class enrollment and grant access.`,
+          data: { pendingSubjectName: cleanName }
+        });
+      }
       const existingNames = String(student.subject || '')
         .split(',')
         .map((x) => x.trim())
@@ -2212,6 +2272,22 @@ export const studentSelfEnrollSubject = async (req, res) => {
       if (!subject) {
         // Enroll student by catalog subject name & fee (no teacher allocated yet)
         const cleanName = String(catalogSubject.name).trim();
+        if (student.studentMode === 'physical') {
+          const subRx = new RegExp(cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+          const matchingCourses = await Course.find({ title: subRx, status: { $ne: 'archived' } }).select('_id').lean();
+          for (const mc of matchingCourses) {
+            await createPendingCourseEnrollment(student._id, mc._id, {
+              paymentRequired: false,
+              notes: 'Physical student subject access request (fees managed offline)'
+            });
+          }
+          return res.status(200).json({
+            success: true,
+            pending: true,
+            message: `Access request for ${cleanName} submitted! An Admin or Teacher will verify your physical class enrollment and grant access.`,
+            data: { pendingSubjectName: cleanName }
+          });
+        }
         const fee = Number(catalogSubject.monthlyFee) || 0;
         const existingNames = String(student.subject || '')
           .split(',')
@@ -2245,6 +2321,28 @@ export const studentSelfEnrollSubject = async (req, res) => {
           },
         });
       }
+    }
+
+    // Physical students: do NOT create Payment records or auto-enroll; create pending CourseEnrollment(s) for Admin/Teacher verification
+    if (student.studentMode === 'physical') {
+      const courseOr = [{ subjectId: subject._id }];
+      if (subject.name) {
+        const subRx = new RegExp(subject.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        courseOr.push({ title: subRx });
+      }
+      const matchingCourses = await Course.find({ $or: courseOr, status: { $ne: 'archived' } }).select('_id').lean();
+      for (const mc of matchingCourses) {
+        await createPendingCourseEnrollment(student._id, mc._id, {
+          paymentRequired: false,
+          notes: 'Physical student subject access request (fees managed offline)'
+        });
+      }
+      return res.status(200).json({
+        success: true,
+        pending: true,
+        message: `Access request for ${subject.name} submitted! An Admin or Teacher will verify your physical class enrollment and grant access.`,
+        data: { pendingSubjectId: String(subject._id), pendingSubjectName: subject.name }
+      });
     }
 
     // Check if student is already enrolled in this subject
@@ -3219,23 +3317,53 @@ export const getStudentCourses = async (req, res) => {
       studentId,
       status: { $in: ['approved', 'active'] }
     })
-      .populate('courseId')
+      .populate({
+        path: 'courseId',
+        populate: [
+          { path: 'subjectId', select: 'name grade stream' },
+          { path: 'teacherId', select: 'name' }
+        ]
+      })
       .sort({ enrolledAt: -1 });
 
-    const courses = enrollments.map(e => ({
-      ...e.courseId.toObject(),
-      enrollmentId: e._id,
-      enrollmentStatus: e.status,
-      progress: e.progress,
-      enrolledAt: e.enrolledAt,
-      completedLessons: e.completedLessons,
-      rejectionReason: e.rejectionReason || null
-    }));
+    const courses = enrollments
+      .filter(e => e.courseId)
+      .map(e => ({
+        ...e.courseId.toObject(),
+        enrollmentId: e._id,
+        enrollmentStatus: e.status,
+        progress: e.progress,
+        enrolledAt: e.enrolledAt,
+        completedLessons: e.completedLessons,
+        rejectionReason: e.rejectionReason || null
+      }));
+
+    const pendingEnrollments = await CourseEnrollment.find({
+      studentId,
+      status: { $regex: /^pending$/i }
+    })
+      .populate({
+        path: 'courseId',
+        select: 'title subjectId',
+        populate: { path: 'subjectId', select: 'name' }
+      })
+      .lean();
+
+    const pendingCourses = pendingEnrollments
+      .filter(e => e.courseId)
+      .map(e => ({
+        enrollmentId: e._id,
+        courseId: e.courseId._id,
+        title: e.courseId.title,
+        subjectId: e.courseId.subjectId?._id || e.courseId.subjectId || null,
+        subjectName: e.courseId.subjectId?.name || e.courseId.title || ''
+      }));
 
     res.status(200).json({
       success: true,
       count: courses.length,
-      data: courses
+      data: courses,
+      pendingCourses
     });
   } catch (error) {
     res.status(500).json({
@@ -3696,24 +3824,33 @@ export const enrollInCourse = async (req, res) => {
       });
     }
 
+    const isPhysical = req.student?.studentMode === 'physical';
+
     // Create enrollment
     const enrollment = await CourseEnrollment.create({
       studentId,
       courseId,
-      status: 'active',
+      enrollmentType: 'self',
+      paymentRequired: !isPhysical,
+      notes: isPhysical ? 'Physical student course access request (fees managed offline)' : '',
+      status: isPhysical ? 'pending' : 'active',
       progress: 0,
       completedLessons: [],
       totalLessons: course.totalLessons,
       enrolledAt: new Date()
     });
 
-    // Add student to course
-    course.enrolledStudents.push(studentId);
-    await course.save();
+    if (!isPhysical) {
+      // Add student to course immediately for active enrollments
+      course.enrolledStudents.push(studentId);
+      await course.save();
+    }
 
     res.status(201).json({
       success: true,
-      message: 'Successfully enrolled in course',
+      message: isPhysical
+        ? 'Course access request submitted! An Admin or Teacher will verify your physical class enrollment and grant access.'
+        : 'Successfully enrolled in course',
       data: enrollment
     });
   } catch (error) {

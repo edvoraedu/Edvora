@@ -110,6 +110,7 @@ export default function AllUsersView() {
               id: `student-${s._id}`,
               name: `${s.name || 'Student'} (${s.studentId || '—'})`,
               role: 'Student',
+              studentMode: s.studentMode || 'online',
               email: s.email || s.mobile || s.whatsappNumber || '—',
               status:
                 s.registrationStatus === 'Active'
@@ -451,9 +452,23 @@ export default function AllUsersView() {
                 {pendingEnrollments.map((enrollment) => (
                   <tr key={enrollment._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="p-3.5">
-                      <div className="font-bold text-slate-900">{enrollment.studentId?.name || 'Student'}</div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-slate-900">{enrollment.studentId?.name || 'Student'}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          enrollment.studentId?.studentMode === 'physical'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-sky-50 text-sky-700 border border-sky-200'
+                        }`}>
+                          {enrollment.studentId?.studentMode === 'physical' ? 'Physical (No System Fees)' : 'Online'}
+                        </span>
+                      </div>
                       {enrollment.studentId?.school && (
                         <div className="text-[11px] text-slate-500">{enrollment.studentId.school}</div>
+                      )}
+                      {enrollment.studentId?.studentMode === 'physical' && (
+                        <div className="text-[10px] text-indigo-700 mt-0.5">
+                          Financials NOT managed in system (paid offline)
+                        </div>
                       )}
                     </td>
                     <td className="p-3.5">
@@ -690,6 +705,14 @@ export default function AllUsersView() {
             </div>
             <div><strong>Name:</strong> {viewUser.name}</div>
             <div><strong>Role:</strong> {viewUser.role}</div>
+            {viewUser.role === 'Student' && (
+              <div>
+                <strong>Study Mode:</strong>{' '}
+                {viewUser.studentMode === 'physical'
+                  ? 'Physical (Financials NOT managed in system)'
+                  : 'Online'}
+              </div>
+            )}
             <div><strong>Email:</strong> {viewUser.email}</div>
             <div><strong>Status:</strong> {viewUser.status}</div>
           </div>

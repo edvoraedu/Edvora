@@ -156,6 +156,7 @@ export default function RegisteredStudentsView() {
   const [promoCode, setPromoCode] = useState(params.get('promo') || '');
   const [hasPromo, setHasPromo] = useState('');
   const [teacherId, setTeacherId] = useState('');
+  const [studentMode, setStudentMode] = useState('');
   const [teachers, setTeachers] = useState([]);
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ data: [], pagination: { total: 0, pages: 1 }, statusCounts: {} });
@@ -182,6 +183,7 @@ export default function RegisteredStudentsView() {
     if (promoCode) qs.set('promoCode', promoCode);
     else if (hasPromo) qs.set('hasPromo', hasPromo);
     if (teacherId) qs.set('teacherId', teacherId);
+    if (studentMode) qs.set('studentMode', studentMode);
     try {
       setData(await staffApi(`/super-admin/registrations?${qs}`));
     } catch (e) {
@@ -189,7 +191,7 @@ export default function RegisteredStudentsView() {
     } finally {
       setLoading(false);
     }
-  }, [status, page, query, promoCode, hasPromo, teacherId]);
+  }, [status, page, query, promoCode, hasPromo, teacherId, studentMode]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -258,6 +260,7 @@ export default function RegisteredStudentsView() {
       guardianTelephone: s.guardianTelephone || '',
       guardianRelationship: s.guardianRelationship || '',
       paymentStatus: s.paymentStatus || 'Pending',
+      studentMode: s.studentMode || 'online',
     });
   };
 
@@ -332,8 +335,13 @@ export default function RegisteredStudentsView() {
               <option value="">All teachers</option>
               {teacherOptions.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
-            {(query || promoCode || hasPromo || teacherId) && (
-              <button type="button" onClick={() => { setSearch(''); setQuery(''); setPromoCode(''); setHasPromo(''); setTeacherId(''); setPage(1); }} className="text-blue-600 font-semibold">Clear</button>
+            <select value={studentMode} onChange={(e) => { setStudentMode(e.target.value); setPage(1); }} className="px-2 py-1.5 border border-slate-200 rounded-lg">
+              <option value="">All modes</option>
+              <option value="online">Online</option>
+              <option value="physical">Physical</option>
+            </select>
+            {(query || promoCode || hasPromo || teacherId || studentMode) && (
+              <button type="button" onClick={() => { setSearch(''); setQuery(''); setPromoCode(''); setHasPromo(''); setTeacherId(''); setStudentMode(''); setPage(1); }} className="text-blue-600 font-semibold">Clear</button>
             )}
           </div>
 
@@ -358,7 +366,18 @@ export default function RegisteredStudentsView() {
                 {rows.map((s) => (
                   <tr key={s._id} className="hover:bg-slate-50/70 align-middle">
                     <td className="px-4 py-3 font-semibold text-slate-900">
-                      {s.name}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{s.name}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            s.studentMode === 'physical'
+                              ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                              : 'bg-sky-50 text-sky-700 border border-sky-200'
+                          }`}
+                        >
+                          {s.studentMode === 'physical' ? 'Physical' : 'Online'}
+                        </span>
+                      </div>
                       <div className="text-[11px] text-slate-500 font-normal">{[s.grade, s.school, s.district].filter(Boolean).join(' · ')}</div>
                     </td>
                     <td className="px-4 py-3 font-mono whitespace-nowrap text-slate-700">{s.studentId}</td>
@@ -375,17 +394,26 @@ export default function RegisteredStudentsView() {
                       )) : <span className="text-slate-400">{s.teacherName || '-'}</span>}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          s.paymentStatus === 'Paid'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : s.paymentStatus === 'Overdue'
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {s.paymentStatus || 'Pending'}
-                      </span>
+                      {s.studentMode === 'physical' ? (
+                        <span
+                          title="Physical student — financials are NOT managed in this system"
+                          className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                        >
+                          Offline (Physical)
+                        </span>
+                      ) : (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            s.paymentStatus === 'Paid'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : s.paymentStatus === 'Overdue'
+                                ? 'bg-rose-50 text-rose-700'
+                                : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {s.paymentStatus || 'Pending'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDateTime(s.registrationDate)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -526,19 +554,34 @@ export default function RegisteredStudentsView() {
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">Payment Status</div>
-                <div className="mt-0.5">
+                <div className="text-slate-400">Study Mode &amp; Payment Status</div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                      viewingStudent.paymentStatus === 'Paid'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : viewingStudent.paymentStatus === 'Overdue'
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-amber-50 text-amber-700'
+                      viewingStudent.studentMode === 'physical'
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-sky-50 text-sky-700 border border-sky-200'
                     }`}
                   >
-                    {viewingStudent.paymentStatus || 'Pending'}
+                    {viewingStudent.studentMode === 'physical' ? 'Physical Student' : 'Online Student'}
                   </span>
+                  {viewingStudent.studentMode === 'physical' ? (
+                    <span className="text-[11px] font-semibold text-indigo-700">
+                      Offline — Financials NOT managed in system
+                    </span>
+                  ) : (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        viewingStudent.paymentStatus === 'Paid'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : viewingStudent.paymentStatus === 'Overdue'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {viewingStudent.paymentStatus || 'Pending'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="sm:col-span-2 pt-2 border-t border-slate-100">
@@ -736,12 +779,24 @@ export default function RegisteredStudentsView() {
                     className="w-full rounded-lg border border-slate-200 px-3 py-2"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Study Mode</label>
+                  <select
+                    value={editForm.studentMode || 'online'}
+                    onChange={(e) => setEditForm((f) => ({ ...f, studentMode: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white"
+                  >
+                    <option value="online">Online</option>
+                    <option value="physical">Physical (No System Fees)</option>
+                  </select>
+                </div>
+                <div>
                   <label className="block font-semibold text-slate-600 mb-1">Payment Status</label>
                   <select
                     value={editForm.paymentStatus || 'Pending'}
+                    disabled={editForm.studentMode === 'physical'}
                     onChange={(e) => setEditForm((f) => ({ ...f, paymentStatus: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white disabled:opacity-50"
                   >
                     <option value="Paid">Paid</option>
                     <option value="Pending">Pending</option>

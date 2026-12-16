@@ -45,6 +45,12 @@ export const uploadStudentPaymentSlip = async (req, res) => {
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
+    if (student.studentMode === 'physical') {
+      return res.status(400).json({
+        success: false,
+        message: 'Physical students\' admission and class fees are managed offline at the institute, not through the online portal.'
+      });
+    }
 
     const {
       paymentType = 'Monthly Fee',

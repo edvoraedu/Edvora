@@ -81,6 +81,7 @@ const studentRow = (s, enrollMap) => ({
   promoCode: s.promoCode || '',
   paymentStatus: s.paymentStatus || 'Pending',
   registrationStatus: s.registrationStatus,
+  studentMode: s.studentMode || 'online',
   teacherName: s.teacherName || '',
   subject: s.subject || '',
   registrationDate: s.registrationDate || s.createdAt,
@@ -109,6 +110,8 @@ export const listRegisteredStudents = async (req, res) => {
       ];
     }
     if (q.status && q.status !== 'all') query.registrationStatus = q.status;
+    if (q.studentMode === 'physical') query.studentMode = 'physical';
+    else if (q.studentMode === 'online') query.studentMode = { $ne: 'physical' };
     if (q.promoCode && String(q.promoCode).trim()) query.promoCode = String(q.promoCode).trim().toUpperCase();
     else if (q.hasPromo === 'yes') query.promoCode = { $nin: ['', null] };
     else if (q.hasPromo === 'no') query.promoCode = { $in: ['', null] };
@@ -185,6 +188,7 @@ export const updateRegisteredStudent = async (req, res) => {
       'guardianTelephone',
       'guardianRelationship',
       'paymentStatus',
+      'studentMode',
     ];
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) {
@@ -370,13 +374,53 @@ export const approveStudentRegistration = async (req, res) => {
     await student.save();
 
     // Approve this student's pending course enrollments
-    const pending = await CourseEnrollment.find({ studentId: student._id, status: { $regex: /^pending$/i } });
+    const pending = await CourseEnrollment.find({ studentId: student._id, status: { $regex: /^pending$/i } })
+      .populate({
+        path: 'courseId',
+        select: 'title subjectId teacherId grade',
+        populate: [
+          { path: 'subjectId', select: 'name' },
+          { path: 'teacherId', select: 'name' }
+        ]
+      });
+    const syncedSubjectIds = new Set((student.subjects || []).map(String));
+    const syncedSubjectNames = new Set(
+      String(student.subject || '').split(',').map((x) => x.trim()).filter(Boolean)
+    );
+    const syncedTeacherNames = new Set(
+      String(student.teacherName || '').split(',').map((x) => x.trim()).filter(Boolean)
+    );
+    let studentNeedsSync = false;
+
     for (const e of pending) {
       e.status = 'approved';
       e.approvedBy = req.user?._id || null;
       e.approvedAt = new Date();
       await e.save();
-      await Course.updateOne({ _id: e.courseId }, { $addToSet: { enrolledStudents: student._id } });
+      if (e.courseId?._id) {
+        await Course.updateOne({ _id: e.courseId._id }, { $addToSet: { enrolledStudents: student._id } });
+        if (e.courseId.subjectId?._id && !syncedSubjectIds.has(String(e.courseId.subjectId._id))) {
+          syncedSubjectIds.add(String(e.courseId.subjectId._id));
+          studentNeedsSync = true;
+        }
+        const subName = e.courseId.subjectId?.name || e.courseId.title;
+        if (subName && !syncedSubjectNames.has(subName)) {
+          syncedSubjectNames.add(subName);
+          studentNeedsSync = true;
+        }
+        const tName = e.courseId.teacherId?.name;
+        if (tName && !syncedTeacherNames.has(tName)) {
+          syncedTeacherNames.add(tName);
+          studentNeedsSync = true;
+        }
+      }
+    }
+
+    if (studentNeedsSync) {
+      student.subjects = Array.from(syncedSubjectIds);
+      student.subject = Array.from(syncedSubjectNames).join(', ');
+      student.teacherName = Array.from(syncedTeacherNames).join(', ');
+      await student.save();
     }
 
     await logAudit(req, {
@@ -580,7 +624,7 @@ export const getTeacherInsightDetail = async (req, res) => {
         .select('courseId title topic status order videoProvider videoProviderId originalVideoUrl videoStatus videoThumbnail accessStartAt accessEndAt maxViewsPerStudent videoDurationSeconds createdAt')
         .sort({ courseId: 1, order: 1 }),
       CourseEnrollment.find({ courseId: { $in: courseIds } })
-        .populate('studentId', 'name studentId email mobile grade promoCode registrationStatus')
+        .populate('studentId', 'name studentId email mobile grade promoCode registrationStatus studentMode')
         .select('studentId courseId status enrolledAt progress'),
       LiveClass.find({ teacherId: teacher._id })
         .select('+zoomJoinUrl +zoomMeetingId +zoomPasscode')
@@ -622,6 +666,7 @@ export const getTeacherInsightDetail = async (req, res) => {
           _id: e.studentId._id, name: e.studentId.name, studentId: e.studentId.studentId, email: e.studentId.email || '',
           mobile: e.studentId.mobile || '', grade: e.studentId.grade || '', promoCode: e.studentId.promoCode || '',
           registrationStatus: e.studentId.registrationStatus,
+          studentMode: e.studentId.studentMode || 'online',
           courseId: e.courseId, courseTitle: courses.find((c) => String(c._id) === String(e.courseId))?.title || '',
           enrollmentStatus: e.status, enrolledAt: e.enrolledAt, progress: e.progress || 0
         })),
