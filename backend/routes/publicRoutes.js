@@ -220,7 +220,14 @@ export const getPublicCourses = async (req, res) => {
       query.subjectId = subject;
     }
     if (grade) {
-      query.grade = grade;
+      const gNorm = String(grade).trim().toLowerCase();
+      if (gNorm === 'o/l' || gNorm === 'ol') {
+        query.grade = /^(o\/l|ol|grade\s*([6-9]|1[01])|[6-9]|1[01])$/i;
+      } else if (gNorm === 'a/l' || gNorm === 'al') {
+        query.grade = /^(a\/l|al|grade\s*1[23]|1[23])$/i;
+      } else {
+        query.grade = grade;
+      }
     }
     if (teacher) {
       query.teacherId = teacher;

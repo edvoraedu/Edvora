@@ -948,7 +948,7 @@ export default function LandingPage() {
 
           {/* Filters */}
           <div className="ev-filter-bar mb-12" data-reveal>
-            <div className="grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr_1fr] gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr] gap-3">
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
                 <input
@@ -960,20 +960,9 @@ export default function LandingPage() {
                 />
               </div>
               <select value={selectedGrade} onChange={(e) => setSelectedGrade(e.target.value)} className="ev-input">
-                <option value="">All Grades</option>
-                {(filters?.grades?.length ? filters.grades : STANDARD_GRADES).map((grade) => (
-                  <option key={grade} value={grade}>
-                    {grade}
-                  </option>
-                ))}
-              </select>
-              <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} className="ev-input">
-                <option value="">All Subjects</option>
-                {filters?.subjects?.map((subject) => (
-                  <option key={subject._id} value={subject._id}>
-                    {subject.name}
-                  </option>
-                ))}
+                <option value="">Level</option>
+                <option value="O/L">O/L</option>
+                <option value="A/L">A/L</option>
               </select>
               <select value={selectedTeacher} onChange={(e) => setSelectedTeacher(e.target.value)} className="ev-input">
                 <option value="">All Teachers</option>

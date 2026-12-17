@@ -34,7 +34,16 @@ import { studentApi, studentImageUrl, formatDuration } from '../../../utils/vide
 import { getImageUrl } from '../../../utils/imageUtils';
 
 const GRADE_FILTERS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
-const DEFAULT_AL_STREAMS = ['Maths', 'Biology', 'Technology', 'Arts', 'Commerce'];
+const OL_GRADE_FILTERS = [
+  { value: 'Grade 6', label: 'Grade 6' },
+  { value: 'Grade 7', label: 'Grade 7' },
+  { value: 'Grade 8', label: 'Grade 8' },
+  { value: 'Grade 9', label: 'Grade 9' },
+  { value: 'Grade 10', label: 'Grade 10' },
+  { value: 'O/L', label: 'Grade 11 / O/L' },
+];
+const OL_NORMALIZED_SET = new Set(['6', '7', '8', '9', '10', 'o/l', 'all']);
+const DEFAULT_AL_STREAMS = ['Maths', 'Biology', 'Commerce', 'Technology', 'Arts'];
 
 const normalizeGrade = (val) => {
   const s = String(val || '').trim().toLowerCase();
@@ -290,6 +299,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
   const [submittingAssignment, setSubmittingAssignment] = useState(false);
 
   const [search, setSearch] = useState('');
+  const [levelFilter, setLevelFilter] = useState(''); // '' | 'O/L' | 'A/L'
   const [gradeFilter, setGradeFilter] = useState('');
   const [streamFilter, setStreamFilter] = useState('');
   const [teacherFilter, setTeacherFilter] = useState('');
@@ -698,36 +708,52 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
   const filteredSubjects = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const lv = normalizeGrade(levelFilter);
     const gr = normalizeGrade(gradeFilter);
     const st = streamFilter.trim().toLowerCase();
     return subjectCatalog.filter((item) => {
       if (teacherFilter && item.teacherId !== teacherFilter) return false;
-      if (gr) {
-        const itemGrades = extractNormalizedGrades(item.gradesList, item.grade);
+      const itemGrades = extractNormalizedGrades(item.gradesList, item.grade);
+      if (lv === 'o/l') {
+        if (gr) {
+          if (itemGrades.length === 0 || (!itemGrades.includes('all') && !itemGrades.includes(gr))) return false;
+        } else if (!itemGrades.some((g) => OL_NORMALIZED_SET.has(g))) {
+          return false;
+        }
+      } else if (lv === 'a/l') {
+        if (itemGrades.length === 0 || (!itemGrades.includes('all') && !itemGrades.includes('a/l'))) return false;
+        if (st && !matchesAlStream(item, st)) return false;
+      } else if (gr) {
         if (itemGrades.length === 0 || (!itemGrades.includes('all') && !itemGrades.includes(gr))) return false;
-      }
-      if (gr === 'a/l' && st) {
-        if (!matchesAlStream(item, st)) return false;
       }
       if (q && ![item.name, item.teacherName, item.grade, item.stream].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [subjectCatalog, search, gradeFilter, streamFilter, teacherFilter]);
+  }, [subjectCatalog, search, levelFilter, gradeFilter, streamFilter, teacherFilter]);
 
   const filteredCourses = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const lv = normalizeGrade(levelFilter);
     const gr = normalizeGrade(gradeFilter);
     return allCourses.filter((c) => {
       const tid = String(c.teacherId?._id || c.teacherId || '');
       if (teacherFilter && tid !== teacherFilter) return false;
-      if (gr) {
-        const cGrades = extractNormalizedGrades([], c.grade);
+      const cGrades = extractNormalizedGrades([], c.grade);
+      if (lv === 'o/l') {
+        if (gr) {
+          if (cGrades.length === 0 || (!cGrades.includes('all') && !cGrades.includes(gr))) return false;
+        } else if (!cGrades.some((g) => OL_NORMALIZED_SET.has(g))) {
+          return false;
+        }
+      } else if (lv === 'a/l') {
+        if (cGrades.length === 0 || (!cGrades.includes('all') && !cGrades.includes('a/l'))) return false;
+      } else if (gr) {
         if (cGrades.length === 0 || (!cGrades.includes('all') && !cGrades.includes(gr))) return false;
       }
       if (q && ![c.title, c.subjectId?.name, c.teacherId?.name, c.grade].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [allCourses, search, gradeFilter, teacherFilter]);
+  }, [allCourses, search, levelFilter, gradeFilter, teacherFilter]);
 
   const enrollSubject = async (item) => {
     setBusyKey(item.key);
@@ -1778,15 +1804,18 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                 />
               </div>
               <select
-                value={gradeFilter}
+                value={levelFilter}
                 onChange={(e) => {
-                  setGradeFilter(e.target.value);
-                  if (normalizeGrade(e.target.value) !== 'a/l') setStreamFilter('');
+                  const next = e.target.value;
+                  setLevelFilter(next);
+                  setGradeFilter('');
+                  setStreamFilter('');
                 }}
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-slate-700 focus:bg-white focus:outline-none focus:border-violet-400"
               >
-                <option value="">All Grades</option>
-                {GRADE_FILTERS.map((g) => <option key={g} value={g}>{g}</option>)}
+                <option value="">Select Level (O/L or A/L)</option>
+                <option value="O/L">O/L (Grade 6 – 11)</option>
+                <option value="A/L">A/L (Streams)</option>
               </select>
               <select
                 value={teacherFilter}
@@ -1799,42 +1828,34 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => { setGradeFilter(''); setStreamFilter(''); }}
-                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
-                    !gradeFilter
-                      ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  All Grades
-                </button>
-                {GRADE_FILTERS.map((g) => (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-500 mr-1">Level:</span>
+                {['O/L', 'A/L'].map((lv) => (
                   <button
-                    key={g}
+                    key={lv}
                     type="button"
                     onClick={() => {
-                      const next = gradeFilter === g ? '' : g;
-                      setGradeFilter(next);
-                      if (normalizeGrade(next) !== 'a/l') setStreamFilter('');
+                      const next = levelFilter === lv ? '' : lv;
+                      setLevelFilter(next);
+                      setGradeFilter('');
+                      setStreamFilter('');
                     }}
-                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
-                      gradeFilter === g
+                    className={`px-3.5 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      levelFilter === lv
                         ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    {g}
+                    {lv}
                   </button>
                 ))}
               </div>
-              {(search || gradeFilter || streamFilter || teacherFilter) && (
+              {(search || levelFilter || gradeFilter || streamFilter || teacherFilter) && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearch('');
+                    setLevelFilter('');
                     setGradeFilter('');
                     setStreamFilter('');
                     setTeacherFilter('');
@@ -1846,8 +1867,40 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               )}
             </div>
 
+            {/* O/L Grade 6–11 Pill Bar */}
+            {levelFilter === 'O/L' && (
+              <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-sky-50/75 border border-sky-200/80">
+                <span className="text-[11px] font-extrabold text-sky-900 px-1">O/L Grades (6–11):</span>
+                <button
+                  type="button"
+                  onClick={() => setGradeFilter('')}
+                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    !gradeFilter
+                      ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                      : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-100/70'
+                  }`}
+                >
+                  All (6–11)
+                </button>
+                {OL_GRADE_FILTERS.map((g) => (
+                  <button
+                    key={g.value}
+                    type="button"
+                    onClick={() => setGradeFilter(gradeFilter === g.value ? '' : g.value)}
+                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      gradeFilter === g.value
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                        : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-100/70'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* A/L Stream Pill Bar (visible whenever A/L is selected) */}
-            {normalizeGrade(gradeFilter) === 'a/l' && (
+            {levelFilter === 'A/L' && (
               <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-violet-50/75 border border-violet-200/80">
                 <span className="text-[11px] font-extrabold text-violet-900 px-1">A/L Stream:</span>
                 <button
