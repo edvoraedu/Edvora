@@ -29,7 +29,7 @@ const formatWhatsAppUrl = (phone, message = '') => {
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 };
 
-export default function PaymentCollectionView() {
+export default function PaymentCollectionView({ slipsOnly = false }) {
   const [payments, setPayments] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -264,7 +264,8 @@ export default function PaymentCollectionView() {
       <div class="ftr">
         Issued by Super Admin<br/>
         Thank you for learning with EDVORA!<br/>
-        Computer-generated thermal receipt.
+        Computer-generated thermal receipt.<br/>
+        System by https://solutions.zoragroup.lk/ · +94 777 321 165
       </div>
       <script>window.onload=function(){window.print();}</script>
       </body></html>`);
@@ -307,28 +308,32 @@ export default function PaymentCollectionView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Finance &amp; Payments › Payment Collection
+            {slipsOnly ? 'Fee & Slip Approvals' : <>Finance &amp; Payments › Payment Collection</>}
           </h1>
           <p className="text-xs text-slate-500">
-            Record payments, issue monthly class cards / receipts, send via WhatsApp, and sync to the Student Dashboard.
+            {slipsOnly
+              ? 'Verify Admission Fee and Monthly Course Fee bank slips and approve or reject student access.'
+              : 'Record payments, issue monthly class cards / receipts, send via WhatsApp, and sync to the Student Dashboard.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={fetchData}
+            onClick={() => { fetchSlips(slipTab); if (!slipsOnly) fetchData(); }}
             className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 shadow-sm"
             title="Refresh"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${(loading || slipLoading) ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
-          >
-            <Plus className="w-3.5 h-3.5" /> Record Payment
-          </button>
+          {!slipsOnly && (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" /> Record Payment
+            </button>
+          )}
         </div>
       </div>
 
@@ -489,6 +494,7 @@ export default function PaymentCollectionView() {
       </div>
 
       {/* Table */}
+      {!slipsOnly && (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -563,6 +569,7 @@ export default function PaymentCollectionView() {
           </table>
         </div>
       </div>
+      )}
 
       {/* Record Payment Modal */}
       {modalOpen && (
@@ -725,8 +732,21 @@ export default function PaymentCollectionView() {
                 <span>LKR {Number(receiptCard.totalAmount || 0).toLocaleString()}.00</span>
               </div>
 
-              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[10px] text-slate-400">
-                Issued by Super Admin · Thank you for learning with EDVORA!
+              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[10px] text-slate-400 space-y-0.5">
+                <div>Issued by Super Admin · Thank you for learning with EDVORA!</div>
+                <div className="text-[9.5px] text-slate-500">
+                  System by{' '}
+                  <a
+                    href="https://solutions.zoragroup.lk/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 font-semibold hover:underline"
+                  >
+                    https://solutions.zoragroup.lk/
+                  </a>
+                  {' · '}
+                  <span className="font-semibold text-slate-600">+94 777 321 165</span>
+                </div>
               </div>
             </div>
 

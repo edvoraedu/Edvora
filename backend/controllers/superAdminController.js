@@ -288,7 +288,7 @@ export const createAdminAccount = async (req, res) => {
       name: name.trim(),
       email: cleanEmail,
       password,
-      role: role === 'super_admin' ? 'super_admin' : 'admin',
+      role: ['super_admin', 'site_operator', 'admin'].includes(role) ? role : 'admin',
       phone: phone?.trim() || ''
     });
 
@@ -315,7 +315,7 @@ export const updateAdminAccount = async (req, res) => {
     }
 
     if (name?.trim()) admin.name = name.trim();
-    if (role && ['admin', 'super_admin'].includes(role)) admin.role = role;
+    if (role && ['admin', 'super_admin', 'site_operator'].includes(role)) admin.role = role;
     if (status && ['active', 'inactive'].includes(status)) admin.status = status;
     if (phone !== undefined) admin.phone = phone.trim();
     if (password && password.length >= 6) {

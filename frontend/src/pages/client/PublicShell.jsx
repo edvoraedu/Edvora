@@ -29,8 +29,23 @@ export default function PublicShell({ children }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        &copy; {new Date().getFullYear()} Edvora. {t('footer.rights', 'All rights reserved.')}
+      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 space-y-1">
+        <div>&copy; {new Date().getFullYear()} Edvora. {t('footer.rights', 'All rights reserved.')}</div>
+        <div>
+          System by{' '}
+          <a
+            href="https://solutions.zoragroup.lk/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 hover:underline font-semibold"
+          >
+            Zora Solutions
+          </a>
+          {' · '}
+          <a href="tel:+94777321165" className="text-slate-600 hover:text-slate-900 font-medium">
+            +94 777 321 165
+          </a>
+        </div>
       </footer>
     </div>
   );

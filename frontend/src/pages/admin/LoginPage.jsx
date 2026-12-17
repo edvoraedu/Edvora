@@ -59,6 +59,8 @@ const LoginPage = () => {
     const roleLower = (data.data.user?.role || '').toLowerCase();
     if (roleLower === 'teacher') {
       navigate('/teacher/dashboard/overview', { replace: true });
+    } else if (roleLower === 'site_operator') {
+      navigate('/operator/dashboard/overview', { replace: true });
     } else {
       navigate('/super-admin/dashboard/overview', { replace: true });
     }

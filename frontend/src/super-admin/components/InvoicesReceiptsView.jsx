@@ -195,6 +195,19 @@ export default function InvoicesReceiptsView() {
                 <span className="font-bold">Total Amount:</span>
                 <strong className="text-indigo-700">LKR {previewDoc.amount.toLocaleString()}</strong>
               </div>
+              <div className="pt-2 border-t border-slate-200 text-center text-[10.5px] text-slate-500">
+                System by{' '}
+                <a
+                  href="https://solutions.zoragroup.lk/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 font-semibold hover:underline"
+                >
+                  https://solutions.zoragroup.lk/
+                </a>
+                {' · '}
+                <span className="font-semibold text-slate-700">+94 777 321 165</span>
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setPreviewDoc(null)} className="px-3.5 py-2 border border-slate-200 rounded-lg font-semibold">Close</button>

@@ -68,6 +68,7 @@ import RegisteredStudentsView from '../components/RegisteredStudentsView';
 import PromoCodesView from '../components/PromoCodesView';
 import TeacherInsightsView from '../components/TeacherInsightsView';
 import VideoUnlockView from '../components/VideoUnlockView';
+import SiteOperatorsView from '../components/SiteOperatorsView';
 
 function HubShell({ title, subtitle, tabs, activeId, onChange, children }) {
   return (
@@ -136,6 +137,7 @@ const TEACHERS_TABS = [
   { id: 'grades', label: 'Grades & Subjects', icon: BookOpen },
   { id: 'classes', label: 'All Classes', icon: Calendar },
   { id: 'staff', label: 'Staff', icon: Users },
+  { id: 'operators', label: 'Site Operators', icon: ShieldCheck },
 ];
 
 function TeachersAcademicsHub({ initialTab }) {
@@ -158,6 +160,7 @@ function TeachersAcademicsHub({ initialTab }) {
       {active === 'grades' && <GradesAndLevelsView />}
       {active === 'classes' && <AllClassesView />}
       {active === 'staff' && <RoleDirectoryView roleType="staff" />}
+      {active === 'operators' && <SiteOperatorsView />}
     </HubShell>
   );
 }
@@ -351,7 +354,7 @@ export default function SuperAdminModulePage({ moduleId }) {
     return <StudentsHub initialTab={mapped} />;
   }
   if (moduleId === 'users') {
-    if (subtab === 'teachers' || subtab === 'staff') {
+    if (subtab === 'teachers' || subtab === 'staff' || subtab === 'operators') {
       return <TeachersAcademicsHub initialTab={subtab} />;
     }
     const mapped = subtab === 'invitations' ? 'invitations' : 'students';

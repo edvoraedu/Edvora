@@ -37,6 +37,8 @@ const SuperAdminLoginPage = lazyRetry(() => import('./pages/super-admin/SuperAdm
 const SuperAdminLayout = lazyRetry(() => import('./super-admin/SuperAdminLayout'));
 const SuperAdminDashboardPage = lazyRetry(() => import('./super-admin/pages/SuperAdminDashboardPage'));
 const SuperAdminModulePage = lazyRetry(() => import('./super-admin/pages/SuperAdminModulePage'));
+const OperatorLayout = lazyRetry(() => import('./operator/OperatorLayout'));
+const OperatorPortalPage = lazyRetry(() => import('./operator/OperatorPortalPage'));
 
 // Teacher Suite
 const TeacherLayout = lazyRetry(() => import('./teacher/TeacherLayout'));
@@ -176,6 +178,17 @@ const App = () => {
 
                   {/* Super Admin Login */}
                   <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
+
+                  {/* Site Operator Login & Portal */}
+                  <Route path="/operator/login" element={<LoginPage />} />
+                  <Route path="/operator" element={<OperatorLayout />}>
+                    <Route index element={<Navigate to="/operator/dashboard/overview" replace />} />
+                    <Route path="dashboard/overview" element={<OperatorPortalPage section="overview" />} />
+                    <Route path="registrations" element={<OperatorPortalPage section="registrations" />} />
+                    <Route path="enrollments" element={<OperatorPortalPage section="enrollments" />} />
+                    <Route path="slips" element={<OperatorPortalPage section="slips" />} />
+                    <Route path="receipts" element={<OperatorPortalPage section="receipts" />} />
+                  </Route>
 
                   {/* SUPER ADMIN PORTAL (Wireframe 0 to 17) */}
                   <Route path="/super-admin" element={<SuperAdminLayout />}>

@@ -1154,7 +1154,21 @@ export default function LandingPage() {
           </div>
           <div className="border-t border-white/10 mt-14 pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-sm">
             <span>&copy; {new Date().getFullYear()} Edvora. All rights reserved.</span>
-            <span>Made for Sri Lankan learners</span>
+            <span>
+              System by{' '}
+              <a
+                href="https://solutions.zoragroup.lk/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-300 hover:text-white underline-offset-2 hover:underline font-medium"
+              >
+                Zora Solutions
+              </a>
+              {' · '}
+              <a href="tel:+94777321165" className="text-slate-300 hover:text-white font-medium">
+                +94 777 321 165
+              </a>
+            </span>
           </div>
         </div>
       </footer>

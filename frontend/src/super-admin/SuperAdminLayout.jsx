@@ -14,12 +14,21 @@ export default function SuperAdminLayout() {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
-  // Auth check: redirect to super-admin login if not authenticated
+  // Auth check: redirect to super-admin login if not authenticated, or operator portal for site_operator
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
     const userStr = localStorage.getItem('user');
     if (!token || !userStr) {
       navigate('/super-admin/login', { replace: true });
+      return;
+    }
+    try {
+      const parsed = JSON.parse(userStr);
+      if (String(parsed?.role || '').toLowerCase() === 'site_operator') {
+        navigate('/operator/dashboard/overview', { replace: true });
+      }
+    } catch {
+      // Ignore malformed localStorage user
     }
   }, [navigate]);
 
