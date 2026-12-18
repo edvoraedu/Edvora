@@ -83,6 +83,8 @@ function TeacherVideosHub({ defaultCourseId, initialMode = 'manage' }) {
 
 const OL_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11 (O/L)'];
 const AL_STREAMS = ['Maths', 'Biology', 'Technology', 'Arts', 'Commerce'];
+const CURRENT_YEAR = new Date().getFullYear();
+const AL_EXAM_YEARS = [0, 1, 2, 3].map((offset) => String(CURRENT_YEAR + offset));
 
 const EMPTY_COURSE_FORM = {
   subjectId: '',
@@ -90,6 +92,7 @@ const EMPTY_COURSE_FORM = {
   level: 'O/L',
   grade: 'Grade 10',
   stream: 'Biology',
+  streams: ['Biology'],
   batchYear: String(new Date().getFullYear()),
   classCategory: 'Theory',
   medium: 'English',
@@ -203,6 +206,9 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
       level: isAL ? 'A/L' : 'O/L',
       grade: isAL ? 'A/L' : (course.grade === 'O/L' ? 'Grade 11 (O/L)' : course.grade || 'Grade 10'),
       stream: course.stream || 'Biology',
+      streams: Array.isArray(course.streams) && course.streams.length > 0
+        ? course.streams
+        : (course.stream ? [course.stream] : ['Biology']),
       batchYear: course.batchYear || '',
       classCategory: course.classCategory || 'Theory',
       medium: course.medium || 'English',
@@ -250,12 +256,19 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
     if (!form.description.trim()) {
       return setFormError('Please enter a short description.');
     }
+    if (form.level === 'A/L' && !/^\d{4}$/.test(String(form.batchYear || '').trim())) {
+      return setFormError('Please enter a valid 4-digit A/L exam year (e.g. 2027).');
+    }
+    if (form.level === 'A/L' && (!Array.isArray(form.streams) || form.streams.length === 0)) {
+      return setFormError('Please select at least one A/L stream.');
+    }
 
     const resolvedGrade =
       form.level === 'A/L'
         ? 'A/L'
         : (form.grade === 'Grade 11 (O/L)' ? 'O/L' : form.grade.trim());
-    const resolvedStream = form.level === 'A/L' ? form.stream : '';
+    const resolvedStreams = form.level === 'A/L' ? form.streams : [];
+    const resolvedStream = resolvedStreams[0] || '';
     const resolvedCategory = form.level === 'A/L' ? form.classCategory : 'Theory';
 
     setSaving(true);
@@ -268,6 +281,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
             description: form.description.trim(),
             grade: resolvedGrade,
             stream: resolvedStream,
+            streams: resolvedStreams,
             batchYear: form.batchYear.trim(),
             classCategory: resolvedCategory,
             medium: form.medium,
@@ -287,6 +301,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
             description: form.description.trim(),
             grade: resolvedGrade,
             stream: resolvedStream,
+            streams: resolvedStreams,
             batchYear: form.batchYear.trim(),
             classCategory: resolvedCategory,
             medium: form.medium,
@@ -371,6 +386,13 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
               <p className="text-xs text-slate-500 mt-0.5">
                 {selectedCourse.subjectId?.name || 'Subject'}
                 {selectedCourse.grade ? ` · ${selectedCourse.grade}` : ''}
+                {(() => {
+                  const list = Array.isArray(selectedCourse.streams) && selectedCourse.streams.length > 0
+                    ? selectedCourse.streams
+                    : (selectedCourse.stream ? [selectedCourse.stream] : []);
+                  return list.length > 0 ? ` · ${list.join(', ')}` : '';
+                })()}
+                {selectedCourse.batchYear ? ` · ${selectedCourse.batchYear}` : ''}
                 {` · ${selectedCourse.enrolledStudents?.length || 0} Students`}
                 {` · ${selectedCourse.medium || 'English'} · ${selectedCourse.classType || 'Online'}`}
               </p>
@@ -556,11 +578,14 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                           {c.grade}
                         </span>
                       )}
-                      {c.stream && (
-                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                          {c.stream}
+                      {(Array.isArray(c.streams) && c.streams.length > 0
+                        ? c.streams
+                        : (c.stream ? [c.stream] : [])
+                      ).map((st) => (
+                        <span key={st} className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+                          {st}
                         </span>
-                      )}
+                      ))}
                       {c.classCategory && (
                         <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
                           {c.classCategory}
@@ -673,6 +698,11 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                             ...f,
                             level: lvl,
                             grade: lvl === 'A/L' ? 'A/L' : (OL_GRADES.includes(f.grade) ? f.grade : 'Grade 10'),
+                            batchYear: lvl === 'A/L'
+                              ? (AL_EXAM_YEARS.includes(String(f.batchYear).replace(/\D/g, ''))
+                                  ? String(f.batchYear).replace(/\D/g, '')
+                                  : AL_EXAM_YEARS[0])
+                              : f.batchYear,
                           }))
                         }
                         className={`rounded-lg border py-2 font-semibold transition-colors ${
@@ -702,18 +732,64 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   </div>
                 ) : (
                   <div>
-                    <label className="block font-semibold text-slate-600 mb-1">A/L Stream *</label>
-                    <select
-                      value={form.stream}
-                      onChange={(e) => setForm((f) => ({ ...f, stream: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-violet-500"
-                    >
-                      {AL_STREAMS.map((st) => (
-                        <option key={st} value={st}>{st}</option>
-                      ))}
-                    </select>
+                    <label className="block font-semibold text-slate-600 mb-1">A/L Exam Year *</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={form.batchYear}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                          setForm((f) => ({ ...f, batchYear: digits }));
+                        }}
+                        placeholder={`e.g. ${CURRENT_YEAR + 1}`}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-12 focus:outline-none focus:border-violet-500"
+                        required
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-violet-600">
+                        A/L
+                      </span>
+                    </div>
                   </div>
                 )}
+
+                {form.level === 'A/L' ? (
+                  <div className="col-span-2">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="font-semibold text-slate-600">A/L Stream(s) *</label>
+                      <span className="text-[11px] text-slate-400">Select all that apply (e.g. Maths + Biology)</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AL_STREAMS.map((st) => {
+                        const selected = Array.isArray(form.streams) && form.streams.includes(st);
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() =>
+                              setForm((f) => {
+                                const current = Array.isArray(f.streams) ? f.streams : [];
+                                const next = current.includes(st)
+                                  ? current.filter((item) => item !== st)
+                                  : [...current, st];
+                                return { ...f, streams: next, stream: next[0] || '' };
+                              })
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-violet-300 hover:text-violet-700'
+                            }`}
+                          >
+                            {selected && <CheckCircle2 className="h-3.5 w-3.5" />}
+                            <span>{st}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
 
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">Monthly Fee (LKR)</label>
@@ -726,28 +802,29 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:outline-none focus:border-violet-500"
                   />
                 </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">Batch / Year</label>
-                  <select
-                    value={form.batchYear}
-                    onChange={(e) => setForm((f) => ({ ...f, batchYear: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-violet-500"
-                  >
-                    <option value="">
-                      {academicYears.length === 0 ? 'No academic years created by Admin' : 'Select academic year...'}
-                    </option>
-                    {academicYears.map((y) => (
-                      <option key={y._id || y.year} value={y.year}>
-                        {y.year}{y.status === 'Active' ? ' (Active)' : ''}
-                      </option>
-                    ))}
-                    {form.batchYear && !academicYears.some((y) => y.year === form.batchYear) && (
-                      <option value={form.batchYear}>{form.batchYear}</option>
-                    )}
-                  </select>
-                </div>
 
-                {form.level === 'A/L' && (
+                {form.level === 'O/L' ? (
+                  <div>
+                    <label className="block font-semibold text-slate-600 mb-1">Batch / Year</label>
+                    <select
+                      value={form.batchYear}
+                      onChange={(e) => setForm((f) => ({ ...f, batchYear: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-violet-500"
+                    >
+                      <option value="">
+                        {academicYears.length === 0 ? 'No academic years created by Admin' : 'Select academic year...'}
+                      </option>
+                      {academicYears.map((y) => (
+                        <option key={y._id || y.year} value={y.year}>
+                          {y.year}{y.status === 'Active' ? ' (Active)' : ''}
+                        </option>
+                      ))}
+                      {form.batchYear && !academicYears.some((y) => y.year === form.batchYear) && (
+                        <option value={form.batchYear}>{form.batchYear}</option>
+                      )}
+                    </select>
+                  </div>
+                ) : (
                   <div>
                     <label className="block font-semibold text-slate-600 mb-1">Class Category</label>
                     <select

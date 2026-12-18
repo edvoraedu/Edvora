@@ -31,6 +31,10 @@ const courseSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  streams: [{
+    type: String,
+    trim: true
+  }],
   batchYear: {
     type: String,
     trim: true,

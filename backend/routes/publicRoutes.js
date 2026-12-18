@@ -211,29 +211,68 @@ export const getPublicTeacher = async (req, res) => {
 // @access  Public
 export const getPublicCourses = async (req, res) => {
   try {
-    const { subject, grade, teacher, stream, search } = req.query;
+    const { subject, grade, teacher, stream, batchYear, classCategory, medium, search } = req.query;
 
     const query = { status: 'published' };
 
     // Build filters
     if (subject) {
-      query.subjectId = subject;
+      const subStr = String(subject).trim();
+      if (/^[a-f\d]{24}$/i.test(subStr)) {
+        query.subjectId = subStr;
+      } else {
+        const escaped = subStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const nameRegex = new RegExp(`^${escaped}$`, 'i');
+        const matchingSubjects = await Subject.find({ name: nameRegex }).select('_id');
+        const matchingIds = matchingSubjects.map((s) => s._id);
+        query.$and = [
+          ...(query.$and || []),
+          {
+            $or: [
+              { title: nameRegex },
+              ...(matchingIds.length > 0 ? [{ subjectId: { $in: matchingIds } }] : []),
+            ],
+          },
+        ];
+      }
     }
     if (grade) {
       const gNorm = String(grade).trim().toLowerCase();
+      const gradeNumMatch = gNorm.match(/^(?:grade\s*)?([6-9]|1[0-3])$/);
       if (gNorm === 'o/l' || gNorm === 'ol') {
         query.grade = /^(o\/l|ol|grade\s*([6-9]|1[01])|[6-9]|1[01])$/i;
       } else if (gNorm === 'a/l' || gNorm === 'al') {
         query.grade = /^(a\/l|al|grade\s*1[23]|1[23])$/i;
+      } else if (gradeNumMatch) {
+        const num = gradeNumMatch[1];
+        query.grade = new RegExp(`^(?:grade\\s*)?${num}$`, 'i');
       } else {
         query.grade = grade;
       }
+    }
+    if (batchYear) {
+      const yrDigits = String(batchYear).trim().replace(/\D/g, '');
+      if (yrDigits) {
+        query.batchYear = new RegExp(`^${yrDigits}(?:\\s*a\\/l)?$`, 'i');
+      } else {
+        query.batchYear = String(batchYear).trim();
+      }
+    }
+    if (classCategory) {
+      query.classCategory = String(classCategory).trim();
+    }
+    if (medium) {
+      query.medium = new RegExp(`^${String(medium).trim()}$`, 'i');
     }
     if (teacher) {
       query.teacherId = teacher;
     }
     if (stream) {
-      query.subjectStream = stream;
+      const streamRegex = new RegExp(`^${String(stream).trim()}$`, 'i');
+      query.$and = [
+        ...(query.$and || []),
+        { $or: [{ streams: streamRegex }, { stream: streamRegex }] }
+      ];
     }
     if (search) {
       query.$or = [

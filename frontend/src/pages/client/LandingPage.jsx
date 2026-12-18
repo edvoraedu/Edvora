@@ -25,6 +25,11 @@ import {
   BadgeCheck,
   PlayCircle,
   Smartphone,
+  Calculator,
+  Microscope,
+  TrendingUp,
+  Palette,
+  Cpu,
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
 import LanguageToggle from '../../components/LanguageToggle';
@@ -33,6 +38,36 @@ import footerBg from '../../../footerbg.avif';
 import { getImageUrl } from '../../utils/imageUtils';
 
 const STANDARD_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
+const OL_GRADES = ['6', '7', '8', '9', '10', '11'];
+const COURSE_MEDIUMS = ['Sinhala', 'English', 'Tamil'];
+const CURRENT_YEAR = new Date().getFullYear();
+const AL_EXAM_YEARS = [0, 1, 2, 3].map((offset) => String(CURRENT_YEAR + offset));
+const AL_CATEGORIES = ['Theory', 'Revision', 'Paper Class'];
+const AL_STREAM_CARDS = [
+  { value: 'Maths', label: 'Maths', icon: Calculator, accent: '#2563EB', soft: '#EFF6FF', border: '#BFDBFE' },
+  { value: 'Biology', label: 'Biology', icon: Microscope, accent: '#059669', soft: '#ECFDF5', border: '#A7F3D0' },
+  { value: 'Commerce', label: 'Commerce', icon: TrendingUp, accent: '#EA580C', soft: '#FFF7ED', border: '#FED7AA' },
+  { value: 'Arts', label: 'Arts', icon: Palette, accent: '#E11D74', soft: '#FDF2F8', border: '#FBCFE8' },
+  { value: 'Technology', label: 'Technology', icon: Cpu, accent: '#7C3AED', soft: '#F5F3FF', border: '#DDD6FE' },
+];
+const AL_STREAM_SUBJECT_KEYWORDS = {
+  maths: ['combined math', 'math', 'physics', 'chemistry', 'ict', 'information'],
+  biology: ['biology', 'bio', 'physics', 'chemistry', 'agriculture', 'agri'],
+  commerce: ['accounting', 'econ', 'business', 'commerce', 'ict', 'stat', 'management'],
+  technology: ['engineering tech', 'et', 'bio systems', 'bst', 'sft', 'science for tech', 'ict', 'agri'],
+  arts: ['sinhala', 'english', 'tamil', 'history', 'geography', 'political', 'logic', 'buddhist', 'media', 'art', 'music', 'dancing', 'drama', 'econ', 'ict', 'home econ', 'japanese', 'french', 'hindi', 'law'],
+};
+const SUBJECT_DOT_COLORS = ['#7C3AED', '#0EA5E9', '#14B8A6', '#F97316', '#E11D74', '#6366F1'];
+
+const matchesGradeNumber = (rawGrade, num) => {
+  if (!rawGrade || !num) return false;
+  const match = String(rawGrade).trim().toLowerCase().match(/^(?:grade\s*)?([6-9]|1[0-3])$/);
+  return Boolean(match && match[1] === String(num));
+};
+
+const isAlGrade = (rawGrade) => /^(a\/l|al|grade\s*1[23]|1[23])$/i.test(String(rawGrade || '').trim());
+const isOlGrade = (rawGrade) => /^(o\/l|ol|grade\s*([6-9]|1[01])|[6-9]|1[01])$/i.test(String(rawGrade || '').trim());
+const extractYearDigits = (rawYear) => String(rawYear || '').replace(/\D/g, '');
 import { usePageMeta } from '../../utils/seo';
 
 // Subject stream accents
@@ -362,6 +397,8 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
   const teacherPhoto = getImageUrl(course.teacherId?.profileImage || course.teacherId?.classLogo || '');
   const teacherDisplay = course.teacherId?.nameWeb || course.teacherId?.name || (lang === 'si' ? 'Edvora ගුරුවරයා' : 'Edvora Teacher');
   const subjectLabel = course.subjectId?.name || course.title;
+  const alYearDigits = extractYearDigits(course.batchYear);
+  const gradeBadge = isAlGrade(course.grade) && alYearDigits ? `${alYearDigits} A/L` : course.grade;
   return (
     <div
       className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group"
@@ -401,9 +438,9 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
           </div>
         )}
         <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap z-10">
-          {course.grade && (
+          {gradeBadge && (
             <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-white/95 text-slate-900 shadow-sm backdrop-blur-xs">
-              {course.grade}
+              {gradeBadge}
             </span>
           )}
           {course.classType && (
@@ -469,9 +506,15 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const [teachers, setTeachers] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [allCourses, setAllCourses] = useState([]);
   const [filters, setFilters] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('');
+  const [selectedOlGrade, setSelectedOlGrade] = useState('');
+  const [selectedAlYear, setSelectedAlYear] = useState('');
+  const [selectedAlStream, setSelectedAlStream] = useState('');
+  const [selectedAlCategory, setSelectedAlCategory] = useState('');
+  const [selectedMedium, setSelectedMedium] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [teacherSearch, setTeacherSearch] = useState('');
@@ -509,7 +552,10 @@ export default function LandingPage() {
       ]);
 
       if (teachersRes.success) setTeachers(teachersRes.data);
-      if (coursesRes.success) setCourses(coursesRes.data);
+      if (coursesRes.success) {
+        setCourses(coursesRes.data);
+        setAllCourses(coursesRes.data);
+      }
       if (filtersRes.success) setFilters(filtersRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -532,7 +578,12 @@ export default function LandingPage() {
     try {
       const params = new URLSearchParams();
       if (searchTerm) params.append('search', searchTerm);
-      if (selectedGrade) params.append('grade', selectedGrade);
+      const effectiveGrade = selectedGrade === 'O/L' && selectedOlGrade ? `Grade ${selectedOlGrade}` : selectedGrade;
+      if (effectiveGrade) params.append('grade', effectiveGrade);
+      if (selectedGrade === 'A/L' && selectedAlYear) params.append('batchYear', selectedAlYear);
+      if (selectedGrade === 'A/L' && selectedAlStream) params.append('stream', selectedAlStream);
+      if (selectedGrade === 'A/L' && selectedAlCategory) params.append('classCategory', selectedAlCategory);
+      if (selectedMedium) params.append('medium', selectedMedium);
       if (selectedSubject) params.append('subject', selectedSubject);
       if (selectedTeacher) params.append('teacher', selectedTeacher);
 
@@ -547,17 +598,124 @@ export default function LandingPage() {
   useEffect(() => {
     applyFilters();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, selectedGrade, selectedSubject, selectedTeacher]);
+  }, [searchTerm, selectedGrade, selectedOlGrade, selectedAlYear, selectedAlStream, selectedAlCategory, selectedMedium, selectedSubject, selectedTeacher]);
 
   useScrollReveal([loading, courses.length, teachers.length]);
 
-  const hasActiveFilters = searchTerm || selectedGrade || selectedSubject || selectedTeacher;
+  const hasActiveFilters = searchTerm || selectedGrade || selectedOlGrade || selectedAlYear || selectedAlStream || selectedAlCategory || selectedMedium || selectedSubject || selectedTeacher;
   const clearFilters = () => {
     setSearchTerm('');
     setSelectedGrade('');
+    setSelectedOlGrade('');
+    setSelectedAlYear('');
+    setSelectedAlStream('');
+    setSelectedAlCategory('');
+    setSelectedMedium('');
     setSelectedSubject('');
     setSelectedTeacher('');
   };
+
+  // Live course counts per O/L grade (6-11) & total O/L courses
+  const { olGradeCounts, olTotalCount } = (() => {
+    const counts = {};
+    let total = 0;
+    for (const c of allCourses) {
+      if (!isOlGrade(c.grade)) continue;
+      total += 1;
+      for (const g of OL_GRADES) {
+        if (matchesGradeNumber(c.grade, g)) {
+          counts[g] = (counts[g] || 0) + 1;
+          break;
+        }
+      }
+    }
+    return { olGradeCounts: counts, olTotalCount: total };
+  })();
+
+  // Compute available O/L subjects from course titles (for selected grade or All O/L) + live counts
+  const olGradeSubjects = (() => {
+    if (selectedGrade !== 'O/L') return [];
+    const byKey = new Map();
+
+    for (const c of allCourses) {
+      const matchesScope = selectedOlGrade
+        ? matchesGradeNumber(c.grade, selectedOlGrade)
+        : isOlGrade(c.grade);
+      if (!matchesScope) continue;
+      const label = String(c.title || c.subjectId?.name || '').trim();
+      if (!label) continue;
+      const key = label.toLowerCase();
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        byKey.set(key, { _id: label, name: label, count: 1 });
+      }
+    }
+
+    return Array.from(byKey.values()).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name));
+  })();
+
+  // Dynamic list of A/L exam years + live counts (only years that have published A/L courses)
+  const { alTimelineYears, alYearCounts, alTotalCount } = (() => {
+    const counts = {};
+    let total = 0;
+    for (const c of allCourses) {
+      if (!isAlGrade(c.grade)) continue;
+      total += 1;
+      const digits = extractYearDigits(c.batchYear);
+      if (/^\d{4}$/.test(digits)) {
+        counts[digits] = (counts[digits] || 0) + 1;
+      }
+    }
+    const years = Object.keys(counts).sort((a, b) => Number(a) - Number(b));
+    return { alTimelineYears: years, alYearCounts: counts, alTotalCount: total };
+  })();
+
+  // Count published A/L courses per stream (for selected year or All A/L)
+  const alStreamCounts = (() => {
+    const counts = {};
+    if (selectedGrade !== 'A/L') return counts;
+    for (const c of allCourses) {
+      if (!isAlGrade(c.grade)) continue;
+      if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
+      const courseStreams = Array.isArray(c.streams) && c.streams.length > 0
+        ? c.streams
+        : (c.stream ? [c.stream] : []);
+      const uniqueStreams = new Set(courseStreams.map((s) => String(s || '').trim().toLowerCase()).filter(Boolean));
+      for (const st of uniqueStreams) {
+        counts[st] = (counts[st] || 0) + 1;
+      }
+    }
+    return counts;
+  })();
+
+  // Compute subjects from course titles for the selected A/L stream (for selected year or All A/L) + live counts
+  const alStreamSubjects = (() => {
+    if (selectedGrade !== 'A/L' || !selectedAlStream) return [];
+    const targetStream = selectedAlStream.toLowerCase();
+    const byKey = new Map();
+
+    for (const c of allCourses) {
+      if (!isAlGrade(c.grade)) continue;
+      if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
+      const cStreams = Array.isArray(c.streams) && c.streams.length > 0
+        ? c.streams
+        : (c.stream ? [c.stream] : []);
+      if (!cStreams.some((s) => String(s || '').trim().toLowerCase() === targetStream)) continue;
+      const label = String(c.title || c.subjectId?.name || '').trim();
+      if (!label) continue;
+      const key = label.toLowerCase();
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        byKey.set(key, { _id: label, name: label, count: 1 });
+      }
+    }
+
+    return Array.from(byKey.values()).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name));
+  })();
 
   // Duplicate the list so the marquee can loop seamlessly
   const marqueeBase = teachers.length > 0 && teachers.length < 4 ? [...teachers, ...teachers, ...teachers] : teachers;
@@ -959,11 +1117,47 @@ export default function LandingPage() {
                   className="ev-input pl-12"
                 />
               </div>
-              <select value={selectedGrade} onChange={(e) => setSelectedGrade(e.target.value)} className="ev-input">
-                <option value="">Level</option>
-                <option value="O/L">O/L</option>
-                <option value="A/L">A/L</option>
-              </select>
+              <div
+                role="group"
+                aria-label="Course level filter"
+                className="flex items-center gap-1 h-[2.85rem] p-1 rounded-[0.8rem] border border-[#E5E7EB] bg-[#FAFAFD]"
+              >
+                {[
+                  { value: '', label: lang === 'si' ? 'සියල්ල' : 'All' },
+                  { value: 'O/L', label: 'O/L' },
+                  { value: 'A/L', label: 'A/L' },
+                ].map((opt) => {
+                  const active = selectedGrade === opt.value;
+                  return (
+                    <button
+                      key={opt.value || 'all'}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        const next = active && opt.value ? '' : opt.value;
+                        setSelectedGrade(next);
+                        if (next !== 'O/L') setSelectedOlGrade('');
+                        if (next !== 'A/L') {
+                          setSelectedAlYear('');
+                          setSelectedAlStream('');
+                          setSelectedAlCategory('');
+                        }
+                        if (next !== selectedGrade) {
+                          setSelectedSubject('');
+                          setSelectedMedium('');
+                        }
+                      }}
+                      className={`flex-1 h-full rounded-[0.6rem] text-sm font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
               <select value={selectedTeacher} onChange={(e) => setSelectedTeacher(e.target.value)} className="ev-input">
                 <option value="">All Teachers</option>
                 {filters?.teachers?.map((teacher) => (
@@ -973,12 +1167,555 @@ export default function LandingPage() {
                 ))}
               </select>
             </div>
+
+            {/* Udemy-Style O/L Underline Grade Tabs + Topic Pills (shown when O/L is selected) */}
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                selectedGrade === 'O/L'
+                  ? 'grid-rows-[1fr] opacity-100 mt-3'
+                  : 'grid-rows-[0fr] opacity-0 pointer-events-none mt-0'
+              }`}
+              aria-hidden={selectedGrade !== 'O/L'}
+            >
+              <div className="overflow-hidden">
+                <div className="pt-1">
+                  {/* Row 1: Clean Underline Grade Tabs */}
+                  <div
+                    role="tablist"
+                    aria-label="Select O/L grade"
+                    className="flex items-center gap-1 sm:gap-2 border-b border-slate-200/90 overflow-x-auto"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedOlGrade === ''}
+                      tabIndex={selectedGrade === 'O/L' ? 0 : -1}
+                      onClick={() => {
+                        setSelectedOlGrade('');
+                        setSelectedSubject('');
+                      }}
+                      className={`relative shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                        selectedOlGrade === ''
+                          ? 'border-violet-600 text-violet-700 font-bold'
+                          : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      <span>{lang === 'si' ? 'සියලුම O/L' : 'All O/L'}</span>
+                      {olTotalCount > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            selectedOlGrade === ''
+                              ? 'bg-violet-100 text-violet-700'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {olTotalCount}
+                        </span>
+                      )}
+                    </button>
+
+                    {OL_GRADES.map((g) => {
+                      const active = selectedOlGrade === g;
+                      const count = olGradeCounts[g] || 0;
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          tabIndex={selectedGrade === 'O/L' ? 0 : -1}
+                          onClick={() => {
+                            setSelectedOlGrade(active ? '' : g);
+                            setSelectedSubject('');
+                          }}
+                          className={`relative shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                            active
+                              ? 'border-violet-600 text-violet-700 font-bold'
+                              : count > 0
+                                ? 'border-transparent text-slate-700 hover:text-violet-700 font-semibold'
+                                : 'border-transparent text-slate-400 hover:text-slate-600 font-medium'
+                          }`}
+                        >
+                          <span>{lang === 'si' ? `${g} ශ්‍රේණිය` : `Grade ${g}`}</span>
+                          {count > 0 && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                active
+                                  ? 'bg-violet-100 text-violet-700'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Row 2: Udemy-Style Topic Pills (Subjects) + Medium Filter */}
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        tabIndex={selectedGrade === 'O/L' ? 0 : -1}
+                        aria-pressed={selectedSubject === ''}
+                        onClick={() => setSelectedSubject('')}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                          selectedSubject === ''
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80'
+                        }`}
+                      >
+                        {lang === 'si' ? 'සියලුම විෂයන්' : 'All Subjects'}
+                      </button>
+
+                      {olGradeSubjects.length > 0 ? (
+                        olGradeSubjects.map((sub) => {
+                          const active = selectedSubject === sub._id;
+                          return (
+                            <button
+                              key={sub._id}
+                              type="button"
+                              tabIndex={selectedGrade === 'O/L' ? 0 : -1}
+                              aria-pressed={active}
+                              onClick={() => setSelectedSubject(active ? '' : sub._id)}
+                              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                                active
+                                  ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                                  : sub.count > 0
+                                    ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-violet-300 hover:bg-violet-50/70 hover:text-violet-800'
+                                    : 'bg-white text-slate-400 border-slate-200/80 hover:border-slate-300 hover:text-slate-600'
+                              }`}
+                            >
+                              <span>{sub.name}</span>
+                              {sub.count > 0 && (
+                                <span
+                                  className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                                    active
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-white text-slate-500 border border-slate-200/80'
+                                  }`}
+                                >
+                                  {sub.count}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <span className="text-xs text-slate-400 italic px-1">
+                          {selectedOlGrade
+                            ? (lang === 'si'
+                                ? `${selectedOlGrade} ශ්‍රේණිය සඳහා විෂයන් තවමත් නැත`
+                                : `No subjects for Grade ${selectedOlGrade} yet`)
+                            : (lang === 'si' ? 'O/L විෂයන් තවමත් නැත' : 'No O/L subjects yet')}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Medium quick toggle */}
+                    <div className="flex items-center gap-1 bg-slate-100/80 p-0.5 rounded-full border border-slate-200/80">
+                      {COURSE_MEDIUMS.map((m) => {
+                        const active = selectedMedium === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            tabIndex={selectedGrade === 'O/L' ? 0 : -1}
+                            aria-pressed={active}
+                            onClick={() => setSelectedMedium(active ? '' : m)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-violet-600 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Udemy-Style A/L Underline Year Tabs + Stream Topic Pills + Stream Subjects (shown when A/L is selected) */}
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                selectedGrade === 'A/L'
+                  ? 'grid-rows-[1fr] opacity-100 mt-3'
+                  : 'grid-rows-[0fr] opacity-0 pointer-events-none mt-0'
+              }`}
+              aria-hidden={selectedGrade !== 'A/L'}
+            >
+              <div className="overflow-hidden">
+                <div className="pt-1">
+                  {/* Row 1: Clean Underline Exam Year Tabs */}
+                  <div
+                    role="tablist"
+                    aria-label="Select A/L exam year"
+                    className="flex items-center gap-1 sm:gap-2 border-b border-slate-200/90 overflow-x-auto"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedAlYear === ''}
+                      tabIndex={selectedGrade === 'A/L' ? 0 : -1}
+                      onClick={() => {
+                        setSelectedAlYear('');
+                        setSelectedSubject('');
+                      }}
+                      className={`relative shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                        selectedAlYear === ''
+                          ? 'border-violet-600 text-violet-700 font-bold'
+                          : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      <span>{lang === 'si' ? 'සියලුම A/L' : 'All A/L'}</span>
+                      {alTotalCount > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            selectedAlYear === ''
+                              ? 'bg-violet-100 text-violet-700'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {alTotalCount}
+                        </span>
+                      )}
+                    </button>
+
+                    {alTimelineYears.map((yr) => {
+                      const active = selectedAlYear === yr;
+                      const count = alYearCounts[yr] || 0;
+                      return (
+                        <button
+                          key={yr}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          tabIndex={selectedGrade === 'A/L' ? 0 : -1}
+                          onClick={() => {
+                            setSelectedAlYear(active ? '' : yr);
+                            setSelectedSubject('');
+                          }}
+                          className={`relative shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                            active
+                              ? 'border-violet-600 text-violet-700 font-bold'
+                              : 'border-transparent text-slate-700 hover:text-violet-700 font-semibold'
+                          }`}
+                        >
+                          <span>{yr} A/L</span>
+                          {count > 0 && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                active
+                                  ? 'bg-violet-100 text-violet-700'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Row 2: Udemy-Style Stream Topic Pills + Theory/Revision/Paper Toggle */}
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Select A/L stream">
+                      <button
+                        type="button"
+                        tabIndex={selectedGrade === 'A/L' ? 0 : -1}
+                        aria-pressed={selectedAlStream === ''}
+                        onClick={() => {
+                          setSelectedAlStream('');
+                          setSelectedSubject('');
+                        }}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                          selectedAlStream === ''
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80'
+                        }`}
+                      >
+                        {lang === 'si' ? 'සියලුම විෂය ධාරා' : 'All Streams'}
+                      </button>
+
+                      {AL_STREAM_CARDS.map((st) => {
+                        const Icon = st.icon;
+                        const active = selectedAlStream === st.value;
+                        const count = alStreamCounts[st.value.toLowerCase()] || 0;
+                        return (
+                          <button
+                            key={st.value}
+                            type="button"
+                            tabIndex={selectedGrade === 'A/L' ? 0 : -1}
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSelectedAlStream(active ? '' : st.value);
+                              setSelectedSubject('');
+                            }}
+                            style={
+                              active
+                                ? { backgroundColor: st.accent, borderColor: st.accent, color: '#FFFFFF' }
+                                : undefined
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                              active
+                                ? 'shadow-xs'
+                                : count > 0
+                                  ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-violet-300 hover:bg-violet-50/70 hover:text-violet-800'
+                                  : 'bg-white text-slate-400 border-slate-200/80 hover:border-slate-300 hover:text-slate-600'
+                            }`}
+                          >
+                            <Icon
+                              className="w-3.5 h-3.5 shrink-0"
+                              style={{ color: active ? '#FFFFFF' : (count > 0 ? st.accent : '#94A3B8') }}
+                            />
+                            <span>{st.label}</span>
+                            {count > 0 && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                                  active
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-white text-slate-500 border border-slate-200/80'
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Theory / Revision / Paper quick toggle */}
+                    <div className="flex items-center gap-1 bg-slate-100/80 p-0.5 rounded-full border border-slate-200/80">
+                      {AL_CATEGORIES.map((cat) => {
+                        const active = selectedAlCategory === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            tabIndex={selectedGrade === 'A/L' ? 0 : -1}
+                            aria-pressed={active}
+                            onClick={() => setSelectedAlCategory(active ? '' : cat)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-violet-600 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {cat === 'Paper Class' ? 'Paper' : cat}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Row 3 (On-demand): Stream Subjects + Medium Toggle (shown when a stream is selected) */}
+                  <div
+                    className={`grid transition-all duration-300 ease-out ${
+                      selectedAlStream
+                        ? 'grid-rows-[1fr] opacity-100 mt-3'
+                        : 'grid-rows-[0fr] opacity-0 pointer-events-none mt-0'
+                    }`}
+                    aria-hidden={!selectedAlStream}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold text-slate-500 mr-0.5">
+                            {lang === 'si' ? `${selectedAlStream} විෂයන්:` : `${selectedAlStream}:`}
+                          </span>
+                          <button
+                            type="button"
+                            tabIndex={selectedGrade === 'A/L' && selectedAlStream ? 0 : -1}
+                            aria-pressed={selectedSubject === ''}
+                            onClick={() => setSelectedSubject('')}
+                            className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                              selectedSubject === ''
+                                ? 'bg-slate-900 text-white shadow-xs'
+                                : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80'
+                            }`}
+                          >
+                            {lang === 'si' ? 'සියලුම විෂයන්' : 'All Subjects'}
+                          </button>
+                          {alStreamSubjects.length > 0 ? (
+                            alStreamSubjects.map((sub) => {
+                              const active = selectedSubject === sub._id;
+                              return (
+                                <button
+                                  key={sub._id}
+                                  type="button"
+                                  tabIndex={selectedGrade === 'A/L' && selectedAlStream ? 0 : -1}
+                                  aria-pressed={active}
+                                  onClick={() => setSelectedSubject(active ? '' : sub._id)}
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                                    active
+                                      ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                                      : sub.count > 0
+                                        ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-violet-300 hover:bg-violet-50/70 hover:text-violet-800'
+                                        : 'bg-white text-slate-400 border-slate-200/80 hover:border-slate-300 hover:text-slate-600'
+                                  }`}
+                                >
+                                  <span>{sub.name}</span>
+                                  {sub.count > 0 && (
+                                    <span
+                                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                                        active
+                                          ? 'bg-white/20 text-white'
+                                          : 'bg-white text-slate-500 border border-slate-200/80'
+                                      }`}
+                                    >
+                                      {sub.count}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })
+                          ) : (
+                            <span className="text-xs text-slate-400 italic px-1">
+                              {lang === 'si'
+                                ? `${selectedAlStream} සඳහා විෂයන් තවමත් නැත`
+                                : `No subjects for ${selectedAlStream} yet`}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Medium quick toggle */}
+                        <div className="flex items-center gap-1 bg-slate-100/80 p-0.5 rounded-full border border-slate-200/80">
+                          {COURSE_MEDIUMS.map((m) => {
+                            const active = selectedMedium === m;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                tabIndex={selectedGrade === 'A/L' && selectedAlStream ? 0 : -1}
+                                aria-pressed={active}
+                                onClick={() => setSelectedMedium(active ? '' : m)}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                                  active
+                                    ? 'bg-violet-600 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                {m}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
             {hasActiveFilters && (
-              <div className="mt-3 flex items-center justify-between text-sm">
-                <span className="text-slate-500">
-                  Showing <span className="font-semibold text-slate-800">{courses.length}</span> course{courses.length === 1 ? '' : 's'}
-                </span>
-                <button type="button" onClick={clearFilters} className="font-semibold text-violet-700 hover:text-violet-900">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 mr-1">
+                    Showing <span className="font-semibold text-slate-800">{courses.length}</span> course{courses.length === 1 ? '' : 's'}
+                  </span>
+                  {selectedGrade && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedGrade('');
+                        setSelectedOlGrade('');
+                        setSelectedAlYear('');
+                        setSelectedAlStream('');
+                        setSelectedAlCategory('');
+                        setSelectedMedium('');
+                        setSelectedSubject('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>{selectedGrade}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedOlGrade && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedOlGrade('');
+                        setSelectedSubject('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>Grade {selectedOlGrade}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedAlYear && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAlYear('');
+                        setSelectedAlStream('');
+                        setSelectedAlCategory('');
+                        setSelectedSubject('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>{selectedAlYear} A/L</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedAlStream && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAlStream('');
+                        setSelectedSubject('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>{selectedAlStream}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedSubject && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSubject('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200/80 hover:bg-violet-100 cursor-pointer"
+                    >
+                      <span>
+                        {olGradeSubjects.find((s) => s._id === selectedSubject)?.name
+                          || alStreamSubjects.find((s) => s._id === selectedSubject)?.name
+                          || (filters?.subjects || []).find((s) => String(s._id) === String(selectedSubject))?.name
+                          || selectedSubject}
+                      </span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedMedium && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMedium('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer"
+                    >
+                      <span>{selectedMedium}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedAlCategory && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAlCategory('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer"
+                    >
+                      <span>{selectedAlCategory}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+                <button type="button" onClick={clearFilters} className="font-semibold text-violet-700 hover:text-violet-900 cursor-pointer">
                   Clear filters
                 </button>
               </div>

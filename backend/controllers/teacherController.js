@@ -102,7 +102,7 @@ export const getTeacherCourse = async (req, res) => {
 // @access  Private (Teacher)
 export const createCourse = async (req, res) => {
   try {
-    const { title, description, subjectId, grade, stream, batchYear, classCategory, medium, classType, thumbnail, duration, syllabus, enrollmentLimit, price } = req.body;
+    const { title, description, subjectId, grade, stream, streams, batchYear, classCategory, medium, classType, thumbnail, duration, syllabus, enrollmentLimit, price } = req.body;
 
     if (!title || !description) {
       return res.status(400).json({
@@ -111,13 +111,18 @@ export const createCourse = async (req, res) => {
       });
     }
 
+    const normalizedStreams = Array.isArray(streams)
+      ? Array.from(new Set(streams.map((s) => String(s || '').trim()).filter(Boolean)))
+      : (stream ? [String(stream).trim()] : []);
+
     const course = await Course.create({
       title,
       description,
       subjectId: subjectId || undefined,
       teacherId: req.user._id,
       grade: grade || '',
-      stream: stream || '',
+      stream: normalizedStreams[0] || stream || '',
+      streams: normalizedStreams,
       batchYear: batchYear || '',
       classCategory: classCategory || 'Theory',
       medium: medium || 'English',
@@ -166,12 +171,21 @@ export const updateCourse = async (req, res) => {
       });
     }
 
-    const { title, description, grade, stream, batchYear, classCategory, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
+    const { title, description, grade, stream, streams, batchYear, classCategory, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
 
     if (title) course.title = title;
     if (description) course.description = description;
     if (grade !== undefined) course.grade = grade;
-    if (stream !== undefined) course.stream = stream;
+    if (streams !== undefined) {
+      const normalizedStreams = Array.isArray(streams)
+        ? Array.from(new Set(streams.map((s) => String(s || '').trim()).filter(Boolean)))
+        : [];
+      course.streams = normalizedStreams;
+      course.stream = normalizedStreams[0] || '';
+    } else if (stream !== undefined) {
+      course.stream = stream;
+      course.streams = stream ? [String(stream).trim()] : [];
+    }
     if (batchYear !== undefined) course.batchYear = batchYear;
     if (classCategory) course.classCategory = classCategory;
     if (medium) course.medium = medium;
