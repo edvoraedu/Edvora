@@ -526,7 +526,9 @@ export default function LandingPage() {
   const [allCourses, setAllCourses] = useState([]);
   const [filters, setFilters] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedGrade, setSelectedGrade] = useState('');
+  // A/L is selected by default so the courses section opens on the A/L streams
+  const DEFAULT_GRADE = 'A/L';
+  const [selectedGrade, setSelectedGrade] = useState(DEFAULT_GRADE);
   const [selectedOlGrade, setSelectedOlGrade] = useState('');
   const [selectedAlYear, setSelectedAlYear] = useState('');
   const [selectedAlStream, setSelectedAlStream] = useState('');
@@ -618,10 +620,10 @@ export default function LandingPage() {
 
   useScrollReveal([loading, courses.length, teachers.length]);
 
-  const hasActiveFilters = searchTerm || selectedGrade || selectedOlGrade || selectedAlYear || selectedAlStream || selectedAlCategory || selectedMedium || selectedSubject || selectedTeacher;
+  const hasActiveFilters = searchTerm || (selectedGrade && selectedGrade !== DEFAULT_GRADE) || selectedOlGrade || selectedAlYear || selectedAlStream || selectedAlCategory || selectedMedium || selectedSubject || selectedTeacher;
   const clearFilters = () => {
     setSearchTerm('');
-    setSelectedGrade('');
+    setSelectedGrade(DEFAULT_GRADE);
     setSelectedOlGrade('');
     setSelectedAlYear('');
     setSelectedAlStream('');
