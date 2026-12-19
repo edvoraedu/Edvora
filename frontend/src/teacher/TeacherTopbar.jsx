@@ -88,7 +88,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
             type="button"
             onClick={() => {
               localStorage.clear();
-              navigate('/');
+              navigate('/', { replace: true });
             }}
             className="text-xs text-red-600 hover:underline ml-2 hidden sm:inline"
           >

@@ -87,7 +87,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
             type="button"
             onClick={() => {
               logoutStudentSession();
-              navigate('/');
+              navigate('/', { replace: true });
             }}
             className="text-xs text-red-600 hover:underline ml-1 hidden sm:inline"
           >

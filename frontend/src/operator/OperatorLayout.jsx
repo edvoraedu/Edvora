@@ -85,7 +85,7 @@ export default function OperatorLayout() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('userType');
-    navigate('/operator/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const activeNav = OPERATOR_NAV.find((n) => location.pathname.startsWith(n.path)) || OPERATOR_NAV[0];

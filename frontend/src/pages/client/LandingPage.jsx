@@ -68,6 +68,23 @@ const matchesGradeNumber = (rawGrade, num) => {
 const isAlGrade = (rawGrade) => /^(a\/l|al|grade\s*1[23]|1[23])$/i.test(String(rawGrade || '').trim());
 const isOlGrade = (rawGrade) => /^(o\/l|ol|grade\s*([6-9]|1[01])|[6-9]|1[01])$/i.test(String(rawGrade || '').trim());
 const extractYearDigits = (rawYear) => String(rawYear || '').replace(/\D/g, '');
+
+// A/L streams of a course: the streams set by the teacher, or (when none are set)
+// the streams whose usual subjects match the course title or subject name
+const keywordMatches = (text, keyword) => (keyword.length <= 3
+  ? new RegExp(`\\b${keyword}\\b`, 'i').test(text)
+  : text.includes(keyword));
+const getCourseStreams = (course) => {
+  const explicit = (Array.isArray(course?.streams) && course.streams.length > 0 ? course.streams : (course?.stream ? [course.stream] : []))
+    .map((st) => String(st || '').trim().toLowerCase())
+    .filter(Boolean);
+  if (explicit.length > 0) return Array.from(new Set(explicit));
+  const text = `${course?.title || ''} ${course?.subjectId?.name || ''}`.toLowerCase();
+  return AL_STREAM_CARDS
+    .map((st) => st.value.toLowerCase())
+    .filter((key) => (AL_STREAM_SUBJECT_KEYWORDS[key] || []).some((kw) => keywordMatches(text, kw)));
+};
+const OTHER_STREAM = 'Other';
 import { usePageMeta } from '../../utils/seo';
 
 // Subject stream accents
@@ -581,7 +598,6 @@ export default function LandingPage() {
       const effectiveGrade = selectedGrade === 'O/L' && selectedOlGrade ? `Grade ${selectedOlGrade}` : selectedGrade;
       if (effectiveGrade) params.append('grade', effectiveGrade);
       if (selectedGrade === 'A/L' && selectedAlYear) params.append('batchYear', selectedAlYear);
-      if (selectedGrade === 'A/L' && selectedAlStream) params.append('stream', selectedAlStream);
       if (selectedGrade === 'A/L' && selectedAlCategory) params.append('classCategory', selectedAlCategory);
       if (selectedMedium) params.append('medium', selectedMedium);
       if (selectedSubject) params.append('subject', selectedSubject);
@@ -675,20 +691,51 @@ export default function LandingPage() {
   // Count published A/L courses per stream (for selected year or All A/L)
   const alStreamCounts = (() => {
     const counts = {};
-    if (selectedGrade !== 'A/L') return counts;
     for (const c of allCourses) {
       if (!isAlGrade(c.grade)) continue;
       if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
-      const courseStreams = Array.isArray(c.streams) && c.streams.length > 0
-        ? c.streams
-        : (c.stream ? [c.stream] : []);
-      const uniqueStreams = new Set(courseStreams.map((s) => String(s || '').trim().toLowerCase()).filter(Boolean));
+      const uniqueStreams = getCourseStreams(c);
+      if (uniqueStreams.length === 0) counts[OTHER_STREAM.toLowerCase()] = (counts[OTHER_STREAM.toLowerCase()] || 0) + 1;
       for (const st of uniqueStreams) {
         counts[st] = (counts[st] || 0) + 1;
       }
     }
     return counts;
   })();
+
+  const courseInStream = (course, streamKey) => {
+    const list = getCourseStreams(course);
+    return streamKey === OTHER_STREAM.toLowerCase() ? list.length === 0 : list.includes(streamKey);
+  };
+
+  // Courses to show in the grid (A/L stream filtering happens here, so courses
+  // without a stream set still land in the right stream)
+  const displayCourses = selectedGrade === 'A/L' && selectedAlStream
+    ? courses.filter((c) => courseInStream(c, selectedAlStream.toLowerCase()))
+    : courses;
+
+  // Default view groups courses: O/L classes, then A/L main streams only
+  const browseByLevel = !searchTerm && !selectedSubject && !selectedTeacher && !selectedMedium && !selectedAlCategory
+    && (selectedGrade === '' || (selectedGrade === 'A/L' && !selectedAlStream));
+  const alStreamGroups = [...AL_STREAM_CARDS, { value: OTHER_STREAM, label: 'Other Subjects', icon: BookOpen, accent: '#475569', soft: '#F8FAFC', border: '#E2E8F0' }]
+    .map((st) => {
+      const key = st.value.toLowerCase();
+      const inStream = allCourses.filter((c) => isAlGrade(c.grade)
+        && (!selectedAlYear || extractYearDigits(c.batchYear) === selectedAlYear)
+        && courseInStream(c, key));
+      const subjects = Array.from(new Set(inStream.map((c) => String(c.subjectId?.name || c.title || '').trim()).filter(Boolean)));
+      const teacherCount = new Set(inStream.map((c) => String(c.teacherId?._id || c.teacherId || '')).filter(Boolean)).size;
+      return { ...st, count: inStream.length, subjects, teacherCount };
+    })
+    .filter((st) => st.value !== OTHER_STREAM || st.count > 0);
+  const olCoursesForBrowse = allCourses.filter((c) => isOlGrade(c.grade));
+  const openAlStream = (value) => {
+    setSelectedGrade('A/L');
+    setSelectedOlGrade('');
+    setSelectedAlStream(value);
+    setSelectedSubject('');
+    document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Compute subjects from course titles for the selected A/L stream (for selected year or All A/L) + live counts
   const alStreamSubjects = (() => {
@@ -699,10 +746,7 @@ export default function LandingPage() {
     for (const c of allCourses) {
       if (!isAlGrade(c.grade)) continue;
       if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
-      const cStreams = Array.isArray(c.streams) && c.streams.length > 0
-        ? c.streams
-        : (c.stream ? [c.stream] : []);
-      if (!cStreams.some((s) => String(s || '').trim().toLowerCase() === targetStream)) continue;
+      if (!courseInStream(c, targetStream)) continue;
       const label = String(c.title || c.subjectId?.name || '').trim();
       if (!label) continue;
       const key = label.toLowerCase();
@@ -1621,7 +1665,7 @@ export default function LandingPage() {
               <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-slate-500 mr-1">
-                    Showing <span className="font-semibold text-slate-800">{courses.length}</span> course{courses.length === 1 ? '' : 's'}
+                    Showing <span className="font-semibold text-slate-800">{displayCourses.length}</span> course{displayCourses.length === 1 ? '' : 's'}
                   </span>
                   {selectedGrade && (
                     <button
@@ -1731,7 +1775,84 @@ export default function LandingPage() {
                 <CourseSkeleton key={i} />
               ))}
             </div>
-          ) : courses.length === 0 ? (
+          ) : browseByLevel ? (
+            <div className="space-y-12">
+              {selectedGrade === '' && olCoursesForBrowse.length > 0 && (
+                <div>
+                  <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">Ordinary Level (O/L)</h3>
+                      <p className="text-sm text-slate-500 mt-1">Grade 6 to 11 classes</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGrade('O/L')}
+                      className="text-sm font-semibold text-violet-700 hover:text-violet-900 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      View all O/L classes <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {olCoursesForBrowse.slice(0, 6).map((course, i) => (
+                      <CourseCard key={course._id} course={course} onEnroll={handleEnroll} index={i} lang={lang} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="mb-5">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">Advanced Level (A/L)</h3>
+                  <p className="text-sm text-slate-500 mt-1">Pick your stream to see its subjects and teachers</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {alStreamGroups.map((st) => {
+                    const Icon = st.icon;
+                    return (
+                      <button
+                        key={st.value}
+                        type="button"
+                        onClick={() => openAlStream(st.value)}
+                        className="group text-left rounded-2xl border bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer"
+                        style={{ borderColor: st.border }}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div
+                            className="w-12 h-12 rounded-xl flex items-center justify-center"
+                            style={{ backgroundColor: st.soft, color: st.accent }}
+                          >
+                            <Icon className="w-6 h-6" />
+                          </div>
+                          <span
+                            className="px-2.5 py-1 rounded-full text-xs font-semibold"
+                            style={{ backgroundColor: st.soft, color: st.accent }}
+                          >
+                            {st.count} {st.count === 1 ? 'class' : 'classes'}
+                          </span>
+                        </div>
+                        <h4 className="mt-4 text-lg font-extrabold text-slate-900">
+                          {st.value === OTHER_STREAM ? st.label : `${st.label} Stream`}
+                        </h4>
+                        <p className="mt-1 text-sm text-slate-500 min-h-[2.5rem]">
+                          {st.subjects.length > 0
+                            ? `${st.subjects.slice(0, 4).join(', ')}${st.subjects.length > 4 ? ` and ${st.subjects.length - 4} more` : ''}`
+                            : 'Classes coming soon'}
+                        </p>
+                        <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
+                          <span className="text-slate-500">
+                            {st.teacherCount} {st.teacherCount === 1 ? 'teacher' : 'teachers'}
+                          </span>
+                          <span className="font-semibold inline-flex items-center gap-1" style={{ color: st.accent }}>
+                            View subjects <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : displayCourses.length === 0 ? (
             <div className="text-center py-16 px-6 rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50/50" data-reveal>
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm flex items-center justify-center">
                 <BookOpen className="w-8 h-8 text-blue-500" />
@@ -1746,7 +1867,7 @@ export default function LandingPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {courses.map((course, i) => (
+              {displayCourses.map((course, i) => (
                 <CourseCard key={course._id} course={course} onEnroll={handleEnroll} index={i} lang={lang} />
               ))}
             </div>

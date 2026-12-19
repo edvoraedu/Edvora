@@ -135,6 +135,7 @@ const TEACHERS_TABS = [
   { id: 'teachers', label: 'Teachers', icon: GraduationCap },
   { id: 'teacher-insights', label: 'Teacher Insights', icon: BarChart3 },
   { id: 'grades', label: 'Grades & Subjects', icon: BookOpen },
+  { id: 'allocation', label: 'Assign Teachers', icon: UserCheck },
   { id: 'classes', label: 'All Classes', icon: Calendar },
   { id: 'staff', label: 'Staff', icon: Users },
   { id: 'operators', label: 'Site Operators', icon: ShieldCheck },
@@ -158,6 +159,7 @@ function TeachersAcademicsHub({ initialTab }) {
       {active === 'teachers' && <TeacherAccountsView />}
       {active === 'teacher-insights' && <TeacherInsightsView />}
       {active === 'grades' && <GradesAndLevelsView />}
+      {active === 'allocation' && <TeacherAllocationView />}
       {active === 'classes' && <AllClassesView />}
       {active === 'staff' && <RoleDirectoryView roleType="staff" />}
       {active === 'operators' && <SiteOperatorsView />}
@@ -361,7 +363,10 @@ export default function SuperAdminModulePage({ moduleId }) {
     return <StudentsHub initialTab={mapped} />;
   }
   if (moduleId === 'academic' || moduleId === 'classes') {
-    return <TeachersAcademicsHub initialTab={moduleId === 'classes' ? 'classes' : 'grades'} />;
+    const academicTab = moduleId === 'classes'
+      ? 'classes'
+      : (['allocation', 'teacher-allocation'].includes(subtab) ? 'allocation' : 'grades');
+    return <TeachersAcademicsHub initialTab={academicTab} />;
   }
   if (moduleId === 'finance') {
     return <FinanceHub initialTab={subtab || 'dashboard'} />;

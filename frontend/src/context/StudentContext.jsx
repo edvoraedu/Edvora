@@ -1553,7 +1553,7 @@ export function StudentProvider({ children }) {
     localStorage.removeItem('studentUser');
     localStorage.removeItem('student');
     dispatch({ type: 'SET_STUDENT_USER', payload: null });
-    window.location.href = '/student/login';
+    window.location.href = '/';
   };
 
   const updateStudentUser = (updatedFields) => {
