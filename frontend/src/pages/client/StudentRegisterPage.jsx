@@ -33,6 +33,7 @@ import edvoraLogo from '../../images/logo.jpg';
 import { usePageMeta } from '../../utils/seo';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
+import BackToHomeLink from '../../components/common/BackToHomeLink';
 
 const GRADE_OPTIONS = [
   'Grade 6',
@@ -623,14 +624,15 @@ export default function StudentRegisterPage() {
             </p>
             <Link to="/" className="edu-admin-pill">
               <ArrowLeft size={15} />
-              <span>{si ? 'පිවිසුමට ආපසු' : 'Back to Sign In'}</span>
+              <span>{si ? 'මුල් පිටුවට ආපසු' : 'Back to Home'}</span>
             </Link>
           </div>
         </section>
 
         <section className="edu-card-section">
           <div className="edu-auth-card edu-auth-card--wide">
-            <div className="flex justify-end mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <BackToHomeLink />
               <LanguageToggle variant="light" />
             </div>
             <div className="edu-card-brand">

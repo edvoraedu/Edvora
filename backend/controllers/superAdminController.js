@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
 import Student from '../models/Student.js';
@@ -640,6 +641,106 @@ export const approveEnrollment = async (req, res) => {
     });
   } catch (error) {
     console.error('Error approving enrollment:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Classes a Site Operator can add students to (names only, no teacher data)
+// @route   GET /api/super-admin/operator/classes
+// @access  Private (Admin, Site Operator)
+export const listClassesForEnrollment = async (req, res) => {
+  try {
+    const courses = await Course.find({ status: { $ne: 'archived' } })
+      .select('title grade stream streams medium classType status subjectId enrolledStudents enrollmentLimit')
+      .populate('subjectId', 'name')
+      .sort({ grade: 1, title: 1 });
+
+    res.status(200).json({
+      success: true,
+      data: courses.map((c) => ({
+        _id: c._id,
+        title: c.title,
+        grade: c.grade,
+        stream: c.stream || '',
+        streams: c.streams || [],
+        medium: c.medium || '',
+        classType: c.classType || '',
+        status: c.status,
+        subject: c.subjectId?.name || '',
+        enrolledCount: (c.enrolledStudents || []).length,
+        enrollmentLimit: c.enrollmentLimit || null
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Add a student to a class directly (approved enrollment)
+// @route   POST /api/super-admin/enrollments/manual
+// @access  Private (Admin, Site Operator)
+export const addStudentToClass = async (req, res) => {
+  try {
+    const { studentId, courseId } = req.body || {};
+    if (!mongoose.Types.ObjectId.isValid(studentId) || !mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: 'Pick a student and a class' });
+    }
+
+    const [student, course] = await Promise.all([
+      Student.findById(studentId),
+      Course.findById(courseId)
+    ]);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (!course) return res.status(404).json({ success: false, message: 'Class not found' });
+
+    const alreadyIn = course.enrolledStudents.some((id) => String(id) === String(student._id));
+    if (!alreadyIn && course.enrollmentLimit && course.enrolledStudents.length >= course.enrollmentLimit) {
+      return res.status(400).json({ success: false, message: 'This class is full' });
+    }
+
+    let enrollment = await CourseEnrollment.findOne({ studentId: student._id, courseId: course._id });
+    const activeStatuses = ['approved', 'active', 'completed'];
+    if (enrollment && activeStatuses.includes(String(enrollment.status).toLowerCase()) && alreadyIn) {
+      return res.status(400).json({ success: false, message: `${student.name} is already in this class` });
+    }
+
+    if (enrollment) {
+      enrollment.status = 'approved';
+      enrollment.rejectionReason = '';
+    } else {
+      enrollment = new CourseEnrollment({
+        studentId: student._id,
+        courseId: course._id,
+        enrollmentType: 'admin',
+        status: 'approved',
+        totalLessons: course.totalLessons || 0,
+        enrolledAt: new Date()
+      });
+    }
+    enrollment.enrolledBy = req.user._id;
+    enrollment.approvedBy = req.user._id;
+    enrollment.approvedAt = new Date();
+    await enrollment.save();
+
+    if (!alreadyIn) {
+      course.enrolledStudents.push(student._id);
+      await course.save();
+    }
+
+    await logAudit(req, {
+      action: 'Added student to class',
+      category: 'approval',
+      targetType: 'CourseEnrollment',
+      targetId: enrollment._id,
+      details: `${student.name} (${student.studentId || 'no ID'}) added to ${course.title}`
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `${student.name} added to ${course.title}`,
+      data: enrollment
+    });
+  } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };

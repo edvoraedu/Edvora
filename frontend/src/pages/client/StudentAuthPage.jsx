@@ -26,6 +26,7 @@ import edvoraLogo from '../../images/logo.jpg';
 import { usePageMeta } from '../../utils/seo';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
+import BackToHomeLink from '../../components/common/BackToHomeLink';
 
 const loadExternalScript = (id, src) =>
   new Promise((resolve, reject) => {
@@ -606,7 +607,8 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
         {/* RIGHT AUTH CARD */}
         <section className="edu-card-section">
           <div className="edu-auth-card relative">
-            <div className="flex justify-end mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <BackToHomeLink />
               <LanguageToggle variant="light" />
             </div>
             <div className="edu-card-brand">

@@ -1106,12 +1106,12 @@ export default function LandingPage() {
 
           {/* Filters */}
           <div className="ev-filter-bar mb-12" data-reveal>
-            <div className="grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr] gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-[1.2fr_2fr_1fr] gap-3">
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Search courses..."
+                  placeholder={lang === 'si' ? 'පාඨමාලා සොයන්න...' : 'Search courses...'}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="ev-input pl-12"
@@ -1120,12 +1120,12 @@ export default function LandingPage() {
               <div
                 role="group"
                 aria-label="Course level filter"
-                className="flex items-center gap-1 h-[2.85rem] p-1 rounded-[0.8rem] border border-[#E5E7EB] bg-[#FAFAFD]"
+                className="flex items-center gap-1 min-h-[2.85rem] p-1 rounded-[0.8rem] border border-[#E5E7EB] bg-[#FAFAFD]"
               >
                 {[
                   { value: '', label: lang === 'si' ? 'සියල්ල' : 'All' },
-                  { value: 'O/L', label: 'O/L' },
-                  { value: 'A/L', label: 'A/L' },
+                  { value: 'O/L', label: lang === 'si' ? 'සාමාන්‍ය පෙළ (O/L)' : 'Ordinary Level (O/L)' },
+                  { value: 'A/L', label: lang === 'si' ? 'උසස් පෙළ (A/L)' : 'Advanced Level (A/L)' },
                 ].map((opt) => {
                   const active = selectedGrade === opt.value;
                   return (
@@ -1147,7 +1147,7 @@ export default function LandingPage() {
                           setSelectedMedium('');
                         }
                       }}
-                      className={`flex-1 h-full rounded-[0.6rem] text-sm font-semibold transition-all cursor-pointer ${
+                      className={`${opt.value ? 'flex-[1.5]' : 'flex-[0.7]'} h-full px-2.5 py-2 rounded-[0.6rem] text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
                         active
                           ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
@@ -1427,6 +1427,9 @@ export default function LandingPage() {
                   {/* Row 2: Udemy-Style Stream Topic Pills + Theory/Revision/Paper Toggle */}
                   <div className="pt-3 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Select A/L stream">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                        {lang === 'si' ? 'ප්‍රධාන විෂය ධාරා:' : 'Main Streams:'}
+                      </span>
                       <button
                         type="button"
                         tabIndex={selectedGrade === 'A/L' ? 0 : -1}

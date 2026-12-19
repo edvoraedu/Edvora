@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  UserPlus,
+  Search,
 } from 'lucide-react';
 import { staffApi } from '../utils/videoApi';
 import RegisteredStudentsView from '../super-admin/components/RegisteredStudentsView';
@@ -18,6 +20,7 @@ import InvoicesReceiptsView from '../super-admin/components/InvoicesReceiptsView
 
 function OperatorOverviewQueue() {
   const outlet = useOutletContext() || {};
+  const { refreshCounts } = outlet;
   const [counts, setCounts] = useState(
     outlet.queueCounts || {
       pendingRegistrations: 0,
@@ -40,11 +43,11 @@ function OperatorOverviewQueue() {
         pendingEnrollments: Array.isArray(enrollRes?.data) ? enrollRes.data.length : 0,
         pendingSlips: slipsRes?.counts?.Pending ?? (Array.isArray(slipsRes?.data) ? slipsRes.data.length : 0),
       });
-      if (outlet.refreshCounts) outlet.refreshCounts();
+      if (refreshCounts) refreshCounts();
     } finally {
       setLoading(false);
     }
-  }, [outlet]);
+  }, [refreshCounts]);
 
   useEffect(() => {
     loadCounts();
@@ -162,6 +165,7 @@ function OperatorOverviewQueue() {
 
 function OperatorCourseApprovalsView() {
   const outlet = useOutletContext() || {};
+  const { refreshCounts } = outlet;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
@@ -175,13 +179,13 @@ function OperatorCourseApprovalsView() {
     try {
       const res = await staffApi('/super-admin/enrollments/pending');
       setItems(Array.isArray(res?.data) ? res.data : []);
-      if (outlet.refreshCounts) outlet.refreshCounts();
+      if (refreshCounts) refreshCounts();
     } catch (e) {
       setError(e.message || 'Could not load pending course requests.');
     } finally {
       setLoading(false);
     }
-  }, [outlet]);
+  }, [refreshCounts]);
 
   useEffect(() => {
     load();
@@ -357,8 +361,182 @@ function OperatorCourseApprovalsView() {
   );
 }
 
+function OperatorAddToClassView() {
+  const [classes, setClasses] = useState([]);
+  const [classFilter, setClassFilter] = useState('');
+  const [courseId, setCourseId] = useState('');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [student, setStudent] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  const loadClasses = useCallback(async () => {
+    try {
+      const res = await staffApi('/super-admin/operator/classes');
+      setClasses(Array.isArray(res?.data) ? res.data : []);
+    } catch (e) {
+      setError(e.message || 'Could not load classes.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadClasses();
+  }, [loadClasses]);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2 || (student && term === student.name)) {
+      setResults([]);
+      return undefined;
+    }
+    const t = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await staffApi(`/super-admin/students/lookup?search=${encodeURIComponent(term)}`);
+        setResults(Array.isArray(res?.data) ? res.data : []);
+      } catch {
+        setResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query, student]);
+
+  const visibleClasses = classes.filter((c) => {
+    const term = classFilter.trim().toLowerCase();
+    if (!term) return true;
+    return [c.title, c.subject, c.grade, c.stream].some((v) => String(v || '').toLowerCase().includes(term));
+  });
+
+  const handleAdd = async () => {
+    if (!student || !courseId) {
+      setError('Pick a student and a class first.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await staffApi('/super-admin/enrollments/manual', {
+        method: 'POST',
+        body: { studentId: student._id, courseId },
+      });
+      setNotice(res?.message || 'Student added to class.');
+      setStudent(null);
+      setQuery('');
+      await loadClasses();
+    } catch (e) {
+      setError(e.message || 'Could not add the student to this class.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900 tracking-tight">Add Student to Class</h1>
+        <p className="text-slate-500">Find a registered student, pick a class and add them. The student gets access right away.</p>
+      </div>
+
+      {notice && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-center gap-2">
+          <XCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div className="font-bold text-slate-900 text-sm">1. Student</div>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setStudent(null); }}
+              placeholder="Search by name, student ID, mobile or email"
+              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg"
+            />
+          </div>
+          {searching && <div className="text-slate-400">Searching...</div>}
+          {results.length > 0 && !student && (
+            <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              {results.map((s) => (
+                <button
+                  key={s._id}
+                  type="button"
+                  onClick={() => { setStudent(s); setQuery(s.name); setResults([]); }}
+                  className="w-full text-left px-3 py-2 hover:bg-violet-50"
+                >
+                  <div className="font-semibold text-slate-900">{s.name}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {s.studentId || 'No ID yet'} · {s.mobile || s.email || '-'} · {s.registrationStatus}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {student && (
+            <div className="p-3 rounded-lg bg-violet-50 border border-violet-200">
+              <div className="font-bold text-violet-900">{student.name}</div>
+              <div className="text-[11px] text-violet-700">{student.studentId || 'No ID yet'} · {student.registrationStatus}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div className="font-bold text-slate-900 text-sm">2. Class</div>
+          <input
+            type="text"
+            value={classFilter}
+            onChange={(e) => setClassFilter(e.target.value)}
+            placeholder="Filter classes by name, subject or grade"
+            className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+          />
+          <select
+            value={courseId}
+            onChange={(e) => setCourseId(e.target.value)}
+            size={8}
+            className="w-full border border-slate-200 rounded-lg p-1"
+          >
+            {visibleClasses.map((c) => (
+              <option key={c._id} value={c._id} className="px-2 py-1">
+                {c.title} | {c.subject || '-'} | {c.grade}{c.stream ? ` (${c.stream})` : ''} | {c.enrolledCount}{c.enrollmentLimit ? `/${c.enrollmentLimit}` : ''} students{c.status === 'draft' ? ' | draft' : ''}
+              </option>
+            ))}
+          </select>
+          {visibleClasses.length === 0 && <div className="text-slate-400">No classes found.</div>}
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          disabled={saving || !student || !courseId}
+          onClick={handleAdd}
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-semibold inline-flex items-center gap-2 disabled:opacity-50"
+        >
+          <UserPlus className="w-4 h-4" /> {saving ? 'Adding...' : 'Add to Class'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function OperatorPortalPage({ section = 'overview' }) {
-  if (section === 'registrations') return <RegisteredStudentsView />;
+  if (section === 'registrations') return <RegisteredStudentsView operatorMode />;
+  if (section === 'add-to-class') return <OperatorAddToClassView />;
   if (section === 'enrollments') return <OperatorCourseApprovalsView />;
   if (section === 'slips') return <PaymentCollectionView slipsOnly />;
   if (section === 'receipts') return <InvoicesReceiptsView />;

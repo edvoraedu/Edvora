@@ -186,6 +186,7 @@ const App = () => {
                     <Route path="dashboard/overview" element={<OperatorPortalPage section="overview" />} />
                     <Route path="registrations" element={<OperatorPortalPage section="registrations" />} />
                     <Route path="enrollments" element={<OperatorPortalPage section="enrollments" />} />
+                    <Route path="add-to-class" element={<OperatorPortalPage section="add-to-class" />} />
                     <Route path="slips" element={<OperatorPortalPage section="slips" />} />
                     <Route path="receipts" element={<OperatorPortalPage section="receipts" />} />
                   </Route>

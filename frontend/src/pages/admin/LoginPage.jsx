@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import {
   GraduationCap,
@@ -16,6 +16,7 @@ import './LoginPage.css';
 import edvoraLogo from '../../images/logo.jpg';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
+import BackToHomeLink from '../../components/common/BackToHomeLink';
 
 const loadExternalScript = (id, src) =>
   new Promise((resolve, reject) => {
@@ -34,6 +35,7 @@ const loadExternalScript = (id, src) =>
   });
 
 const LoginPage = () => {
+  const isOperatorLogin = useLocation().pathname.startsWith('/operator');
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -245,7 +247,7 @@ const LoginPage = () => {
           <div className="admin-hero-footer">
             <Link to="/" className="admin-back-link">
               <ArrowLeft size={15} />
-              <span>{si ? 'මුල් පිටුවට ආපසු' : 'Back to Student Portal'}</span>
+              <span>{si ? 'මුල් පිටුවට ආපසු' : 'Back to Home'}</span>
             </Link>
             <span className="admin-copyright">
               © {new Date().getFullYear()} EDVORA LMS
@@ -256,14 +258,15 @@ const LoginPage = () => {
         {/* RIGHT LOGIN CARD */}
         <main className="admin-card-wrap">
           <div className="admin-auth-card">
-            <div className="flex justify-end mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <BackToHomeLink />
               <LanguageToggle variant="light" />
             </div>
             <div className="admin-card-header">
               <div className="admin-card-logo overflow-hidden">
                 <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
-              <h2>{si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Admin Sign In'}</h2>
+              <h2>{isOperatorLogin ? (si ? 'අඩවි ක්‍රියාකරු පිවිසුම' : 'Site Operator Sign In') : (si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Admin Sign In')}</h2>
               <p>{si ? 'ඔබගේ පරිපාලක හෝ ගුරු ගිණුමෙන් පිවිසෙන්න' : 'Sign in with your administrator account'}</p>
             </div>
 

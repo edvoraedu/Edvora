@@ -122,6 +122,42 @@ export const protectStudentOptional = async (req, res, next) => {
   }
 };
 
+// Every staff endpoint a Site Operator is allowed to call. Anything not listed
+// here is rejected for that role, whatever router it lives in.
+const OBJECT_ID = '[a-fA-F0-9]{24}';
+const SITE_OPERATOR_ALLOWLIST = [
+  // Own account
+  ['GET', '/api/admin/auth/me'],
+  ['PUT', '/api/admin/auth/change-password'],
+  // Student registrations
+  ['GET', '/api/super-admin/registrations'],
+  ['PUT', `/api/super-admin/registrations/${OBJECT_ID}`],
+  ['GET', `/api/super-admin/registrations/${OBJECT_ID}/payments`],
+  ['PUT', `/api/super-admin/registrations/${OBJECT_ID}/approve`],
+  ['PUT', `/api/super-admin/registrations/${OBJECT_ID}/reject`],
+  ['POST', `/api/super-admin/registrations/${OBJECT_ID}/send-credentials`],
+  ['GET', '/api/super-admin/students/lookup'],
+  // Adding students to classes
+  ['GET', '/api/super-admin/enrollments/pending'],
+  ['PUT', `/api/super-admin/enrollments/${OBJECT_ID}/approve`],
+  ['PUT', `/api/super-admin/enrollments/${OBJECT_ID}/reject`],
+  ['GET', '/api/super-admin/operator/classes'],
+  ['POST', '/api/super-admin/enrollments/manual'],
+  // Payments
+  ['GET', '/api/students/finance/slips'],
+  ['PUT', `/api/students/finance/slips/${OBJECT_ID}/approve`],
+  ['PUT', `/api/students/finance/slips/${OBJECT_ID}/reject`],
+  ['GET', '/api/students/finance/payments'],
+  ['POST', '/api/students/finance/collect'],
+  ['GET', '/api/students/finance/student-fees'],
+  ['GET', '/api/students/manage']
+].map(([method, path]) => ({ method, pattern: new RegExp(`^${path}/?$`) }));
+
+export const isSiteOperatorRouteAllowed = (req) => {
+  const path = String(req.originalUrl || '').split('?')[0];
+  return SITE_OPERATOR_ALLOWLIST.some((rule) => rule.method === req.method && rule.pattern.test(path));
+};
+
 export const protect = async (req, res, next) => {
   try {
     let token;
@@ -193,6 +229,14 @@ export const protect = async (req, res, next) => {
       req.user = user;
       req.userType = userType;
       req.admin = user; // For backward compatibility
+
+      // Site Operators may only reach the endpoints on their allowlist
+      if (userType === 'admin' && user.role === 'site_operator' && !isSiteOperatorRouteAllowed(req)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied. Site Operators can only approve registrations, approve payments and add students to classes.'
+        });
+      }
 
       next();
     } catch (dbError) {

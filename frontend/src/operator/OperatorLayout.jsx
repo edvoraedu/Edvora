@@ -10,6 +10,7 @@ import {
   Menu,
   ShieldCheck,
   X,
+  UserPlus,
 } from 'lucide-react';
 import edvoraLogo from '../images/logo.jpg';
 import { staffApi } from '../utils/videoApi';
@@ -20,6 +21,7 @@ const OPERATOR_NAV = [
   { id: 'overview', label: 'Operator Dashboard', sub: 'Queue', path: '/operator/dashboard/overview', icon: LayoutDashboard },
   { id: 'registrations', label: 'Student Registrations', path: '/operator/registrations', icon: Users, countKey: 'pendingRegistrations' },
   { id: 'enrollments', label: 'Course Approvals', path: '/operator/enrollments', icon: BookOpenCheck, countKey: 'pendingEnrollments' },
+  { id: 'add-to-class', label: 'Add Student to Class', path: '/operator/add-to-class', icon: UserPlus },
   { id: 'slips', label: 'Fee & Slip Approvals', path: '/operator/slips', icon: CreditCard, countKey: 'pendingSlips' },
   { id: 'receipts', label: 'Receipts', path: '/operator/receipts', icon: Receipt },
 ];

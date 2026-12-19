@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import { useLanguage } from '../../context/LanguageContext';
+import BackToHomeLink from '../../components/common/BackToHomeLink';
 import LanguageToggle from '../../components/LanguageToggle';
 
 const SuperAdminLoginPage = () => {
@@ -78,7 +79,8 @@ const SuperAdminLoginPage = () => {
         backdropFilter: 'blur(16px)'
       }}>
         {/* Header Badge */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+          <BackToHomeLink variant="dark" />
           <LanguageToggle variant="dark" />
         </div>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>

@@ -16,7 +16,9 @@ import {
   getAllCourses,
   getCourseById,
   updateCourseAdmin,
-  deleteCourseAdmin
+  deleteCourseAdmin,
+  listClassesForEnrollment,
+  addStudentToClass
 } from '../controllers/superAdminController.js';
 import {
   getAdminVideoStatistics,
@@ -102,7 +104,7 @@ const requireFullAdmin = (req, res, next) => {
 
 router.use(protect, requireAdminAccount);
 
-router.get('/overview', getSuperAdminOverview);
+router.get('/overview', requireFullAdmin, getSuperAdminOverview);
 
 router.post('/admins', requireFullAdmin, createAdminAccount);
 router.put('/admins/:id', requireFullAdmin, updateAdminAccount);
@@ -118,6 +120,8 @@ router.put('/settings', requireFullAdmin, updateInstitutePolicies);
 router.get('/enrollments/pending', getPendingEnrollments);
 router.put('/enrollments/:id/approve', approveEnrollment);
 router.put('/enrollments/:id/reject', rejectEnrollment);
+router.post('/enrollments/manual', addStudentToClass);
+router.get('/operator/classes', listClassesForEnrollment);
 
 // Course Management (Admin view)
 router.get('/courses', requireFullAdmin, getAllCourses);
@@ -136,7 +140,7 @@ router.get('/registrations/:id/payments', getStudentPaymentHistory);
 router.put('/registrations/:id/approve', approveStudentRegistration);
 router.put('/registrations/:id/reject', rejectStudentRegistration);
 router.post('/registrations/:id/send-credentials', sendStudentCredentialsSms);
-router.get('/promo-codes/stats', getPromoCodeStats);
+router.get('/promo-codes/stats', requireFullAdmin, getPromoCodeStats);
 router.get('/students/lookup', lookupStudents);
 
 // Teacher accounts: register teachers and manage their logins
@@ -172,7 +176,7 @@ router.post('/academic/subjects/:id/teachers', requireFullAdmin, assignTeacherTo
 router.delete('/academic/subjects/:id/teachers/:teacherId', requireFullAdmin, removeTeacherFromSubject);
 
 // Full teacher visibility (read only, nothing is written that teachers can see)
-router.get('/teachers/insights', getTeachersInsights);
+router.get('/teachers/insights', requireFullAdmin, getTeachersInsights);
 router.get('/teachers/:id/insights', requireFullAdmin, getTeacherInsightDetail);
 
 // Special per-student video unlocks

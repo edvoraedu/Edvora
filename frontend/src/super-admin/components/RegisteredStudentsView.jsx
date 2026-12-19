@@ -148,7 +148,7 @@ export function PromoStatsPanel({ onPick, compact = false }) {
   );
 }
 
-export default function RegisteredStudentsView() {
+export default function RegisteredStudentsView({ operatorMode = false }) {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState(params.get('status') || 'Pending');
   const [search, setSearch] = useState('');
@@ -172,8 +172,10 @@ export default function RegisteredStudentsView() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
+    // Site Operators have no access to teacher data, so skip the teacher filter for them
+    if (operatorMode) return;
     staffApi('/super-admin/teachers/insights').then((r) => setTeachers(r.data || [])).catch(() => {});
-  }, []);
+  }, [operatorMode]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -331,10 +333,12 @@ export default function RegisteredStudentsView() {
               <option value="yes">Used a promo code</option>
               <option value="no">No promo code</option>
             </select>
-            <select value={teacherId} onChange={(e) => { setTeacherId(e.target.value); setPage(1); }} className="px-2 py-1.5 border border-slate-200 rounded-lg">
-              <option value="">All teachers</option>
-              {teacherOptions.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            {!operatorMode && (
+              <select value={teacherId} onChange={(e) => { setTeacherId(e.target.value); setPage(1); }} className="px-2 py-1.5 border border-slate-200 rounded-lg">
+                <option value="">All teachers</option>
+                {teacherOptions.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            )}
             <select value={studentMode} onChange={(e) => { setStudentMode(e.target.value); setPage(1); }} className="px-2 py-1.5 border border-slate-200 rounded-lg">
               <option value="">All modes</option>
               <option value="online">Online</option>
@@ -473,9 +477,11 @@ export default function RegisteredStudentsView() {
           </div>
         </div>
 
-        <div>
-          <PromoStatsPanel compact onPick={(code) => { setPromoCode(code); setStatus('all'); setPage(1); }} />
-        </div>
+        {!operatorMode && (
+          <div>
+            <PromoStatsPanel compact onPick={(code) => { setPromoCode(code); setStatus('all'); setPage(1); }} />
+          </div>
+        )}
       </div>
 
       {credentials && <CredentialsModal result={credentials} onClose={() => setCredentials(null)} onSent={load} />}
