@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import { useLanguage } from '../../context/LanguageContext';
+import '../admin/LoginPage.css';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
 import LanguageToggle from '../../components/LanguageToggle';
 
@@ -68,7 +69,7 @@ const SuperAdminLoginPage = () => {
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       color: '#f8fafc'
     }}>
-      <div style={{
+      <div className="owner-auth-card" style={{
         width: '100%',
         maxWidth: '440px',
         background: 'rgba(36, 16, 68, 0.92)',

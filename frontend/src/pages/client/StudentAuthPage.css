@@ -1019,3 +1019,65 @@ html.dark .edu-auth-page .edu-auth-card .edu-input-wrap.has-error input:-webkit-
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Responsive scaling (sign in and sign up) ===== */
+
+/* Phones and tablets: show the form first and hide the marketing panel */
+@media (max-width: 960px) {
+  .edu-auth-page {
+    align-items: flex-start;
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .edu-auth-container,
+  .edu-auth-container--register {
+    gap: 0;
+  }
+
+  .edu-hero-section {
+    display: none;
+  }
+
+  .edu-auth-card,
+  .edu-auth-card--wide {
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .edu-auth-dots,
+  .edu-glow-1,
+  .edu-glow-2 {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .edu-auth-page {
+    padding: 0.75rem 0.6rem 1.5rem;
+  }
+
+  .edu-auth-card,
+  .edu-auth-card--wide {
+    border-radius: 18px;
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* Large screens: scale the whole layout up so it does not look tiny */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .edu-auth-container {
+    zoom: 1.12;
+  }
+}
+
+@media (min-width: 1680px) and (min-height: 860px) {
+  .edu-auth-container {
+    zoom: 1.25;
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .edu-auth-container {
+    zoom: 1.5;
+  }
+}
