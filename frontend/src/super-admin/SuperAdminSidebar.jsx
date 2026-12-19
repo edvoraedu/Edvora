@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ZoraCredit from '../components/common/ZoraCredit';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { SUPER_ADMIN_NAV } from './navConfig';
@@ -122,8 +123,8 @@ export default function SuperAdminSidebar({ collapsed }) {
       </div>
 
       {/* Sidebar Footer */}
-      <div className="p-3 border-t border-[#352052] text-[11px] text-[#C4B5FD]/70 text-center shrink-0">
-        {!collapsed && <span>EDVORA • Royal Violet Edition</span>}
+      <div className="p-3 border-t border-[#352052] flex justify-center shrink-0">
+        <ZoraCredit variant="sidebar" compact={collapsed} />
       </div>
     </aside>
   );

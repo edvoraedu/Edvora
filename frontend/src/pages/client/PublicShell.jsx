@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import ZoraCredit from '../../components/common/ZoraCredit';
 import edvoraLogo from '../../images/logo-badge.png';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useLanguage } from '../../context/LanguageContext';
@@ -31,20 +32,8 @@ export default function PublicShell({ children }) {
       <main className="flex-1">{children}</main>
       <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 space-y-1">
         <div>&copy; {new Date().getFullYear()} Edvora. {t('footer.rights', 'All rights reserved.')}</div>
-        <div>
-          System by{' '}
-          <a
-            href="https://solutions.zoragroup.lk/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:underline font-semibold"
-          >
-            Zora Solutions
-          </a>
-          {' · '}
-          <a href="tel:+94777321165" className="text-slate-600 hover:text-slate-900 font-medium">
-            +94 777 321 165
-          </a>
+        <div className="pt-1">
+          <ZoraCredit variant="light" showPhone />
         </div>
       </footer>
     </div>

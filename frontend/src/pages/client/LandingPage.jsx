@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ZoraCredit from '../../components/common/ZoraCredit';
 import { Link, useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import {
@@ -11,6 +12,7 @@ import {
   MapPin,
   ArrowRight,
   Mail,
+  Phone,
   ShieldCheck,
   MonitorPlay,
   Radio,
@@ -1985,15 +1987,21 @@ export default function LandingPage() {
               <ul className="space-y-4 text-slate-400">
                 <li className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
+                    <Phone className="w-4 h-4 text-violet-300" />
+                  </span>
+                  <a href="tel:0741315024" className="ev-footer-link">074 131 5024</a>
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                     <Mail className="w-4 h-4 text-violet-300" />
                   </span>
-                  <a href="mailto:info@edvora.lk" className="ev-footer-link">info@edvora.lk</a>
+                  <a href="mailto:edvoraeduofficial@gmail.com" className="ev-footer-link">edvoraeduofficial@gmail.com</a>
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
                     <MapPin className="w-4 h-4 text-violet-300" />
                   </span>
-                  <span>Colombo, Sri Lanka</span>
+                  <span>Kandy, Sri Lanka</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center">
@@ -2006,21 +2014,7 @@ export default function LandingPage() {
           </div>
           <div className="border-t border-white/10 mt-14 pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-sm">
             <span>&copy; {new Date().getFullYear()} Edvora. All rights reserved.</span>
-            <span>
-              System by{' '}
-              <a
-                href="https://solutions.zoragroup.lk/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-violet-300 hover:text-white underline-offset-2 hover:underline font-medium"
-              >
-                Zora Solutions
-              </a>
-              {' · '}
-              <a href="tel:+94777321165" className="text-slate-300 hover:text-white font-medium">
-                +94 777 321 165
-              </a>
-            </span>
+            <ZoraCredit variant="dark" showPhone />
           </div>
         </div>
       </footer>

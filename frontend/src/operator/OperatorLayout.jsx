@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ZoraCredit from '../components/common/ZoraCredit';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -167,6 +168,9 @@ export default function OperatorLayout() {
           <LogOut className="w-4 h-4 shrink-0" />
           {(!collapsed || isMobile) && <span>Sign Out</span>}
         </button>
+        <div className="pt-2 border-t border-white/10 flex justify-center">
+          <ZoraCredit variant="sidebar" compact={collapsed && !isMobile} />
+        </div>
       </div>
     </>
   );

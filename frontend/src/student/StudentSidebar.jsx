@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ZoraCredit from '../components/common/ZoraCredit';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, BookOpenCheck, X } from 'lucide-react';
 import { STUDENT_NAV } from './navConfig';
@@ -144,8 +145,8 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
           })}
         </div>
 
-        <div className="p-3 border-t border-[#352052] text-xs text-[#C4B5FD]/70 text-center shrink-0">
-          {!collapsed && <span>EDVORA • {t('common.studentPortal', 'Student Portal')}</span>}
+        <div className="p-3 border-t border-[#352052] flex justify-center shrink-0">
+          <ZoraCredit variant="sidebar" compact={collapsed} />
         </div>
       </aside>
     </>
