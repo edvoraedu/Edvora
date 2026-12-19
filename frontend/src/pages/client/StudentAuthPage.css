@@ -1066,18 +1066,18 @@ html.dark .edu-auth-page .edu-auth-card .edu-input-wrap.has-error input:-webkit-
 /* Large screens: scale the whole layout up so it does not look tiny */
 @media (min-width: 1400px) and (min-height: 760px) {
   .edu-auth-container {
-    zoom: 1.12;
+    zoom: 1.04;
   }
 }
 
 @media (min-width: 1680px) and (min-height: 860px) {
   .edu-auth-container {
-    zoom: 1.25;
+    zoom: 1.1;
   }
 }
 
 @media (min-width: 2200px) and (min-height: 1100px) {
   .edu-auth-container {
-    zoom: 1.5;
+    zoom: 1.28;
   }
 }

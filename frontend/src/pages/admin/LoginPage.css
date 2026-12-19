@@ -477,20 +477,20 @@ html.dark .admin-input-wrap input::placeholder {
 @media (min-width: 1400px) and (min-height: 760px) {
   .admin-auth-container,
   .owner-auth-card {
-    zoom: 1.12;
+    zoom: 1.04;
   }
 }
 
 @media (min-width: 1680px) and (min-height: 860px) {
   .admin-auth-container,
   .owner-auth-card {
-    zoom: 1.25;
+    zoom: 1.1;
   }
 }
 
 @media (min-width: 2200px) and (min-height: 1100px) {
   .admin-auth-container,
   .owner-auth-card {
-    zoom: 1.5;
+    zoom: 1.28;
   }
 }
