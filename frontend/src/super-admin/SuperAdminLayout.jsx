@@ -26,7 +26,7 @@ export default function SuperAdminLayout() {
     const token = localStorage.getItem('adminToken');
     const userStr = localStorage.getItem('user');
     if (!token || !userStr) {
-      navigate('/super-admin/login', { replace: true });
+      navigate('/admin/login', { replace: true });
       return;
     }
     try {

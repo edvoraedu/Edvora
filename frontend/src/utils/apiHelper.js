@@ -16,8 +16,7 @@ export const authenticatedFetch = async (url, options = {}) => {
       localStorage.removeItem('adminToken');
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      const isSuperAdmin = window.location.pathname.startsWith('/super-admin');
-      window.location.href = isSuperAdmin ? '/super-admin/login' : '/admin/login';
+      window.location.href = '/admin/login';
     }
     throw new Error('No authentication token');
   }
@@ -39,8 +38,7 @@ export const authenticatedFetch = async (url, options = {}) => {
     localStorage.removeItem('adminToken');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    const isSuperAdmin = window.location.pathname.startsWith('/super-admin');
-    window.location.href = isSuperAdmin ? '/super-admin/login' : '/admin/login';
+    window.location.href = '/admin/login';
     throw new Error('Authentication failed. Please login again.');
   }
 

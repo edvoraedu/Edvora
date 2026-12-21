@@ -67,7 +67,7 @@ MongoDB Atlas > Network Access (or `0.0.0.0/0` if you can't get a fixed IP).
 ## 5. Deploy and check
 Deploy, then open:
 - https://edvora.lk : student login page
-- https://edvora.lk/super-admin/login : super-admin login
+- https://edvora.lk/admin/login : admin, teacher and super-admin login (/super-admin/login redirects here)
 - https://edvora.lk/api/health : `{"status":"OK"}`
 
 Turn on the free SSL certificate for `edvora.lk` in hPanel if it isn't on already,

@@ -45,20 +45,17 @@ const COURSE_MEDIUMS = ['Sinhala', 'English', 'Tamil'];
 const CURRENT_YEAR = new Date().getFullYear();
 const AL_EXAM_YEARS = [0, 1, 2, 3].map((offset) => String(CURRENT_YEAR + offset));
 const AL_CATEGORIES = ['Theory', 'Revision', 'Paper Class'];
+// Same streams the super admin picks when creating an A/L subject (Grades & Subjects)
 const AL_STREAM_CARDS = [
-  { value: 'Maths', label: 'Maths', icon: Calculator, accent: '#2563EB', soft: '#EFF6FF', border: '#BFDBFE' },
-  { value: 'Biology', label: 'Biology', icon: Microscope, accent: '#059669', soft: '#ECFDF5', border: '#A7F3D0' },
+  { value: 'Physical Science', label: 'Physical Science', icon: Calculator, accent: '#2563EB', soft: '#EFF6FF', border: '#BFDBFE' },
+  { value: 'Biological Science', label: 'Biological Science', icon: Microscope, accent: '#059669', soft: '#ECFDF5', border: '#A7F3D0' },
   { value: 'Commerce', label: 'Commerce', icon: TrendingUp, accent: '#EA580C', soft: '#FFF7ED', border: '#FED7AA' },
   { value: 'Arts', label: 'Arts', icon: Palette, accent: '#E11D74', soft: '#FDF2F8', border: '#FBCFE8' },
   { value: 'Technology', label: 'Technology', icon: Cpu, accent: '#7C3AED', soft: '#F5F3FF', border: '#DDD6FE' },
+  { value: 'Common', label: 'Common', icon: BookOpen, accent: '#0891B2', soft: '#ECFEFF', border: '#A5F3FC' },
 ];
-const AL_STREAM_SUBJECT_KEYWORDS = {
-  maths: ['combined math', 'math', 'physics', 'chemistry', 'ict', 'information'],
-  biology: ['biology', 'bio', 'physics', 'chemistry', 'agriculture', 'agri'],
-  commerce: ['accounting', 'econ', 'business', 'commerce', 'ict', 'stat', 'management'],
-  technology: ['engineering tech', 'et', 'bio systems', 'bst', 'sft', 'science for tech', 'ict', 'agri'],
-  arts: ['sinhala', 'english', 'tamil', 'history', 'geography', 'political', 'logic', 'buddhist', 'media', 'art', 'music', 'dancing', 'drama', 'econ', 'ict', 'home econ', 'japanese', 'french', 'hindi', 'law'],
-};
+// Older stream names that map onto the subject streams above
+const LEGACY_STREAM_ALIASES = { maths: 'physical science', math: 'physical science', biology: 'biological science', bio: 'biological science' };
 const SUBJECT_DOT_COLORS = ['#7C3AED', '#0EA5E9', '#14B8A6', '#F97316', '#E11D74', '#6366F1'];
 
 const matchesGradeNumber = (rawGrade, num) => {
@@ -71,20 +68,24 @@ const isAlGrade = (rawGrade) => /^(a\/l|al|grade\s*1[23]|1[23])$/i.test(String(r
 const isOlGrade = (rawGrade) => /^(o\/l|ol|grade\s*([6-9]|1[01])|[6-9]|1[01])$/i.test(String(rawGrade || '').trim());
 const extractYearDigits = (rawYear) => String(rawYear || '').replace(/\D/g, '');
 
-// A/L streams of a course: the streams set by the teacher, or (when none are set)
-// the streams whose usual subjects match the course title or subject name
-const keywordMatches = (text, keyword) => (keyword.length <= 3
-  ? new RegExp(`\\b${keyword}\\b`, 'i').test(text)
-  : text.includes(keyword));
+// A/L streams of a course come from its subject: the stream(s) the super admin
+// picked when creating the subject in Grades & Subjects. Only when the subject
+// has no stream do the course's own streams count; otherwise it is "Other".
+const KNOWN_STREAM_KEYS = AL_STREAM_CARDS.map((st) => st.value.toLowerCase());
+const normaliseStreams = (list) => Array.from(new Set((list || [])
+  .flatMap((st) => String(st || '').split(','))
+  .map((st) => st.trim().toLowerCase())
+  .map((st) => LEGACY_STREAM_ALIASES[st] || st)
+  .filter((st) => KNOWN_STREAM_KEYS.includes(st))));
 const getCourseStreams = (course) => {
-  const explicit = (Array.isArray(course?.streams) && course.streams.length > 0 ? course.streams : (course?.stream ? [course.stream] : []))
-    .map((st) => String(st || '').trim().toLowerCase())
-    .filter(Boolean);
-  if (explicit.length > 0) return Array.from(new Set(explicit));
-  const text = `${course?.title || ''} ${course?.subjectId?.name || ''}`.toLowerCase();
-  return AL_STREAM_CARDS
-    .map((st) => st.value.toLowerCase())
-    .filter((key) => (AL_STREAM_SUBJECT_KEYWORDS[key] || []).some((kw) => keywordMatches(text, kw)));
+  const sub = course?.subjectId;
+  const fromSubject = normaliseStreams([
+    ...(Array.isArray(course?.subjectStreams) ? course.subjectStreams : []),
+    ...(Array.isArray(sub?.streams) ? sub.streams : []),
+    sub?.stream,
+  ]);
+  if (fromSubject.length > 0) return fromSubject;
+  return normaliseStreams(Array.isArray(course?.streams) && course.streams.length > 0 ? course.streams : [course?.stream]);
 };
 const OTHER_STREAM = 'Other';
 import { usePageMeta } from '../../utils/seo';
@@ -1835,7 +1836,7 @@ export default function LandingPage() {
                           </span>
                         </div>
                         <h4 className="mt-4 text-lg font-extrabold text-slate-900">
-                          {st.value === OTHER_STREAM ? st.label : `${st.label} Stream`}
+                          {st.value === OTHER_STREAM || st.value === 'Common' ? st.label : `${st.label} Stream`}
                         </h4>
                         <p className="mt-1 text-sm text-slate-500 min-h-[2.5rem]">
                           {st.subjects.length > 0

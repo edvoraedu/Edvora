@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Employee from '../models/Employee.js';
 import Course from '../models/Course.js';
 import Subject from '../models/Subject.js';
+import GradeSubject from '../models/GradeSubject.js'; // registers the model for nested populate
 import Settings from '../models/Settings.js';
 
 const router = express.Router();
@@ -281,10 +282,30 @@ export const getPublicCourses = async (req, res) => {
       ];
     }
 
-    const courses = await Course.find(query)
-      .populate('subjectId', 'name grade code')
+    const found = await Course.find(query)
+      .populate({
+        path: 'subjectId',
+        select: 'name grade code stream streams gradeSubjectId',
+        populate: { path: 'gradeSubjectId', select: 'streams' }
+      })
       .populate('teacherId', 'name nameWeb nameSinhala profileImage classLogo qualifications subjectStream')
       .sort({ createdAt: -1 });
+
+    // subjectStreams: the A/L stream(s) picked when the subject was created
+    // (Grades & Subjects), so the home page can group courses by them
+    const courses = found.map((doc) => {
+      const c = doc.toObject();
+      const sub = c.subjectId && typeof c.subjectId === 'object' ? c.subjectId : null;
+      const catalogStreams = Array.isArray(sub?.gradeSubjectId?.streams) ? sub.gradeSubjectId.streams : [];
+      const subjectStreams = catalogStreams.length
+        ? catalogStreams
+        : (Array.isArray(sub?.streams) && sub.streams.length
+          ? sub.streams
+          : String(sub?.stream || '').split(','));
+      c.subjectStreams = [...new Set(subjectStreams.map((st) => String(st || '').trim()).filter(Boolean))];
+      if (sub) sub.gradeSubjectId = sub.gradeSubjectId?._id || sub.gradeSubjectId || null;
+      return c;
+    });
 
     res.status(200).json({
       success: true,

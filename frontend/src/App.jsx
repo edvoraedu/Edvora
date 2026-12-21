@@ -31,7 +31,6 @@ import LandingPage from './pages/client/LandingPage';
 const StudentAuthPage = lazyRetry(() => import('./pages/client/StudentAuthPage'));
 const StudentRegisterPage = lazyRetry(() => import('./pages/client/StudentRegisterPage'));
 const LoginPage = lazyRetry(() => import('./pages/admin/LoginPage'));
-const SuperAdminLoginPage = lazyRetry(() => import('./pages/super-admin/SuperAdminLoginPage'));
 
 // Super Admin Suite
 const SuperAdminLayout = lazyRetry(() => import('./super-admin/SuperAdminLayout'));
@@ -176,8 +175,8 @@ const App = () => {
                   <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
                   <Route path="/admin/*" element={<Navigate to="/admin/login" replace />} />
 
-                  {/* Super Admin Login */}
-                  <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
+                  {/* Super Admin Login (removed: super admins sign in at /admin/login) */}
+                  <Route path="/super-admin/login" element={<Navigate to="/admin/login" replace />} />
 
                   {/* Site Operator Login & Portal */}
                   <Route path="/operator/login" element={<LoginPage />} />
