@@ -156,7 +156,7 @@ export default function StudentFeeManagementView() {
                 <tr key={r._id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="p-3.5">
                     <div className="font-bold text-slate-900">{r.name}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[0.75rem] text-slate-500">
                       <span className="font-mono text-indigo-600">{r.studentId}</span> · {r.grade} · {r.cardType}
                     </div>
                   </td>
@@ -165,7 +165,7 @@ export default function StudentFeeManagementView() {
                   <td className="p-3.5 font-bold text-rose-600">LKR {r.outstanding.toLocaleString()}</td>
                   <td className="p-3.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                      className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                         r.status === 'Paid'
                           ? 'bg-emerald-100 text-emerald-700'
                           : r.status === 'Partial'

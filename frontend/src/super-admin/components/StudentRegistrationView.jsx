@@ -375,7 +375,7 @@ export default function StudentRegistrationView() {
                 <RefreshCw className="w-3.5 h-3.5" /> Regenerate
               </button>
             </div>
-            <p className="text-[11px] text-indigo-700">
+            <p className="text-[0.75rem] text-indigo-700">
               Student ID is auto-generated on submit, and you can copy or send credentials via WhatsApp immediately after registration.
             </p>
           </div>

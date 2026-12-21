@@ -173,11 +173,11 @@ export default function FinancialReportsView() {
             <h2 className="text-base font-bold text-slate-900">
               EDVORA LMS — {reportType} Report
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[0.75rem] text-slate-500">
               Period: {period} · Generated on {new Date().toLocaleDateString()}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px]">
+          <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[0.75rem]">
             Official Preview
           </span>
         </div>

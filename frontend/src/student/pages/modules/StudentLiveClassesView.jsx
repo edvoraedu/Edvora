@@ -87,7 +87,7 @@ export default function StudentLiveClassesView() {
             <div className="font-bold text-slate-900 text-sm">{lc.title}</div>
             <div className="text-slate-500">{[lc.subject, lc.courseTitle].filter(Boolean).join(' · ')}</div>
           </div>
-          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1 ${cls}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold whitespace-nowrap inline-flex items-center gap-1 ${cls}`}>
             {lc.state === 'live' && <Radio className="w-3 h-3 animate-pulse" />}{label}
           </span>
         </div>
@@ -103,7 +103,7 @@ export default function StudentLiveClassesView() {
           <div className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> {fmt(lc.startAt)}</div>
           <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {lc.durationMinutes} min</div>
           {lc.topic && (
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[11px]">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[0.75rem]">
               Main Topic: {lc.topic}
             </div>
           )}
@@ -116,7 +116,7 @@ export default function StudentLiveClassesView() {
                   href={getImageUrl(m.url)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[10.5px]"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[0.75rem]"
                 >
                   <Paperclip className="w-3 h-3" /> {m.name || 'Material'} <ExternalLink className="w-2.5 h-2.5" />
                 </a>
@@ -130,7 +130,7 @@ export default function StudentLiveClassesView() {
           </button>
         )}
         {lc.state === 'upcoming' && (
-          <div className="text-[11px] text-slate-500">{si ? `"Join" බොත්තම ${fmt(lc.joinOpensAt)} ට විවෘත වේ.` : `"Join" button will open at ${fmt(lc.joinOpensAt)}.`}</div>
+          <div className="text-[0.75rem] text-slate-500">{si ? `"Join" බොත්තම ${fmt(lc.joinOpensAt)} ට විවෘත වේ.` : `"Join" button will open at ${fmt(lc.joinOpensAt)}.`}</div>
         )}
       </div>
     );

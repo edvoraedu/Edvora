@@ -254,11 +254,11 @@ export function StudentAssignmentsView({ subtab }) {
                       <span className="text-violet-400 font-normal">·</span>
                       <span className="text-violet-600 font-normal">{reply.date}</span>
                     </div>
-                    <span className="text-[10px] text-violet-500 font-medium bg-violet-100 px-2 py-0.5 rounded-full">Sent</span>
+                    <span className="text-[0.6875rem] text-violet-500 font-medium bg-violet-100 px-2 py-0.5 rounded-full">Sent</span>
                   </div>
                   <p className="text-slate-800 text-xs leading-relaxed">{reply.text}</p>
                   {reply.fileName && (
-                    <div className="text-[11px] text-violet-700 font-medium flex items-center gap-1">
+                    <div className="text-[0.75rem] text-violet-700 font-medium flex items-center gap-1">
                       <span>{reply.fileName}</span>
                     </div>
                   )}
@@ -290,7 +290,7 @@ export function StudentAssignmentsView({ subtab }) {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Ask Question / Reply</h3>
-                    <p className="text-[11px] text-slate-500">To: {currentFeedback.teacher} · Regarding {currentFeedback.assignmentId}</p>
+                    <p className="text-[0.75rem] text-slate-500">To: {currentFeedback.teacher} · Regarding {currentFeedback.assignmentId}</p>
                   </div>
                 </div>
                 <button
@@ -333,7 +333,7 @@ export function StudentAssignmentsView({ subtab }) {
                       <button
                         type="button"
                         onClick={() => setReplyFile(null)}
-                        className="text-rose-600 hover:text-rose-800 text-[11px] font-semibold"
+                        className="text-rose-600 hover:text-rose-800 text-[0.75rem] font-semibold"
                       >
                         Remove
                       </button>
@@ -397,7 +397,7 @@ export function StudentAssignmentsView({ subtab }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[0.75rem]">
                 <tr>
                   <th className="px-4 py-3.5">Title</th>
                   <th className="px-4 py-3.5">Subject</th>
@@ -414,7 +414,7 @@ export function StudentAssignmentsView({ subtab }) {
                       {item.title}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-slate-100 text-slate-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.8125rem] font-medium bg-slate-100 text-slate-700">
                         {item.subject}
                       </span>
                     </td>
@@ -422,7 +422,7 @@ export function StudentAssignmentsView({ subtab }) {
                       {item.submittedDate}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                         <span>{item.status}</span>
                       </span>
                     </td>
@@ -457,7 +457,7 @@ export function StudentAssignmentsView({ subtab }) {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{viewModal.fullTitle}</h3>
-                    <p className="text-[11px] text-slate-500">{viewModal.subject} · Submitted on {viewModal.submittedTime}</p>
+                    <p className="text-[0.75rem] text-slate-500">{viewModal.subject} · Submitted on {viewModal.submittedTime}</p>
                   </div>
                 </div>
                 <button
@@ -472,14 +472,14 @@ export function StudentAssignmentsView({ subtab }) {
               {/* Status and Score Bento */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <div className="text-[11px] text-slate-500 font-medium">Status</div>
+                  <div className="text-[0.75rem] text-slate-500 font-medium">Status</div>
                   <div className="mt-1 flex items-center gap-1.5 font-bold text-emerald-700">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>{viewModal.status}</span>
                   </div>
                 </div>
                 <div className="p-3 bg-violet-50/70 rounded-xl border border-violet-100">
-                  <div className="text-[11px] text-violet-700 font-medium">Marks & Rank</div>
+                  <div className="text-[0.75rem] text-violet-700 font-medium">Marks & Rank</div>
                   <div className="mt-1 font-bold text-violet-900 text-sm">
                     {viewModal.marks} <span className="text-xs font-normal text-violet-700">({viewModal.grade} · {viewModal.rank})</span>
                   </div>
@@ -488,7 +488,7 @@ export function StudentAssignmentsView({ subtab }) {
 
               {/* Feedback */}
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
-                <div className="font-semibold text-slate-800 text-[11.5px] flex items-center justify-between">
+                <div className="font-semibold text-slate-800 text-[0.8125rem] flex items-center justify-between">
                   <span>Teacher Feedback</span>
                   <span className="text-slate-500 font-normal">{viewModal.teacher}</span>
                 </div>
@@ -503,13 +503,13 @@ export function StudentAssignmentsView({ subtab }) {
                   <FileText className="w-4 h-4 text-violet-600" />
                   <div>
                     <div className="font-semibold text-slate-800">{viewModal.file}</div>
-                    <div className="text-[10px] text-slate-400">{viewModal.fileSize} · PDF document</div>
+                    <div className="text-[0.6875rem] text-slate-400">{viewModal.fileSize} · PDF document</div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => alert(`Downloading ${viewModal.file}...`)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.75rem] font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download</span>
@@ -590,7 +590,7 @@ export function StudentAssignmentsView({ subtab }) {
           {/* Table matching wireframe: Date | Title | Subject | Marks | Feedback? */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[0.75rem]">
                 <tr>
                   <th className="px-4 py-3.5">Date</th>
                   <th className="px-4 py-3.5">Title</th>
@@ -616,7 +616,7 @@ export function StudentAssignmentsView({ subtab }) {
                         {item.title}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-slate-100 text-slate-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.8125rem] font-medium bg-slate-100 text-slate-700">
                           {item.subject}
                         </span>
                       </td>
@@ -628,13 +628,13 @@ export function StudentAssignmentsView({ subtab }) {
                           <button
                             type="button"
                             onClick={() => setHistoryFeedbackModal(item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 hover:bg-emerald-100 transition-colors shadow-sm"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[0.8125rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 hover:bg-emerald-100 transition-colors shadow-sm"
                             title="Click to view teacher feedback"
                           >
                             <span>Yes</span>
                           </button>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-medium text-slate-400 bg-slate-50 border border-slate-200/50">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[0.8125rem] font-medium text-slate-400 bg-slate-50 border border-slate-200/50">
                             — No
                           </span>
                         )}
@@ -658,7 +658,7 @@ export function StudentAssignmentsView({ subtab }) {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">Teacher Feedback</h3>
-                    <p className="text-[11px] text-slate-500">{historyFeedbackModal.fullTitle} · {historyFeedbackModal.subject} ({historyFeedbackModal.date})</p>
+                    <p className="text-[0.75rem] text-slate-500">{historyFeedbackModal.fullTitle} · {historyFeedbackModal.subject} ({historyFeedbackModal.date})</p>
                   </div>
                 </div>
                 <button
@@ -1058,7 +1058,7 @@ export function StudentExamsView({ subtab }) {
           {/* Table matching wireframe: Exam | Subject | Date | Marks | Grade | Result */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[0.75rem]">
                 <tr>
                   <th className="px-4 py-3.5">Exam</th>
                   <th className="px-4 py-3.5">Subject</th>
@@ -1082,7 +1082,7 @@ export function StudentExamsView({ subtab }) {
                         {item.exam}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-slate-100 text-slate-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.8125rem] font-medium bg-slate-100 text-slate-700">
                           {item.subject}
                         </span>
                       </td>
@@ -1096,7 +1096,7 @@ export function StudentExamsView({ subtab }) {
                         {item.grade}
                       </td>
                       <td className="px-4 py-3.5 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-semibold ${
                           item.result === 'Pass'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'bg-rose-50 text-rose-700 border border-rose-200'
@@ -1143,7 +1143,7 @@ export function StudentExamsView({ subtab }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[0.75rem]">
                 <tr>
                   <th className="px-4 py-3.5">Exam</th>
                   <th className="px-4 py-3.5">Subject</th>
@@ -1160,7 +1160,7 @@ export function StudentExamsView({ subtab }) {
                       {item.exam}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-slate-100 text-slate-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.8125rem] font-medium bg-slate-100 text-slate-700">
                         {item.subject}
                       </span>
                     </td>
@@ -1171,7 +1171,7 @@ export function StudentExamsView({ subtab }) {
                       {item.duration}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-semibold ${
                         item.status === 'Live'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -1217,7 +1217,7 @@ export function StudentExamsView({ subtab }) {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{instructionModal.examTitle}</h3>
-                    <p className="text-[11px] text-slate-500">{instructionModal.subject} · Duration: {instructionModal.duration}</p>
+                    <p className="text-[0.75rem] text-slate-500">{instructionModal.subject} · Duration: {instructionModal.duration}</p>
                   </div>
                 </div>
                 <button
@@ -1282,7 +1282,7 @@ export function StudentExamsView({ subtab }) {
         {/* Table matching wireframe */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[11px]">
+            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[0.75rem]">
               <tr>
                 <th className="px-4 py-3.5">Exam</th>
                 <th className="px-4 py-3.5">Subject</th>
@@ -1300,7 +1300,7 @@ export function StudentExamsView({ subtab }) {
                     {item.exam}
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11.5px] font-medium bg-slate-100 text-slate-700">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[0.8125rem] font-medium bg-slate-100 text-slate-700">
                       {item.subject}
                     </span>
                   </td>
@@ -1314,7 +1314,7 @@ export function StudentExamsView({ subtab }) {
                     {item.duration}
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[0.75rem] font-semibold ${
                       item.mode === 'Online'
                         ? 'bg-blue-50 text-blue-700 border border-blue-200'
                         : 'bg-slate-100 text-slate-700 border border-slate-200'
@@ -1323,7 +1323,7 @@ export function StudentExamsView({ subtab }) {
                     </span>
                   </td>
                   <td className="px-4 py-3.5 text-center">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.8125rem] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                       <span>{item.statusEmoji}</span>
                       <span>{item.status}</span>
                     </span>

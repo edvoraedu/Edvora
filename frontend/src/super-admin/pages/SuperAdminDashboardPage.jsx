@@ -208,22 +208,22 @@ export default function SuperAdminDashboardPage() {
           <div className="bg-white p-5 rounded-xl border border-[#EDE5F5] shadow-sm">
             <div className="text-xs font-semibold text-[#475569] uppercase tracking-wider">Students</div>
             <div className="text-2xl font-black text-[#352052] mt-1">{kpis.totalStudents ?? 0}</div>
-            <div className="text-[11px] text-[#6D28D9] font-medium mt-1">{kpis.activeStudents ?? 0} Active</div>
+            <div className="text-[0.75rem] text-[#6D28D9] font-medium mt-1">{kpis.activeStudents ?? 0} Active</div>
           </div>
           <div className="bg-white p-5 rounded-xl border border-[#EDE5F5] shadow-sm">
             <div className="text-xs font-semibold text-[#475569] uppercase tracking-wider">Staff &amp; Teachers</div>
             <div className="text-2xl font-black text-[#352052] mt-1">{kpis.totalEmployees ?? 0}</div>
-            <div className="text-[11px] text-[#6D28D9] font-medium mt-1">{kpis.totalAdmins ?? 0} Admins</div>
+            <div className="text-[0.75rem] text-[#6D28D9] font-medium mt-1">{kpis.totalAdmins ?? 0} Admins</div>
           </div>
           <div className="bg-white p-5 rounded-xl border border-[#EDE5F5] shadow-sm">
             <div className="text-xs font-semibold text-[#475569] uppercase tracking-wider">Active Courses</div>
             <div className="text-2xl font-black text-[#352052] mt-1">{kpis.activeSubjects ?? 0}</div>
-            <div className="text-[11px] text-[#475569] font-medium mt-1">{kpis.totalClasses ?? 0} Classes</div>
+            <div className="text-[0.75rem] text-[#475569] font-medium mt-1">{kpis.totalClasses ?? 0} Classes</div>
           </div>
           <div className="bg-white p-5 rounded-xl border border-[#EDE5F5] shadow-sm">
             <div className="text-xs font-semibold text-[#475569] uppercase tracking-wider">Net Profit</div>
             <div className="text-2xl font-black text-[#352052] mt-1">{formatLKR(kpis.netProfit)}</div>
-            <div className="text-[11px] text-[#6D28D9] font-medium mt-1">Margin: {kpis.profitMargin ?? 0}%</div>
+            <div className="text-[0.75rem] text-[#6D28D9] font-medium mt-1">Margin: {kpis.profitMargin ?? 0}%</div>
           </div>
         </div>
       </div>
@@ -285,14 +285,14 @@ export default function SuperAdminDashboardPage() {
         {/* Card 1: Net Profit */}
         <div className="card-premium card-premium-interactive p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Net Profit</span>
+            <span className="text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider">Net Profit</span>
             <div className="w-9 h-9 rounded-xl chip-icon-emerald flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{formatLKR(kpis.netProfit)}</div>
-            <div className="text-[11px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] text-emerald-700 font-bold mt-1 flex items-center gap-1">
               <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200">
                 Margin: {kpis.profitMargin ?? 0}%
               </span>
@@ -303,14 +303,14 @@ export default function SuperAdminDashboardPage() {
         {/* Card 2: Total Revenue */}
         <div className="card-premium card-premium-interactive p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Revenue</span>
+            <span className="text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider">Total Revenue</span>
             <div className="w-9 h-9 rounded-xl chip-icon-violet flex items-center justify-center">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{formatLKR(kpis.totalRevenue)}</div>
-            <div className="text-[11px] text-slate-500 font-medium mt-1">
+            <div className="text-[0.75rem] text-slate-500 font-medium mt-1">
               Expenses: {formatLKR(kpis.totalExpenses)}
             </div>
           </div>
@@ -319,14 +319,14 @@ export default function SuperAdminDashboardPage() {
         {/* Card 3: Total Students */}
         <div className="card-premium card-premium-interactive p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Students</span>
+            <span className="text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider">Total Students</span>
             <div className="w-9 h-9 rounded-xl chip-icon-amber flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{kpis.totalStudents ?? 0}</div>
-            <div className="text-[11px] text-violet-700 font-bold mt-1">
+            <div className="text-[0.75rem] text-violet-700 font-bold mt-1">
               {kpis.activeStudents ?? 0} Active • <span className="text-rose-600 font-semibold">{kpis.unpaidStudentsCount ?? 0} Unpaid</span>
             </div>
           </div>
@@ -335,14 +335,14 @@ export default function SuperAdminDashboardPage() {
         {/* Card 4: Courses & Staff */}
         <div className="card-premium card-premium-interactive p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Courses &amp; Staff</span>
+            <span className="text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider">Courses &amp; Staff</span>
             <div className="w-9 h-9 rounded-xl chip-icon-rose flex items-center justify-center">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{kpis.activeSubjects ?? 0}</div>
-            <div className="text-[11px] text-slate-500 font-medium mt-1">
+            <div className="text-[0.75rem] text-slate-500 font-medium mt-1">
               {kpis.totalEmployees ?? 0} Staff • <strong className="text-amber-700 font-bold">{kpis.pendingApprovalsCount ?? 0} Approvals</strong>
             </div>
           </div>
@@ -354,7 +354,7 @@ export default function SuperAdminDashboardPage() {
         <div className="lg:col-span-2 card-premium p-5">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <h2 className="text-sm font-bold text-[#352052]">Revenue vs Expenses (Last 6 Months)</h2>
-            <div className="flex items-center gap-3 text-[11px] font-semibold text-[#475569]">
+            <div className="flex items-center gap-3 text-[0.75rem] font-semibold text-[#475569]">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#6D28D9]" /> Revenue
               </span>
@@ -378,7 +378,7 @@ export default function SuperAdminDashboardPage() {
                     title={`Expenses: ${formatLKR(bar.expenses)}`}
                   />
                 </div>
-                <span className="text-[11px] font-semibold text-[#475569]">{bar.label}</span>
+                <span className="text-[0.75rem] font-semibold text-[#475569]">{bar.label}</span>
               </div>
             ))}
           </div>
@@ -393,7 +393,7 @@ export default function SuperAdminDashboardPage() {
             >
               <span>Student Registrations &amp; Approvals</span>
               {pendingStudents.length > 0 ? (
-                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#241044] text-[11px] font-extrabold">
+                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#241044] text-[0.75rem] font-extrabold">
                   {pendingStudents.length} Pending
                 </span>
               ) : (
@@ -444,12 +444,12 @@ export default function SuperAdminDashboardPage() {
               {pendingStudents.length > 0 && (
                 <Link
                   to="/super-admin/admissions/registrations"
-                  className="text-[11px] font-semibold text-[#6D28D9] hover:underline"
+                  className="text-[0.75rem] font-semibold text-[#6D28D9] hover:underline"
                 >
                   View all →
                 </Link>
               )}
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE5F5] text-[#6D28D9]">
+              <span className="px-2.5 py-0.5 rounded-full text-[0.75rem] font-bold bg-[#EDE5F5] text-[#6D28D9]">
                 {totalPendingApprovals} Pending
               </span>
             </div>
@@ -464,7 +464,7 @@ export default function SuperAdminDashboardPage() {
                     <div className="min-w-0">
                       <div className="font-bold text-[#352052] truncate">
                         Student: {s.name}{' '}
-                        <span className="font-mono text-[11px] text-[#6D28D9]">({s.studentId})</span>
+                        <span className="font-mono text-[0.75rem] text-[#6D28D9]">({s.studentId})</span>
                       </div>
                       <div className="text-[#475569] truncate">
                         {[s.grade, s.mobile || s.whatsappNumber || s.email, s.school].filter(Boolean).join(' • ') || 'New registration'}
@@ -634,7 +634,7 @@ export default function SuperAdminDashboardPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <span className="font-semibold text-[#352052]">{log.action}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EDE5F5] text-[#6D28D9]">
+                  <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-[#EDE5F5] text-[#6D28D9]">
                     {log.category}
                   </span>
                   {log.details && <span className="text-[#475569]">• {log.details}</span>}

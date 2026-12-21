@@ -136,7 +136,7 @@ export function FeesView({ subtab }) {
                           <span className="font-semibold text-slate-900">{s.name}</span>
                           <span className="text-slate-400 ml-1.5">· {s.phone}</span>
                         </div>
-                        <span className="font-mono text-[11px] font-semibold text-violet-700 shrink-0">
+                        <span className="font-mono text-[0.75rem] font-semibold text-violet-700 shrink-0">
                           {s.id} · {s.className}
                         </span>
                       </button>
@@ -148,7 +148,7 @@ export function FeesView({ subtab }) {
           </div>
 
           {recentStudents.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem] pt-1 border-t border-slate-100">
               <span className="text-slate-400 font-semibold">Recent:</span>
               {recentStudents.map((s) => (
                 <button
@@ -174,7 +174,7 @@ export function FeesView({ subtab }) {
             <h2 className="text-sm font-bold text-slate-900">
               Student Payment Status · {selectedFeeStudent.name}
             </h2>
-            <span className="text-[11px] font-mono font-semibold text-slate-500">
+            <span className="text-[0.75rem] font-mono font-semibold text-slate-500">
               {selectedFeeStudent.id} · {selectedFeeStudent.className}
             </span>
           </div>
@@ -201,17 +201,17 @@ export function FeesView({ subtab }) {
                       <td className="p-3.5 font-semibold text-emerald-700">{inst.paid.toLocaleString()}</td>
                       <td className="p-3.5">
                         {status === 'Paid' && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.6875rem]">
                             Paid
                           </span>
                         )}
                         {status === 'Part' && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.6875rem]">
                             Part
                           </span>
                         )}
                         {status === 'Unpaid' && (
-                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[0.6875rem]">
                             Unpaid
                           </span>
                         )}
@@ -300,19 +300,19 @@ export function FeesView({ subtab }) {
                     <tr key={s.id} className="hover:bg-slate-50/70">
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{s.id}</div>
+                        <div className="text-[0.75rem] font-mono text-slate-400">{s.id}</div>
                       </td>
                       <td className="p-3.5 text-slate-700">{s.className}</td>
                       <td className="p-3.5 font-bold text-rose-600">{due.toLocaleString()}</td>
                       <td className="p-3.5 text-slate-700">
                         {s.paidFee.toLocaleString()}
                         {s.lastPaidDate && (
-                          <span className="text-[11px] text-slate-400 ml-1.5">({s.lastPaidDate})</span>
+                          <span className="text-[0.75rem] text-slate-400 ml-1.5">({s.lastPaidDate})</span>
                         )}
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                          className={`px-2 py-0.5 rounded-full font-bold text-[0.75rem] ${
                             s.overdueDays >= 10
                               ? 'bg-rose-50 text-rose-700'
                               : 'bg-amber-50 text-amber-700'
@@ -384,7 +384,7 @@ export function FeesView({ subtab }) {
               </select>
 
               <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
-                <span className="text-[11px] font-semibold text-slate-400">From</span>
+                <span className="text-[0.75rem] font-semibold text-slate-400">From</span>
                 <input
                   type="date"
                   value={payHistFrom}
@@ -392,7 +392,7 @@ export function FeesView({ subtab }) {
                   aria-label="Date from"
                   className="bg-transparent text-xs text-slate-700 focus:outline-none"
                 />
-                <span className="text-[11px] font-semibold text-slate-400">To</span>
+                <span className="text-[0.75rem] font-semibold text-slate-400">To</span>
                 <input
                   type="date"
                   value={payHistTo}
@@ -430,16 +430,16 @@ export function FeesView({ subtab }) {
                       <td className="p-3.5 font-semibold text-slate-900">{rec.date}</td>
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{rec.student}</div>
-                        <div className="text-[11px] font-mono text-slate-400">
+                        <div className="text-[0.75rem] font-mono text-slate-400">
                           {rec.studentId} · {rec.className}
                         </div>
                       </td>
                       <td className="p-3.5 font-semibold text-slate-800">Rs. {rec.amount.toLocaleString()}</td>
                       <td className="p-3.5 text-slate-600">{rec.method}</td>
-                      <td className="p-3.5 font-mono text-[11px] text-slate-600">{rec.receipt}</td>
+                      <td className="p-3.5 font-mono text-[0.75rem] text-slate-600">{rec.receipt}</td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+                          className={`px-2 py-0.5 rounded-full font-semibold text-[0.6875rem] ${
                             rec.status === 'Paid'
                               ? 'bg-emerald-100 text-emerald-700'
                               : 'bg-amber-100 text-amber-700'
@@ -452,7 +452,7 @@ export function FeesView({ subtab }) {
                         <button
                           type="button"
                           onClick={() => setReceiptPreview(rec)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold text-slate-700"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[0.75rem] font-semibold text-slate-700"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View
@@ -585,7 +585,7 @@ export function FeesView({ subtab }) {
                     <tr key={s.id} className="hover:bg-slate-50/70">
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400">
+                        <div className="text-[0.75rem] font-mono text-slate-400">
                           {s.id} · {s.className}
                         </div>
                       </td>
@@ -596,11 +596,11 @@ export function FeesView({ subtab }) {
                       </td>
                       <td className="p-3.5">
                         {due === 0 ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.6875rem]">
                             Paid
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.6875rem]">
                             Part
                           </span>
                         )}
@@ -609,7 +609,7 @@ export function FeesView({ subtab }) {
                         <button
                           type="button"
                           onClick={() => setHistoryStudent(s)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold text-slate-700"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[0.75rem] font-semibold text-slate-700"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View history
@@ -847,7 +847,7 @@ export function CommsView({ subtab }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Conversation list */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2 text-xs">
-            <div className="text-[11px] font-bold text-slate-500 uppercase px-1">
+            <div className="text-[0.75rem] font-bold text-slate-500 uppercase px-1">
               {subtab === 'forum' ? 'Threads' : 'Conversation list'}
             </div>
             {visibleConvs.length === 0 ? (
@@ -877,9 +877,9 @@ export function CommsView({ subtab }) {
                         {c.unread && <span className="w-2 h-2 rounded-full bg-violet-500" />}
                         {c.name}
                       </span>
-                      <span className="text-[11px] text-slate-400">{c.time}</span>
+                      <span className="text-[0.75rem] text-slate-400">{c.time}</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate mt-0.5">{lastText}</div>
+                    <div className="text-[0.75rem] text-slate-500 truncate mt-0.5">{lastText}</div>
                   </button>
                 );
               })
@@ -887,9 +887,9 @@ export function CommsView({ subtab }) {
           </div>
 
           {/* Chat */}
-          <div className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between min-h-[280px] text-xs">
+          <div className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between min-h-[17.5rem] text-xs">
             <div className="space-y-2.5 overflow-y-auto max-h-64 pr-1">
-              <div className="text-[11px] font-bold text-slate-400 uppercase border-b border-slate-100 pb-2">
+              <div className="text-[0.75rem] font-bold text-slate-400 uppercase border-b border-slate-100 pb-2">
                 Chat · {activeConv?.name} ({activeConv?.className})
               </div>
               {activeConv?.thread.map((m, i) => (
@@ -901,7 +901,7 @@ export function CommsView({ subtab }) {
                       : 'bg-slate-100 text-slate-800'
                   }`}
                 >
-                  <div className="text-[10px] opacity-75 font-semibold">{m.sender}</div>
+                  <div className="text-[0.6875rem] opacity-75 font-semibold">{m.sender}</div>
                   <div>{m.text}</div>
                 </div>
               ))}
@@ -1139,7 +1139,7 @@ export function CommsView({ subtab }) {
                       <td className="p-3.5 text-slate-700">{a.className}</td>
                       <td className="p-3.5 text-slate-500">{a.published}</td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.6875rem]">
                           {a.status}
                         </span>
                       </td>
@@ -1192,7 +1192,7 @@ export function CommsView({ subtab }) {
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[0.75rem] text-slate-500">
                   Class: <strong className="text-slate-800">{annModal.item.className}</strong> · Published:{' '}
                   <strong className="text-slate-800">{annModal.item.published}</strong>
                 </div>

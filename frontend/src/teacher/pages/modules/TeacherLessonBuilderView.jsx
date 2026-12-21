@@ -11,7 +11,7 @@ const h = React.createElement;
 
 const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
 const input = 'w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-violet-500';
-const label = 'block text-[11px] font-semibold text-slate-600 mb-1';
+const label = 'block text-[0.75rem] font-semibold text-slate-600 mb-1';
 const btn = 'inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold disabled:opacity-40';
 const btnPrimary = `${btn} bg-violet-600 hover:bg-violet-700 text-white`;
 const btnLight = `${btn} bg-white border border-slate-200 hover:bg-slate-50 text-slate-700`;
@@ -31,7 +31,7 @@ const fmt = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', ti
 const inDays = (n) => toLocalInput(new Date(Date.now() + n * 24 * 3600 * 1000));
 
 function Field({ title, children, hint }) {
-  return h('div', null, h('label', { className: label }, title), children, hint ? h('div', { className: 'text-[10px] text-slate-400 mt-1' }, hint) : null);
+  return h('div', null, h('label', { className: label }, title), children, hint ? h('div', { className: 'text-[0.6875rem] text-slate-400 mt-1' }, hint) : null);
 }
 
 function Banner({ notice, onClose }) {
@@ -115,7 +115,7 @@ function StudentAccessPanel({ lesson, onClose, onChanged }) {
       h('div', { className: 'p-4 border-b border-slate-100 flex items-start justify-between gap-3' },
         h('div', null,
           h('div', { className: 'text-sm font-bold text-slate-900' }, `Students and special access: ${lesson.title}`),
-          h('div', { className: 'text-[11px] text-slate-500' }, `${lesson.courseTitle} \u00B7 ${accessSummary(lesson)}`)),
+          h('div', { className: 'text-[0.75rem] text-slate-500' }, `${lesson.courseTitle} \u00B7 ${accessSummary(lesson)}`)),
         h('button', { type: 'button', className: iconBtn, onClick: onClose }, h(X, { className: 'w-4 h-4' }))),
       h('div', { className: 'p-4 space-y-3 overflow-y-auto' },
         h(Banner, { notice, onClose: () => setNotice(null) }),
@@ -131,7 +131,7 @@ function StudentAccessPanel({ lesson, onClose, onChanged }) {
             h(Field, { title: 'Until' }, h('input', { type: 'datetime-local', required: true, className: input, value: form.endsAt, onChange: (e) => setForm({ ...form, endsAt: e.target.value }) })),
             h(Field, { title: 'Extra views (0 = unlimited)' }, h('input', { type: 'number', min: 0, max: 100, className: input, value: form.extraViews, onChange: (e) => setForm({ ...form, extraViews: e.target.value }) }))),
           h('input', { className: input, value: form.reason, placeholder: 'Reason (optional), e.g. was sick on the class day', onChange: (e) => setForm({ ...form, reason: e.target.value }) }),
-          h('div', { className: 'text-[10px] text-slate-500' }, 'During this time the student can watch even if the lesson time window is closed or their normal views are used up.'),
+          h('div', { className: 'text-[0.6875rem] text-slate-500' }, 'During this time the student can watch even if the lesson time window is closed or their normal views are used up.'),
           h('div', { className: 'flex gap-2' },
             h('button', { type: 'submit', className: btnPrimary, disabled: busy }, h(Unlock, { className: 'w-3.5 h-3.5' }), 'Give Access'),
             h('button', { type: 'button', className: btnLight, onClick: () => setTarget(null) }, 'Cancel'))) : null,
@@ -148,23 +148,23 @@ function StudentAccessPanel({ lesson, onClose, onChanged }) {
               loading ? h('tr', null, h('td', { colSpan: 5, className: 'p-4 text-center text-slate-400' }, 'Loading...')) : null,
               !loading && students.length === 0 ? h('tr', null, h('td', { colSpan: 5, className: 'p-4 text-center text-slate-400' }, 'No enrolled students found for this course.')) : null,
               students.map((s) => h('tr', { key: s._id, className: 'hover:bg-slate-50' },
-                h('td', { className: 'p-2.5' }, h('div', { className: 'font-semibold text-slate-900' }, s.name), h('div', { className: 'text-[10px] text-slate-400' }, s.studentId)),
+                h('td', { className: 'p-2.5' }, h('div', { className: 'font-semibold text-slate-900' }, s.name), h('div', { className: 'text-[0.6875rem] text-slate-400' }, s.studentId)),
                 h('td', { className: 'p-2.5' }, `${s.viewsUsed}${lesson.maxViewsPerStudent ? ` / ${lesson.maxViewsPerStudent}` : ''}`,
-                  s.viewsLeft === 0 ? h('span', { className: 'ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold' }, 'Limit reached') : null),
+                  s.viewsLeft === 0 ? h('span', { className: 'ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[0.6875rem] font-semibold' }, 'Limit reached') : null),
                 h('td', { className: 'p-2.5 text-slate-500' }, `${s.completion || 0}%`),
                 h('td', { className: 'p-2.5' }, s.specialAccess
                   ? h('span', { className: 'inline-flex items-center gap-1.5' },
-                    h('span', { className: 'px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold' },
+                    h('span', { className: 'px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[0.6875rem] font-semibold' },
                       `Until ${fmt(s.specialAccess.endsAt)}${s.specialAccess.extraViews ? `, ${s.specialAccess.extraViews} views` : ''}`),
                     h('button', { type: 'button', title: 'Remove special access', className: 'text-rose-500 hover:text-rose-700', onClick: () => revoke(s.specialAccess._id) }, h(X, { className: 'w-3.5 h-3.5' })))
                   : h('span', { className: 'text-slate-300' }, 'None')),
                 h('td', { className: 'p-2.5 text-right' },
-                  h('button', { type: 'button', className: 'px-2.5 py-1 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold text-[11px] inline-flex items-center gap-1',
+                  h('button', { type: 'button', className: 'px-2.5 py-1 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold text-[0.75rem] inline-flex items-center gap-1',
                     onClick: () => { setTarget(s); setForm({ startsAt: '', endsAt: inDays(3), extraViews: '2', reason: '' }); } },
                   h(Unlock, { className: 'w-3 h-3' }), 'Special access'))))))),
         grants.length ? h('div', { className: 'space-y-1.5' },
-          h('div', { className: 'text-[11px] font-bold text-slate-500 uppercase tracking-wider' }, 'Special access history'),
-          grants.slice(0, 30).map((g) => h('div', { key: g._id, className: 'flex items-center justify-between gap-2 text-[11px] p-2 rounded-lg bg-slate-50' },
+          h('div', { className: 'text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider' }, 'Special access history'),
+          grants.slice(0, 30).map((g) => h('div', { key: g._id, className: 'flex items-center justify-between gap-2 text-[0.75rem] p-2 rounded-lg bg-slate-50' },
             h('span', null, h('b', null, g.student?.name || 'Student'), ` \u00B7 ${fmt(g.startsAt)} to ${fmt(g.endsAt)}${g.extraViews ? ` \u00B7 ${g.extraViews} views` : ''}${g.reason ? ` \u00B7 ${g.reason}` : ''} \u00B7 by ${g.grantedByName || ''}`),
             h('span', { className: `px-1.5 py-0.5 rounded font-semibold ${g.state === 'active' ? 'bg-emerald-50 text-emerald-700' : g.state === 'scheduled' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-500'}` }, g.state)))) : null)));
 }
@@ -378,7 +378,7 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
     h('div', { className: 'flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100' },
       h('div', null,
         h('div', { className: 'text-sm font-bold text-slate-900' }, editingId ? `Edit lesson (${editingStatus === 'published' ? 'Published' : 'Draft'})` : 'Create New Lesson'),
-        h('div', { className: 'text-[11px] text-slate-500' }, 'Save as a draft any time, or publish directly with notes/materials even without a video.')),
+        h('div', { className: 'text-[0.75rem] text-slate-500' }, 'Save as a draft any time, or publish directly with notes/materials even without a video.')),
       h('button', { type: 'button', className: btnPrimary, onClick: startNew }, h(Plus, { className: 'w-3.5 h-3.5' }), 'Create New Lesson')),
     h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-3' },
       h(Field, { title: 'Course' }, h('select', { className: input, value: form.courseId, onChange: set('courseId') },
@@ -390,7 +390,7 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
             h('button', {
               type: 'button',
               onClick: () => { setLessonMode('main'); setForm((f) => ({ ...f, parentLessonId: '' })); },
-              className: `px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${lessonMode === 'main' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
+              className: `px-2.5 py-1 rounded-md text-[0.75rem] font-semibold transition-colors ${lessonMode === 'main' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
             }, 'New Main Lesson'),
             h('button', {
               type: 'button',
@@ -399,7 +399,7 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
                 setLessonMode('sub');
                 setForm((f) => ({ ...f, parentLessonId: f.parentLessonId || mainLessonsForCourse[mainLessonsForCourse.length - 1]?._id || '' }));
               },
-              className: `px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-40 ${lessonMode === 'sub' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
+              className: `px-2.5 py-1 rounded-md text-[0.75rem] font-semibold transition-colors disabled:opacity-40 ${lessonMode === 'sub' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`
             }, 'Sub-module (2.1, 2.2)')) : null)),
       !editingId && lessonMode === 'sub' ? h(Field, { title: 'Parent Lesson (for Sub-module)' },
         h('select', { className: input, value: form.parentLessonId, onChange: set('parentLessonId') },
@@ -426,7 +426,7 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
           h('input', { type: 'file', className: 'hidden', disabled: uploadingMat, onChange: uploadMaterial }))),
       (form.materials || []).length > 0
         ? h('div', { className: 'flex flex-wrap gap-1.5' },
-          form.materials.map((m, idx) => h('span', { key: `${m.url}-${idx}`, className: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px]' },
+          form.materials.map((m, idx) => h('span', { key: `${m.url}-${idx}`, className: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[0.75rem]' },
             h('a', { href: getImageUrl(m.url), target: '_blank', rel: 'noreferrer', className: 'text-violet-700 hover:underline inline-flex items-center gap-1 font-medium' },
               m.name, h(ExternalLink, { className: 'w-3 h-3' })),
             h('button', { type: 'button', onClick: () => removeMaterial(idx), className: 'text-rose-500 hover:text-rose-700' }, h(X, { className: 'w-3 h-3' })))))
@@ -476,12 +476,12 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
               : h('div', { className: 'w-20 h-12 rounded-md bg-slate-100 flex items-center justify-center shrink-0' }, h(FileText, { className: 'w-5 h-5 text-slate-400' })),
             h('div', { className: 'min-w-0' },
               isSub ? h('div', { className: 'flex items-center gap-2 min-w-0 mb-0.5' },
-                h('span', { className: 'inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200' },
+                h('span', { className: 'inline-flex items-center px-2 py-0.5 rounded-md text-[0.6875rem] font-bold shrink-0 bg-indigo-50 text-indigo-700 border border-indigo-200' },
                   l.lessonNumber || `Lesson ${String(l.order || 1).padStart(2, '0')}`),
                 h('span', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title)) : null,
-              h('div', { className: 'text-[11px] text-slate-500' }, `${l.courseTitle}${l.topic ? ` \u00B7 ${l.topic}` : ''} \u00B7 ${l.youtubeUrl ? 'Video added' : 'No video yet'}`),
-              h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Clock, { className: 'w-3 h-3' }), accessSummary(l)),
-              l.status === 'published' ? h('div', { className: 'text-[11px] text-slate-400 flex items-center gap-1' }, h(Eye, { className: 'w-3 h-3' }),
+              h('div', { className: 'text-[0.75rem] text-slate-500' }, `${l.courseTitle}${l.topic ? ` \u00B7 ${l.topic}` : ''} \u00B7 ${l.youtubeUrl ? 'Video added' : 'No video yet'}`),
+              h('div', { className: 'text-[0.75rem] text-slate-400 flex items-center gap-1' }, h(Clock, { className: 'w-3 h-3' }), accessSummary(l)),
+              l.status === 'published' ? h('div', { className: 'text-[0.75rem] text-slate-400 flex items-center gap-1' }, h(Eye, { className: 'w-3 h-3' }),
                 `${l.totalViews} plays by ${l.viewers} students${l.activeSpecialAccess ? ` \u00B7 ${l.activeSpecialAccess} special access active` : ''}`) : null)),
           h('div', { className: 'flex flex-wrap items-center gap-1.5' },
             h('button', { type: 'button', className: btnLight, onClick: () => edit(l) }, h(Edit, { className: 'w-3.5 h-3.5' }), 'Edit'),
@@ -507,13 +507,13 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
                 isOpen
                   ? h(ChevronDown, { className: 'w-4 h-4 text-violet-600 shrink-0' })
                   : h(ChevronRight, { className: 'w-4 h-4 text-slate-400 shrink-0' }),
-                h('span', { className: `inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${l.parentLessonId ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-violet-100 text-violet-700'}` },
+                h('span', { className: `inline-flex items-center px-2 py-0.5 rounded-md text-[0.6875rem] font-bold shrink-0 ${l.parentLessonId ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-violet-100 text-violet-700'}` },
                   l.lessonNumber || `Lesson ${String(l.order || 1).padStart(2, '0')}`),
                 h('span', { className: 'text-xs font-bold text-slate-900 truncate' }, l.title),
-                subs.length > 0 ? h('span', { className: 'rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 shrink-0' },
+                subs.length > 0 ? h('span', { className: 'rounded-full bg-slate-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-600 shrink-0' },
                   `${subs.length} sub-module${subs.length > 1 ? 's' : ''}`) : null),
               h('div', { className: 'flex items-center gap-2 shrink-0' },
-                h('span', { className: `text-[10px] font-semibold px-2 py-0.5 rounded-full ${l.youtubeUrl ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}` },
+                h('span', { className: `text-[0.6875rem] font-semibold px-2 py-0.5 rounded-full ${l.youtubeUrl ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}` },
                   l.youtubeUrl ? 'Video' : 'No video'),
                 h('button', {
                   type: 'button',

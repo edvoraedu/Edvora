@@ -272,7 +272,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
   };
 
   const input = 'w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-indigo-500';
-  const label = 'block text-[11px] font-semibold text-slate-600 mb-1';
+  const label = 'block text-[0.75rem] font-semibold text-slate-600 mb-1';
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -294,7 +294,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
             <label className="block text-xs font-bold text-slate-900 mb-0.5">
               1. Teaching Grade(s) *
             </label>
-            <p className="text-[11px] text-slate-500">Select one or more grades this teacher teaches.</p>
+            <p className="text-[0.75rem] text-slate-500">Select one or more grades this teacher teaches.</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {GRADE_OPTIONS.map((g) => {
@@ -334,14 +334,14 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
                       <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs">
                         {assignment.grade}
                       </span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[0.75rem] text-slate-400">
                         {(assignment.subjects || []).length} subject{(assignment.subjects || []).length === 1 ? '' : 's'} selected
                       </span>
                     </div>
 
                     {isAL && (
                       <div className="space-y-1.5 p-2.5 bg-blue-50/70 border border-blue-200 rounded-lg">
-                        <div className="text-[11px] font-semibold text-blue-900">
+                        <div className="text-[0.75rem] font-semibold text-blue-900">
                           A/L Stream(s) * <span className="font-normal text-blue-700">(select one or more)</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -352,7 +352,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
                                 key={st}
                                 type="button"
                                 onClick={() => toggleStreamForGrade('A/L', st)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                                className={`px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border cursor-pointer ${
                                   has
                                     ? 'bg-blue-600 text-white border-blue-600'
                                     : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
@@ -367,7 +367,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
                     )}
 
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-semibold text-slate-700">
+                      <div className="text-[0.75rem] font-semibold text-slate-700">
                         Subjects taught in {assignment.grade}:
                       </div>
                       {suggested.length > 0 ? (
@@ -379,7 +379,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
                                 key={subName}
                                 type="button"
                                 onClick={() => toggleSubjectForGrade(assignment.grade, subName)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                                className={`px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border cursor-pointer ${
                                   has
                                     ? 'bg-emerald-600 text-white border-emerald-600'
                                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
@@ -391,7 +391,7 @@ function TeacherForm({ initial, editing, subjectCatalog, streamOptions, onClose,
                           })}
                         </div>
                       ) : (
-                        <p className="text-[11px] text-amber-700">
+                        <p className="text-[0.75rem] text-amber-700">
                           {isAL && !(assignment.streams || []).length
                             ? 'Select an A/L stream above to view matching subjects.'
                             : `No subjects configured for ${assignment.grade} yet. You can add one below.`}
@@ -659,13 +659,13 @@ export default function TeacherAccountsView() {
                   <td className="p-3">
                     <div className="flex flex-wrap gap-1 mb-1">
                       {(t.grades || []).map((g) => (
-                        <span key={g} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[10.5px]">
+                        <span key={g} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-[0.75rem]">
                           {g}
                         </span>
                       ))}
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {(t.subjects || []).map((s) => <span key={s} className="px-2 py-0.5 rounded-full bg-slate-100 font-semibold text-[11px]">{s}</span>)}
+                      {(t.subjects || []).map((s) => <span key={s} className="px-2 py-0.5 rounded-full bg-slate-100 font-semibold text-[0.75rem]">{s}</span>)}
                       {!t.subjects?.length && <span className="text-slate-400">{t.subjectStream || '-'}</span>}
                     </div>
                   </td>
@@ -676,8 +676,8 @@ export default function TeacherAccountsView() {
                   <td className="p-3 text-slate-500">{formatDate(t.lastLoginAt)}</td>
                   <td className="p-3">
                     {t.status === 'active'
-                      ? <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">Active</span>
-                      : <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">Blocked</span>}
+                      ? <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">Active</span>
+                      : <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.75rem]">Blocked</span>}
                   </td>
                   <td className="p-3 text-right whitespace-nowrap">
                     <button type="button" onClick={() => openEdit(t)} className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded" title="Edit"><Edit className="w-3.5 h-3.5" /></button>

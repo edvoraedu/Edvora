@@ -554,7 +554,7 @@ export function ContentView({ subtab }) {
                 <div className="font-semibold text-slate-700">
                   Click to upload or drag &amp; drop a document
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
+                <div className="text-[0.75rem] text-slate-400 mt-0.5">
                   Supported: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT
                 </div>
               </label>
@@ -563,12 +563,12 @@ export function ContentView({ subtab }) {
             {uploadedDoc && (
               <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-violet-600 text-white flex items-center justify-center font-bold text-[10px] uppercase shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-violet-600 text-white flex items-center justify-center font-bold text-[0.6875rem] uppercase shrink-0">
                     {uploadedDoc.ext || 'DOC'}
                   </div>
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 truncate">{uploadedDoc.name}</div>
-                    <div className="text-[11px] text-slate-500">{uploadedDoc.sizeLabel}</div>
+                    <div className="text-[0.75rem] text-slate-500">{uploadedDoc.sizeLabel}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -635,7 +635,7 @@ export function ContentView({ subtab }) {
                 )}
               </div>
               {youtubeUrl.trim() && !extractYouTubeId(youtubeUrl) && (
-                <p className="text-[11px] text-rose-600 mt-1">
+                <p className="text-[0.75rem] text-rose-600 mt-1">
                   Please enter a valid YouTube link (youtube.com or youtu.be).
                 </p>
               )}
@@ -682,7 +682,7 @@ export function ContentView({ subtab }) {
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 truncate">{uploadedDoc.name}</h3>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[0.75rem] text-slate-500">
                     {uploadedDoc.ext?.toUpperCase()} · {uploadedDoc.sizeLabel}
                   </span>
                 </div>
@@ -704,7 +704,7 @@ export function ContentView({ subtab }) {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[380px] overflow-auto rounded-xl border border-slate-200 bg-slate-50">
+              <div className="flex-1 min-h-[23.75rem] overflow-auto rounded-xl border border-slate-200 bg-slate-50">
                 {uploadedDoc.ext === 'pdf' || uploadedDoc.type === 'application/pdf' ? (
                   <iframe
                     src={uploadedDoc.url}
@@ -716,7 +716,7 @@ export function ContentView({ subtab }) {
                     {docTextPreview}
                   </pre>
                 ) : (
-                  <div className="h-[320px] flex flex-col items-center justify-center p-6 text-center space-y-3">
+                  <div className="h-[20rem] flex flex-col items-center justify-center p-6 text-center space-y-3">
                     <FileText className="w-12 h-12 text-violet-700" />
                     <div>
                       <div className="text-sm font-bold text-slate-900">{uploadedDoc.name}</div>
@@ -759,9 +759,9 @@ export function ContentView({ subtab }) {
             <div className="p-4 flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold text-slate-900">{v.title}</div>
-                <div className="text-[11px] text-slate-500">{v.course} · {v.duration}</div>
+                <div className="text-[0.75rem] text-slate-500">{v.course} · {v.duration}</div>
               </div>
-              <button type="button" className="px-2.5 py-1 border border-slate-200 rounded text-[11px] font-semibold">Edit</button>
+              <button type="button" className="px-2.5 py-1 border border-slate-200 rounded text-[0.75rem] font-semibold">Edit</button>
             </div>
           </div>
         ))}
@@ -965,7 +965,7 @@ export function ContentView({ subtab }) {
               <td className="p-3.5">{row.course}</td>
               <td className="p-3.5 text-slate-500">{row.cat}</td>
               <td className="p-3.5">
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${row.status === 'Published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${row.status === 'Published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                   {row.status}
                 </span>
               </td>

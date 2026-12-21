@@ -173,7 +173,7 @@ export default function EnrollmentManagementView() {
                   <td className="p-3.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-bold text-slate-900">{s.name}</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                         s.studentMode === 'physical'
                           ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                           : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -181,7 +181,7 @@ export default function EnrollmentManagementView() {
                         {s.studentMode === 'physical' ? 'Physical' : 'Online'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[0.75rem] text-slate-500">
                       <span className="font-mono text-indigo-600 font-semibold">{s.studentId}</span> · {s.grade || '—'} · {s.subject || 'No subjects'}
                     </div>
                   </td>
@@ -190,12 +190,12 @@ export default function EnrollmentManagementView() {
                   </td>
                   <td className="p-3.5">
                     {s.studentMode === 'physical' ? (
-                      <span className="px-2 py-0.5 rounded-full font-semibold text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <span className="px-2 py-0.5 rounded-full font-semibold text-[0.75rem] bg-indigo-50 text-indigo-700 border border-indigo-200">
                         Offline (Physical)
                       </span>
                     ) : (
                       <span
-                        className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                        className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                           s.paymentStatus === 'Paid'
                             ? 'bg-emerald-100 text-emerald-700'
                             : 'bg-amber-100 text-amber-800'
@@ -207,7 +207,7 @@ export default function EnrollmentManagementView() {
                   </td>
                   <td className="p-3.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                      className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                         s.registrationStatus === 'Active'
                           ? 'bg-emerald-100 text-emerald-700'
                           : 'bg-slate-100 text-slate-600'

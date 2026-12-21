@@ -343,7 +343,7 @@ export default function StudentManagementView() {
                       <div className="flex items-center gap-1.5">
                         <span>{s.paymentStatus === 'Paid' ? '' : ''}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                             cardLabel === 'Free Card'
                               ? 'bg-emerald-100 text-emerald-700'
                               : cardLabel === 'Half Card'
@@ -429,7 +429,7 @@ export default function StudentManagementView() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-                <div className="font-bold text-slate-500 uppercase text-[10px]">Personal &amp; Contact</div>
+                <div className="font-bold text-slate-500 uppercase text-[0.6875rem]">Personal &amp; Contact</div>
                 <div><strong>First Name:</strong> {viewStudent.firstName || '—'}</div>
                 <div><strong>Last Name:</strong> {viewStudent.lastName || '—'}</div>
                 <div><strong>Birthday:</strong> {viewStudent.birthday ? String(viewStudent.birthday).slice(0, 10) : '—'}</div>
@@ -440,7 +440,7 @@ export default function StudentManagementView() {
               </div>
 
               <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-                <div className="font-bold text-slate-500 uppercase text-[10px]">Academic &amp; Address</div>
+                <div className="font-bold text-slate-500 uppercase text-[0.6875rem]">Academic &amp; Address</div>
                 <div><strong>School:</strong> {viewStudent.school || '—'}</div>
                 <div><strong>Grade:</strong> {viewStudent.grade || '—'}</div>
                 <div><strong>Stream:</strong> {viewStudent.stream || '—'}</div>
@@ -450,13 +450,13 @@ export default function StudentManagementView() {
               </div>
 
               <div className="p-3 bg-slate-50 rounded-xl space-y-1">
-                <div className="font-bold text-slate-500 uppercase text-[10px]">Guardian</div>
+                <div className="font-bold text-slate-500 uppercase text-[0.6875rem]">Guardian</div>
                 <div><strong>Guardian Name:</strong> {viewStudent.guardianName || '—'}</div>
                 <div><strong>Guardian Contact:</strong> {viewStudent.guardianTelephone || '—'}</div>
               </div>
 
               <div className="p-3 bg-indigo-50/70 rounded-xl space-y-1">
-                <div className="font-bold text-indigo-700 uppercase text-[10px]">Fee Card &amp; Subjects</div>
+                <div className="font-bold text-indigo-700 uppercase text-[0.6875rem]">Fee Card &amp; Subjects</div>
                 <div><strong>Card Type:</strong> {viewStudent.feeConcession?.cardType || viewStudent.cardType || 'Full Card'}</div>
                 <div>
                   <strong>Concession Scope:</strong>{' '}

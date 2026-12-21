@@ -6,13 +6,20 @@ import { SUPER_ADMIN_NAV } from './navConfig';
 import { useLanguage } from '../context/LanguageContext';
 import './superAdminTheme.css';
 import { usePageMeta } from '../utils/seo';
+import usePortalScale from '../utils/usePortalScale';
 
 export default function SuperAdminLayout() {
   usePageMeta({ title: 'Admin Portal', noindex: true });
+  usePortalScale();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   // Auth check: redirect to super-admin login if not authenticated, or operator portal for site_operator
   useEffect(() => {
@@ -46,17 +53,23 @@ export default function SuperAdminLayout() {
 
   return (
     <div className="super-admin-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569]">
-      <SuperAdminSidebar collapsed={collapsed} />
+      <SuperAdminSidebar
+          collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          onCloseMobile={() => setMobileOpen(false)}
+        />
       <div
         className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
-          collapsed ? 'pl-20' : 'pl-[260px]'
+          collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'
         }`}
       >
         <SuperAdminTopbar
-          onToggleSidebar={() => setCollapsed(!collapsed)}
+          onToggleSidebar={() =>
+            window.innerWidth < 768 ? setMobileOpen(true) : setCollapsed(!collapsed)
+          }
           breadcrumb={currentTitle}
         />
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 xl:p-8 max-w-[112rem] w-full mx-auto">
           <Outlet />
         </main>
       </div>

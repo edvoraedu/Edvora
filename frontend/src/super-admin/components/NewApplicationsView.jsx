@@ -295,7 +295,7 @@ export default function NewApplicationsView() {
                     <td className="p-3.5">{a.grade || '—'}</td>
                     <td className="p-3.5 text-slate-500">{timeAgo(a.createdAt)}</td>
                     <td className="p-3.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[0.75rem]">
                         New
                       </span>
                     </td>

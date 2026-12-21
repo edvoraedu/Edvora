@@ -169,7 +169,7 @@ function LiveCountdown({ access }) {
     return (
       <Link
         to="/student/payments/fees"
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px] hover:bg-rose-100"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[0.75rem] hover:bg-rose-100"
       >
         <Lock className="w-3 h-3" /> Registration Fee Required
       </Link>
@@ -179,7 +179,7 @@ function LiveCountdown({ access }) {
     return (
       <Link
         to="/student/payments/fees"
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px] hover:bg-rose-100"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[0.75rem] hover:bg-rose-100"
       >
         <Lock className="w-3 h-3" /> Monthly Fee Required
       </Link>
@@ -187,7 +187,7 @@ function LiveCountdown({ access }) {
   }
   if (access?.code === 'VIEW_LIMIT_REACHED') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[0.75rem]">
         <Lock className="w-3 h-3" /> Views Finished (Locked)
       </span>
     );
@@ -195,7 +195,7 @@ function LiveCountdown({ access }) {
   if (targetStart && now < new Date(targetStart).getTime()) {
     const diff = new Date(targetStart).getTime() - now;
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono font-semibold text-[11px]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-mono font-semibold text-[0.75rem]">
         <Timer className="w-3 h-3" /> Opens in {formatCountdown(diff)}
       </span>
     );
@@ -204,14 +204,14 @@ function LiveCountdown({ access }) {
     const diff = new Date(targetEnd).getTime() - now;
     if (diff <= 0) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px]">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[0.75rem]">
           <Lock className="w-3 h-3" /> Time Expired (Locked)
         </span>
       );
     }
     const urgent = diff < 24 * 3600 * 1000;
     return (
-      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[11px] ${
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono font-semibold text-[0.75rem] ${
         urgent
           ? 'bg-amber-50 text-amber-800 border-amber-300'
           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -221,7 +221,7 @@ function LiveCountdown({ access }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px]">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[0.75rem]">
       <Clock className="w-3 h-3" /> No expiry limit
     </span>
   );
@@ -259,12 +259,12 @@ function SubjectVideoThumb({ lesson, locked }) {
         {locked ? <Lock className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white ml-0.5" />}
       </span>
       {lesson.durationSeconds > 0 && (
-        <span className="absolute bottom-1.5 right-1.5 bg-black/75 text-white text-[10px] px-1.5 py-0.5 rounded">
+        <span className="absolute bottom-1.5 right-1.5 bg-black/75 text-white text-[0.6875rem] px-1.5 py-0.5 rounded">
           {formatDuration(lesson.durationSeconds)}
         </span>
       )}
       {lesson.topic && (
-        <span className="absolute top-1.5 left-1.5 bg-violet-600/90 text-white text-[10px] px-2 py-0.5 rounded font-semibold">
+        <span className="absolute top-1.5 left-1.5 bg-violet-600/90 text-white text-[0.6875rem] px-2 py-0.5 rounded font-semibold">
           {lesson.topic}
         </span>
       )}
@@ -862,12 +862,12 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               {activeSubjectCard.grade && (
-                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[0.75rem] font-bold">
                   {activeSubjectCard.grade}
                 </span>
               )}
               {activeSubjectCard.stream && (
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-[#241044] text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-[#241044] text-[0.75rem] font-bold">
                   {activeSubjectCard.stream} Stream
                 </span>
               )}
@@ -884,19 +884,19 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
               <div className="text-lg font-black">{activeSubjectCard.videos.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Videos</div>
+              <div className="text-[0.6875rem] uppercase text-purple-100">Videos</div>
             </div>
             <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
               <div className="text-lg font-black">{activeSubjectCard.lives.length + activeSubjectCard.scheduled.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Live / Class</div>
+              <div className="text-[0.6875rem] uppercase text-purple-100">Live / Class</div>
             </div>
             <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
               <div className="text-lg font-black">{activeSubjectCard.materials.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Materials</div>
+              <div className="text-[0.6875rem] uppercase text-purple-100">Materials</div>
             </div>
             <div className="px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur">
               <div className="text-lg font-black">{activeSubjectCard.assignments.length}</div>
-              <div className="text-[10px] uppercase text-purple-100">Tasks</div>
+              <div className="text-[0.6875rem] uppercase text-purple-100">Tasks</div>
             </div>
           </div>
         </div>
@@ -911,7 +911,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setClassroomTab(tab.id)}
-                className={`flex-1 min-w-[130px] px-3.5 py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
+                className={`flex-1 min-w-[8.125rem] px-3.5 py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
                   active
                     ? 'bg-violet-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -919,7 +919,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{tab.label}</span>
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                <span className={`px-1.5 py-0.5 rounded-full text-[0.6875rem] font-bold ${
                   active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                 }`}>
                   {tab.count}
@@ -934,7 +934,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           <div className="space-y-4">
             {activeSubjectCard.videos.length > 0 && (
               <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center gap-3">
-                <div className="relative flex-1 min-w-[200px]">
+                <div className="relative flex-1 min-w-[12.5rem]">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     value={lessonSearch}
@@ -957,7 +957,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                   <button
                     type="button"
                     onClick={() => { setLessonSearch(''); setLessonTopicFilter('all'); }}
-                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    className="text-[0.75rem] font-bold text-rose-600 hover:underline cursor-pointer"
                   >
                     Reset
                   </button>
@@ -969,7 +969,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
                 <Video className="w-7 h-7 mx-auto text-slate-300" />
                 <p className="font-semibold text-slate-700">No recorded lesson videos for {activeSubjectCard.name} yet.</p>
-                <p className="text-[11px] text-slate-400">Once your teacher uploads lessons, they will appear here automatically.</p>
+                <p className="text-[0.75rem] text-slate-400">Once your teacher uploads lessons, they will appear here automatically.</p>
               </div>
             ) : filteredClassroomVideos.length === 0 ? (
               <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
@@ -996,14 +996,14 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                           <div className="p-4 space-y-2.5 flex-1 flex flex-col">
                             <div>
                               <div className="font-bold text-slate-900 text-sm leading-snug">{lesson.title}</div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">{course.title}</div>
+                              <div className="text-[0.75rem] text-slate-500 mt-0.5">{course.title}</div>
                             </div>
 
                             <div>
                               <LiveCountdown access={access} />
                             </div>
 
-                            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] text-slate-600">
+                            <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[0.75rem] text-slate-600">
                               <div className="flex justify-between gap-2">
                                 <span className="font-semibold text-slate-500">Open From:</span>
                                 <span className="font-medium text-slate-800">{fmtDateTime(access.accessStartAt)}</span>
@@ -1030,7 +1030,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                                     href={getImageUrl(m.url)}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[10.5px]"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-violet-50 text-violet-700 border border-slate-200 font-semibold text-[0.75rem]"
                                   >
                                     <Paperclip className="w-3 h-3" /> {m.name || 'Material'} <ExternalLink className="w-2.5 h-2.5" />
                                   </a>
@@ -1096,7 +1096,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                               {lc.durationMinutes ? ` · ${lc.durationMinutes} min` : ''}
                             </div>
                           </div>
-                          <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1 ${
+                          <span className={`px-2 py-0.5 rounded-full text-[0.75rem] font-bold shrink-0 inline-flex items-center gap-1 ${
                             isLive
                               ? 'bg-rose-600 text-white'
                               : isEnded
@@ -1108,7 +1108,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                           </span>
                         </div>
                         {lc.topic && (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[11px]">
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold text-[0.75rem]">
                             Topic: {lc.topic}
                           </div>
                         )}
@@ -1194,7 +1194,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
                 <BookOpen className="w-7 h-7 mx-auto text-slate-300" />
                 <p className="font-semibold text-slate-700">No study materials uploaded for {activeSubjectCard.name} yet.</p>
-                <p className="text-[11px] text-slate-400">PDF tutes, notes, and worksheets attached to lessons or live classes will appear here.</p>
+                <p className="text-[0.75rem] text-slate-400">PDF tutes, notes, and worksheets attached to lessons or live classes will appear here.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1206,7 +1206,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       </div>
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 truncate">{m.name}</div>
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        <div className="text-[0.75rem] text-slate-500 truncate mt-0.5">
                           {m.kind} · {m.source}{m.topic ? ` (${m.topic})` : ''}
                         </div>
                       </div>
@@ -1256,7 +1256,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
                 <FileText className="w-7 h-7 mx-auto text-slate-300" />
                 <p className="font-semibold text-slate-700">No assignments found for {activeSubjectCard.name}.</p>
-                <p className="text-[11px] text-slate-400">Homework and assignments published by your teacher will appear here.</p>
+                <p className="text-[0.75rem] text-slate-400">Homework and assignments published by your teacher will appear here.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -1269,11 +1269,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{a.title}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-[0.75rem] text-slate-500 mt-0.5">
                             Due: {fmtDateTime(a.dueDate)} · Max Marks: {a.maxMarks || 100}
                           </div>
                         </div>
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                        <span className={`px-2.5 py-0.5 rounded-full text-[0.75rem] font-bold border ${
                           isGraded
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : isSubmitted
@@ -1288,7 +1288,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       )}
                       {sub?.feedback && (
                         <div className="p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-emerald-900">
-                          <div className="font-bold text-[11px] mb-0.5">Teacher Feedback:</div>
+                          <div className="font-bold text-[0.75rem] mb-0.5">Teacher Feedback:</div>
                           <p>{sub.feedback}</p>
                         </div>
                       )}
@@ -1321,7 +1321,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <div>
                   <div className="font-bold text-slate-900 text-sm">Submit Assignment</div>
-                  <div className="text-[11px] text-slate-500">{submitModal.title}</div>
+                  <div className="text-[0.75rem] text-slate-500">{submitModal.title}</div>
                 </div>
                 <button type="button" onClick={() => setSubmitModal(null)} className="p-1 rounded hover:bg-slate-200">
                   <X className="w-4 h-4" />
@@ -1363,7 +1363,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
                 <div>
                   <div className="font-bold text-slate-900 text-sm">{playingVideo.lesson.title}</div>
-                  <div className="text-[11px] text-slate-500">{playingVideo.course.title}</div>
+                  <div className="text-[0.75rem] text-slate-500">{playingVideo.course.title}</div>
                 </div>
                 <button
                   type="button"
@@ -1378,7 +1378,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                   lessonId={playingVideo.lesson._id}
                   title={playingVideo.lesson.title}
                 />
-                <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <p className="text-[0.75rem] text-slate-400 flex items-center gap-1.5">
                   <Lock className="w-3 h-3 text-violet-400 shrink-0" />
                   <span>Screen recording or screenshot attempts immediately blur &amp; lock the video and log your Student ID. · තිරය පටිගත කිරීම තහනම්ය.</span>
                 </p>
@@ -1452,7 +1452,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
       {/* Royal Classroom Hub Hero Banner */}
       <div className="rounded-2xl p-5 sm:p-6 text-white bg-gradient-to-r from-[#241044] via-[#4C1D95] to-[#6D28D9] shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold text-purple-100">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur text-[0.75rem] font-bold text-purple-100">
             <BookOpen className="w-3 h-3" />
             {viewMode === 'my' ? 'Personal Learning Hub' : 'Edvora Subject Catalog'}
           </span>
@@ -1467,16 +1467,16 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
         </div>
 
         <div className="flex flex-wrap items-stretch gap-2.5">
-          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[100px]">
-            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Subjects</div>
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[6.25rem]">
+            <div className="text-[0.6875rem] uppercase tracking-wider text-purple-200 font-semibold">Subjects</div>
             <div className="mt-0.5 text-base font-black text-white">{mySubjectCards.length}</div>
           </div>
-          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[100px]">
-            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Videos</div>
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[6.25rem]">
+            <div className="text-[0.6875rem] uppercase tracking-wider text-purple-200 font-semibold">Videos</div>
             <div className="mt-0.5 text-base font-black text-white">{totalVideosCount}</div>
           </div>
-          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[110px]">
-            <div className="text-[10px] uppercase tracking-wider text-purple-200 font-semibold">Live &amp; Tasks</div>
+          <div className="px-4 py-2.5 rounded-xl bg-white/12 backdrop-blur border border-white/15 min-w-[6.875rem]">
+            <div className="text-[0.6875rem] uppercase tracking-wider text-purple-200 font-semibold">Live &amp; Tasks</div>
             <div className="mt-0.5 text-base font-black text-white">{totalLiveAndTasks}</div>
           </div>
           <button
@@ -1505,7 +1505,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           >
             <BookOpen className="w-4 h-4" />
             <span>My Subjects</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+            <span className={`px-1.5 py-0.5 rounded-full text-[0.6875rem] font-bold ${
               viewMode === 'my' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
             }`}>
               {mySubjectCards.length}
@@ -1524,7 +1524,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
             <span>Add New Subject</span>
           </button>
         </div>
-        <span className="text-[11px] font-semibold text-slate-500 px-2">
+        <span className="text-[0.75rem] font-semibold text-slate-500 px-2">
           {viewMode === 'my'
             ? `Showing ${filteredMySubjects.length} of ${mySubjectCards.length} subject${mySubjectCards.length === 1 ? '' : 's'}`
             : `Showing ${filteredSubjects.length} subject${filteredSubjects.length === 1 ? '' : 's'}`}
@@ -1579,11 +1579,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
               {normalizeGrade(myGradeFilter) === 'a/l' && (
                 <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-violet-50/70 border border-violet-200/80">
-                  <span className="text-[11px] font-extrabold text-violet-900 px-1">A/L Stream:</span>
+                  <span className="text-[0.75rem] font-extrabold text-violet-900 px-1">A/L Stream:</span>
                   <button
                     type="button"
                     onClick={() => setMyStreamFilter('')}
-                    className={`px-3 py-1 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    className={`px-3 py-1 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                       !myStreamFilter
                         ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                         : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/60'
@@ -1596,7 +1596,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       key={st}
                       type="button"
                       onClick={() => setMyStreamFilter(myStreamFilter === st ? '' : st)}
-                      className={`px-3 py-1 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      className={`px-3 py-1 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                         myStreamFilter === st
                           ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                           : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/60'
@@ -1621,7 +1621,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       key={pill.id}
                       type="button"
                       onClick={() => setMyContentFilter(pill.id)}
-                      className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                         myContentFilter === pill.id
                           ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -1641,7 +1641,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       setMyTeacherFilter('');
                       setMyContentFilter('all');
                     }}
-                    className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    className="text-[0.75rem] font-bold text-rose-600 hover:underline cursor-pointer"
                   >
                     Reset filters
                   </button>
@@ -1698,12 +1698,12 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                               </h3>
                               <div className="flex flex-wrap items-center gap-1 mt-0.5">
                                 {card.grade && (
-                                  <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 font-bold text-[10px]">
+                                  <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 font-bold text-[0.6875rem]">
                                     {card.grade}
                                   </span>
                                 )}
                                 {card.stream && (
-                                  <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 font-bold text-[10px]">
+                                  <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 font-bold text-[0.6875rem]">
                                     {card.stream}
                                   </span>
                                 )}
@@ -1713,7 +1713,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                         </div>
 
                         {card.teacherName && (
-                          <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                          <div className="flex items-center gap-2 text-[0.8125rem] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                             <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span className="truncate font-medium">{card.teacherName}</span>
                           </div>
@@ -1722,19 +1722,19 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                         <div className="grid grid-cols-4 gap-2 text-center">
                           <div className={`rounded-xl py-2 border ${card.videos.length > 0 ? 'bg-violet-50/60 border-violet-100' : 'bg-slate-50/80 border-slate-100'}`}>
                             <div className={`text-sm font-black ${card.videos.length > 0 ? 'text-violet-700' : 'text-slate-700'}`}>{card.videos.length}</div>
-                            <div className="text-[10px] font-semibold text-slate-500">Videos</div>
+                            <div className="text-[0.6875rem] font-semibold text-slate-500">Videos</div>
                           </div>
                           <div className={`rounded-xl py-2 border ${liveTotal > 0 ? 'bg-rose-50/60 border-rose-100' : 'bg-slate-50/80 border-slate-100'}`}>
                             <div className={`text-sm font-black ${liveTotal > 0 ? 'text-rose-700' : 'text-slate-700'}`}>{liveTotal}</div>
-                            <div className="text-[10px] font-semibold text-slate-500">Live</div>
+                            <div className="text-[0.6875rem] font-semibold text-slate-500">Live</div>
                           </div>
                           <div className={`rounded-xl py-2 border ${card.materials.length > 0 ? 'bg-emerald-50/60 border-emerald-100' : 'bg-slate-50/80 border-slate-100'}`}>
                             <div className={`text-sm font-black ${card.materials.length > 0 ? 'text-emerald-700' : 'text-slate-700'}`}>{card.materials.length}</div>
-                            <div className="text-[10px] font-semibold text-slate-500">Tutes</div>
+                            <div className="text-[0.6875rem] font-semibold text-slate-500">Tutes</div>
                           </div>
                           <div className={`rounded-xl py-2 border ${card.assignments.length > 0 ? 'bg-amber-50/60 border-amber-100' : 'bg-slate-50/80 border-slate-100'}`}>
                             <div className={`text-sm font-black ${card.assignments.length > 0 ? 'text-amber-700' : 'text-slate-700'}`}>{card.assignments.length}</div>
-                            <div className="text-[10px] font-semibold text-slate-500">Tasks</div>
+                            <div className="text-[0.6875rem] font-semibold text-slate-500">Tasks</div>
                           </div>
                         </div>
                       </div>
@@ -1829,7 +1829,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-slate-500 mr-1">Level:</span>
+                <span className="text-[0.75rem] font-bold text-slate-500 mr-1">Level:</span>
                 {['O/L', 'A/L'].map((lv) => (
                   <button
                     key={lv}
@@ -1840,7 +1840,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       setGradeFilter('');
                       setStreamFilter('');
                     }}
-                    className={`px-3.5 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                       levelFilter === lv
                         ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1860,7 +1860,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                     setStreamFilter('');
                     setTeacherFilter('');
                   }}
-                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                  className="text-[0.75rem] font-bold text-rose-600 hover:underline cursor-pointer"
                 >
                   Reset filters
                 </button>
@@ -1870,11 +1870,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
             {/* O/L Grade 6–11 Pill Bar */}
             {levelFilter === 'O/L' && (
               <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-sky-50/75 border border-sky-200/80">
-                <span className="text-[11px] font-extrabold text-sky-900 px-1">O/L Grades (6–11):</span>
+                <span className="text-[0.75rem] font-extrabold text-sky-900 px-1">O/L Grades (6–11):</span>
                 <button
                   type="button"
                   onClick={() => setGradeFilter('')}
-                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                     !gradeFilter
                       ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
                       : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-100/70'
@@ -1887,7 +1887,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                     key={g.value}
                     type="button"
                     onClick={() => setGradeFilter(gradeFilter === g.value ? '' : g.value)}
-                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                       gradeFilter === g.value
                         ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
                         : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-100/70'
@@ -1902,11 +1902,11 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
             {/* A/L Stream Pill Bar (visible whenever A/L is selected) */}
             {levelFilter === 'A/L' && (
               <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-violet-50/75 border border-violet-200/80">
-                <span className="text-[11px] font-extrabold text-violet-900 px-1">A/L Stream:</span>
+                <span className="text-[0.75rem] font-extrabold text-violet-900 px-1">A/L Stream:</span>
                 <button
                   type="button"
                   onClick={() => setStreamFilter('')}
-                  className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                     !streamFilter
                       ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                       : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/70'
@@ -1919,7 +1919,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                     key={st}
                     type="button"
                     onClick={() => setStreamFilter(streamFilter === st ? '' : st)}
-                    className={`px-3 py-1.5 rounded-full border font-bold text-[11px] transition cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full border font-bold text-[0.75rem] transition cursor-pointer ${
                       streamFilter === st
                         ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
                         : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-100/70'
@@ -1954,12 +1954,12 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                           <h4 className="font-extrabold text-slate-900 text-sm truncate">{item.name}</h4>
                           <div className="flex flex-wrap items-center gap-1 mt-0.5">
                             {item.grade && (
-                              <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 font-bold text-[10px]">
+                              <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 font-bold text-[0.6875rem]">
                                 {item.grade}
                               </span>
                             )}
                             {item.stream && (
-                              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-bold text-[10px]">
+                              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-bold text-[0.6875rem]">
                                 {item.stream}
                               </span>
                             )}
@@ -1967,18 +1967,18 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                         </div>
                       </div>
                       {item.enrolled ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[0.6875rem] shrink-0">
                           Enrolled
                         </span>
                       ) : item.pending ? (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[10px] shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[0.6875rem] shrink-0">
                           Pending Verification
                         </span>
                       ) : null}
                     </div>
 
                     {item.teacherName && (
-                      <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                      <div className="flex items-center gap-2 text-[0.8125rem] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                         <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="truncate font-medium">{item.teacherName}</span>
                       </div>
@@ -1986,16 +1986,16 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
 
                     <div className="pt-0.5">
                       {isPhysicalStudent ? (
-                        <div className="text-[11.5px] font-semibold text-indigo-700">
+                        <div className="text-[0.8125rem] font-semibold text-indigo-700">
                           Physical Class · Fees managed offline (Requires Verification)
                         </div>
                       ) : item.price > 0 ? (
                         <div className="flex items-baseline gap-1">
                           <span className="text-lg font-black text-slate-900">LKR {item.price.toLocaleString()}</span>
-                          <span className="text-[11px] text-slate-400 font-medium">/ month</span>
+                          <span className="text-[0.75rem] text-slate-400 font-medium">/ month</span>
                         </div>
                       ) : (
-                        <div className="text-[11.5px] font-semibold text-slate-500">
+                        <div className="text-[0.8125rem] font-semibold text-slate-500">
                           Standard Monthly Class
                         </div>
                       )}
@@ -2050,8 +2050,8 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                         <div className="space-y-2.5">
                           <div className="font-extrabold text-slate-900 text-sm">{c.title}</div>
-                          <div className="text-violet-700 font-bold text-[11px]">{[c.subjectId?.name, c.grade].filter(Boolean).join(' · ')}</div>
-                          <div className="flex items-center gap-2 text-[11.5px] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+                          <div className="text-violet-700 font-bold text-[0.75rem]">{[c.subjectId?.name, c.grade].filter(Boolean).join(' · ')}</div>
+                          <div className="flex items-center gap-2 text-[0.8125rem] text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                             <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span className="truncate font-medium">{c.teacherId?.name || 'Teacher'}</span>
                           </div>
@@ -2262,7 +2262,7 @@ function StudentCourseProgressView() {
       {/* Course Selector + Lesson Progress List */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
-          <div className="font-bold text-slate-500 uppercase text-[11px] tracking-wider">Your Courses</div>
+          <div className="font-bold text-slate-500 uppercase text-[0.75rem] tracking-wider">Your Courses</div>
           {courseStats.map((c) => {
             const active = activeCourse?.id === c.id;
             return (
@@ -2278,12 +2278,12 @@ function StudentCourseProgressView() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold truncate">{c.title}</span>
-                  <span className="font-black text-[11px] text-violet-700 shrink-0">{c.avgPct}%</span>
+                  <span className="font-black text-[0.75rem] text-violet-700 shrink-0">{c.avgPct}%</span>
                 </div>
                 <div className="h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
                   <div className="h-full bg-violet-600 rounded-full" style={{ width: `${c.avgPct}%` }} />
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[0.75rem] text-slate-500">
                   {c.completed} / {c.total} lessons completed
                 </div>
               </button>
@@ -2297,7 +2297,7 @@ function StudentCourseProgressView() {
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <div>
                   <div className="font-bold text-slate-900 text-sm">{activeCourse.title}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[0.75rem] text-slate-500">
                     {activeCourse.teacher?.name ? `${activeCourse.teacher.name} · ` : ''}
                     {activeCourse.completed} of {activeCourse.total} completed ({activeCourse.avgPct}%)
                   </div>
@@ -2327,7 +2327,7 @@ function StudentCourseProgressView() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold text-slate-900 truncate">{l.title}</span>
                             {l.topic && (
-                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[0.6875rem] font-semibold">
                                 {l.topic}
                               </span>
                             )}
@@ -2339,9 +2339,9 @@ function StudentCourseProgressView() {
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
-                            <span className="text-[11px] font-semibold text-slate-600">{pct}%</span>
+                            <span className="text-[0.75rem] font-semibold text-slate-600">{pct}%</span>
                             {l.access?.maxViews > 0 && (
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[0.75rem] text-slate-400">
                                 · {l.access.viewsUsed || 0}/{l.access.maxViews} views
                               </span>
                             )}
@@ -2353,23 +2353,23 @@ function StudentCourseProgressView() {
                             needsPay ? (
                               <Link
                                 to="/student/payments/fees"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[11px]"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-[0.75rem]"
                               >
                                 <Lock className="w-3 h-3" /> Pay to Unlock
                               </Link>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-semibold text-[11px]">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-semibold text-[0.75rem]">
                                 <Lock className="w-3 h-3" /> Locked
                               </span>
                             )
                           ) : done ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[11px]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[0.75rem]">
                               <CheckCircle2 className="w-3 h-3" /> Completed
                             </span>
                           ) : (
                             <Link
                               to="/student/online/recorded"
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold text-[11px]"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold text-[0.75rem]"
                             >
                               <Play className="w-3 h-3" /> {pct > 0 ? 'Continue' : 'Watch'}
                             </Link>

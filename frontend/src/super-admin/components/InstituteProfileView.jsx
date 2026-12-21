@@ -79,7 +79,7 @@ export default function InstituteProfileView() {
           {/* Left: Logo Box */}
           <div className="w-full md:w-44 shrink-0">
             <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 flex flex-col items-center gap-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[0.75rem] font-bold uppercase tracking-wider text-slate-500">
                 Logo
               </span>
               <div className="w-28 h-28 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-sm">

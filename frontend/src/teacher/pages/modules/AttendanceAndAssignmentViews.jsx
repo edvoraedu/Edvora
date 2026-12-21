@@ -190,7 +190,7 @@ export function AttendanceView({ subtab }) {
           </div>
 
           {quickMsg && (
-            <div className="text-[11px] font-semibold text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5 flex items-center justify-between">
+            <div className="text-[0.75rem] font-semibold text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-1.5 flex items-center justify-between">
               <span>{quickMsg}</span>
               <button type="button" onClick={() => setQuickMsg('')} className="text-violet-600 hover:text-violet-900">
                 <X className="w-3 h-3" />
@@ -226,7 +226,7 @@ export function AttendanceView({ subtab }) {
               <span className="font-bold text-slate-800">{presentPct}% Present</span>
               <Link
                 to="/teacher/fees/status"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-600 hover:text-violet-800 hover:underline"
+                className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-violet-600 hover:text-violet-800 hover:underline"
               >
                 <span>Finance Portal</span>
                 <ExternalLink className="w-3 h-3" />
@@ -243,7 +243,7 @@ export function AttendanceView({ subtab }) {
 
         {/* Search & Dual Filter Row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative flex-1 min-w-[13.75rem] max-w-sm">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
@@ -284,7 +284,7 @@ export function AttendanceView({ subtab }) {
 
             {/* Super Admin Finance Fee Filter */}
             <div className="flex flex-wrap gap-1 bg-violet-50/70 p-1 rounded-lg border border-violet-100">
-              <span className="text-[10px] uppercase font-bold text-violet-700 px-1.5 py-1 self-center flex items-center gap-1">
+              <span className="text-[0.6875rem] uppercase font-bold text-violet-700 px-1.5 py-1 self-center flex items-center gap-1">
                 <DollarSign className="w-3 h-3 text-violet-600" /> Fee:
               </span>
               {[
@@ -343,7 +343,7 @@ export function AttendanceView({ subtab }) {
                       <td className="p-3.5 text-slate-400 font-semibold">{idx + 1}</td>
                       <td className="p-3.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-[0.75rem] flex items-center justify-center shrink-0">
                             {s.name
                               .split(' ')
                               .map((n) => n[0])
@@ -352,7 +352,7 @@ export function AttendanceView({ subtab }) {
                           </div>
                           <div>
                             <div className="font-semibold text-slate-900">{s.name}</div>
-                            <div className="text-[11px] font-mono text-slate-400">
+                            <div className="text-[0.75rem] font-mono text-slate-400">
                               {s.id} · Class {s.className}
                             </div>
                           </div>
@@ -363,10 +363,10 @@ export function AttendanceView({ subtab }) {
                       <td className="p-3.5">
                         {isPaid ? (
                           <div className="inline-flex flex-col gap-0.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Paid Full
                             </span>
-                            <span className="text-[10px] text-slate-400 font-mono">
+                            <span className="text-[0.6875rem] text-slate-400 font-mono">
                               LKR {s.paidFee?.toLocaleString()} · Cleared
                             </span>
                           </div>
@@ -375,13 +375,13 @@ export function AttendanceView({ subtab }) {
                             <button
                               type="button"
                               onClick={() => setFeeModalStudent(s)}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors text-left"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors text-left"
                               title="Click to view full fee dossier"
                             >
                               <AlertTriangle className="w-3 h-3 text-rose-600 shrink-0" />
                               <span>Overdue: LKR {overdueAmt.toLocaleString()}</span>
                             </button>
-                            <span className="text-[10px] font-medium text-amber-700 flex items-center gap-1">
+                            <span className="text-[0.6875rem] font-medium text-amber-700 flex items-center gap-1">
                               <span>{s.overdueDays}d overdue</span>
                               <span>•</span>
                               <span className="text-slate-400">Paid: LKR {s.paidFee?.toLocaleString()}</span>
@@ -401,7 +401,7 @@ export function AttendanceView({ subtab }) {
                                 key={opt.value}
                                 type="button"
                                 onClick={() => setStatuses((prev) => ({ ...prev, [s.id]: opt.value }))}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.75rem] font-semibold border transition-all ${
                                   isActive ? opt.activeClass : opt.idleClass
                                 }`}
                               >
@@ -420,7 +420,7 @@ export function AttendanceView({ subtab }) {
                           value={notes[s.id] || ''}
                           onChange={(e) => setNotes((prev) => ({ ...prev, [s.id]: e.target.value }))}
                           placeholder="Optional note..."
-                          className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-full min-w-[150px] focus:outline-none focus:border-violet-600"
+                          className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs w-full min-w-[9.375rem] focus:outline-none focus:border-violet-600"
                         />
                       </td>
 
@@ -437,7 +437,7 @@ export function AttendanceView({ subtab }) {
                                 );
                               }}
                               disabled={isReminderSent}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[0.75rem] font-semibold border transition-all ${
                                 isReminderSent
                                   ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                                   : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 shadow-sm'
@@ -457,7 +457,7 @@ export function AttendanceView({ subtab }) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] font-semibold text-emerald-600 inline-flex items-center gap-1">
+                          <span className="text-[0.75rem] font-semibold text-emerald-600 inline-flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Admitted
                           </span>
                         )}
@@ -529,7 +529,7 @@ export function AttendanceView({ subtab }) {
                     <h4 className="text-sm font-bold text-slate-900">
                       Super Admin Fee Dossier
                     </h4>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[0.75rem] text-slate-500">
                       Synchronized from Institute Financial Accounts
                     </p>
                   </div>
@@ -547,11 +547,11 @@ export function AttendanceView({ subtab }) {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-slate-900 text-sm">{feeModalStudent.name}</div>
-                  <div className="text-slate-500 text-[11px]">
+                  <div className="text-slate-500 text-[0.75rem]">
                     ID: {feeModalStudent.id} • Class {feeModalStudent.className} ({feeModalStudent.batch})
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold text-[0.75rem]">
                   Grade {feeModalStudent.grade}
                 </span>
               </div>
@@ -559,20 +559,20 @@ export function AttendanceView({ subtab }) {
               {/* Fee Financial Metrics */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Total Course Fee</div>
+                  <div className="text-[0.6875rem] uppercase font-bold text-slate-500">Total Course Fee</div>
                   <div className="text-base font-extrabold text-slate-900 mt-0.5">
                     LKR {feeModalStudent.totalFee?.toLocaleString()}
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1">
+                  <div className="text-[0.6875rem] text-slate-400 mt-1">
                     Monthly academic tariff
                   </div>
                 </div>
                 <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-200">
-                  <div className="text-[10px] uppercase font-bold text-emerald-700">Amount Collected</div>
+                  <div className="text-[0.6875rem] uppercase font-bold text-emerald-700">Amount Collected</div>
                   <div className="text-base font-extrabold text-emerald-800 mt-0.5">
                     LKR {feeModalStudent.paidFee?.toLocaleString()}
                   </div>
-                  <div className="text-[10px] text-emerald-600 mt-1">
+                  <div className="text-[0.6875rem] text-emerald-600 mt-1">
                     Last paid: {feeModalStudent.lastPaidDate || 'N/A'}
                   </div>
                 </div>
@@ -586,7 +586,7 @@ export function AttendanceView({ subtab }) {
                     <div className="font-bold text-rose-900 text-xs">
                       Outstanding Fee: LKR {(feeModalStudent.totalFee - feeModalStudent.paidFee).toLocaleString()}
                     </div>
-                    <p className="text-[11px] text-rose-700 leading-relaxed">
+                    <p className="text-[0.75rem] text-rose-700 leading-relaxed">
                       Payment is overdue by <strong>{feeModalStudent.overdueDays} days</strong>. Institute policy allows temporary physical attendance if approved by subject teacher.
                     </p>
                   </div>
@@ -595,7 +595,7 @@ export function AttendanceView({ subtab }) {
 
               {/* Guardian Info */}
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                <div className="text-[10px] uppercase font-bold text-slate-500">Guardian Contact</div>
+                <div className="text-[0.6875rem] uppercase font-bold text-slate-500">Guardian Contact</div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-800">
                     {feeModalStudent.parentName} ({feeModalStudent.relationship})
@@ -673,7 +673,7 @@ export function AttendanceView({ subtab }) {
                 <td className="p-3.5">10-A</td>
                 <td className="p-3.5">Mala Silva (071 876 5432)</td>
                 <td className="p-3.5">No</td>
-                <td className="p-3.5 text-right"><button type="button" onClick={() => setSaved('Notification sent to Mala Silva.')} className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded text-[11px] font-semibold transition-colors">Notify</button></td>
+                <td className="p-3.5 text-right"><button type="button" onClick={() => setSaved('Notification sent to Mala Silva.')} className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded text-[0.75rem] font-semibold transition-colors">Notify</button></td>
               </tr>
             </tbody>
           </table>
@@ -769,7 +769,7 @@ export function AttendanceView({ subtab }) {
                         <button
                           type="button"
                           onClick={() => setViewingSession(row)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold text-slate-700"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[0.75rem] font-semibold text-slate-700"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View
@@ -970,7 +970,7 @@ export function AttendanceView({ subtab }) {
                 <BarChart3 className="w-4 h-4 text-violet-600" />
                 <span>Attendance Trend ({reportPeriod})</span>
               </div>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-[0.75rem] font-semibold text-slate-500">
                 Avg:{' '}
                 {Math.round(
                   trendPoints.reduce((acc, p) => acc + p.pct, 0) / trendPoints.length
@@ -981,14 +981,14 @@ export function AttendanceView({ subtab }) {
             <div className="grid grid-cols-6 gap-3 items-end h-36 pt-4">
               {trendPoints.map((pt) => (
                 <div key={pt.label} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[11px] font-bold text-slate-700">{pt.pct}%</span>
-                  <div className="w-full max-w-[40px] bg-violet-600 rounded-t-lg overflow-hidden flex items-end h-24">
+                  <span className="text-[0.75rem] font-bold text-slate-700">{pt.pct}%</span>
+                  <div className="w-full max-w-[2.5rem] bg-violet-600 rounded-t-lg overflow-hidden flex items-end h-24">
                     <div
                       className="w-full bg-violet-600 rounded-t-lg transition-all duration-300"
                       style={{ height: `${pt.pct}%` }}
                     />
                   </div>
-                  <span className="text-[11px] text-slate-500 font-medium">{pt.label}</span>
+                  <span className="text-[0.75rem] text-slate-500 font-medium">{pt.label}</span>
                 </div>
               ))}
             </div>
@@ -996,7 +996,7 @@ export function AttendanceView({ subtab }) {
 
           {/* Student-wise table */}
           <div className="rounded-xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-50/70 px-4 py-2 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="bg-slate-50/70 px-4 py-2 border-b border-slate-200 text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
               Student-wise Attendance
             </div>
             <table className="w-full text-left text-xs">
@@ -1013,7 +1013,7 @@ export function AttendanceView({ subtab }) {
                   <tr key={row.id} className="hover:bg-slate-50/70">
                     <td className="p-3.5">
                       <div className="font-semibold text-slate-900">{row.name}</div>
-                      <div className="text-[11px] font-mono text-slate-400">
+                      <div className="text-[0.75rem] font-mono text-slate-400">
                         {row.id} · {row.className}
                       </div>
                     </td>
@@ -1021,7 +1021,7 @@ export function AttendanceView({ subtab }) {
                     <td className="p-3.5 font-semibold text-rose-600">{row.absent}</td>
                     <td className="p-3.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                        className={`px-2 py-0.5 rounded-full font-bold text-[0.75rem] ${
                           row.pct >= 85
                             ? 'bg-emerald-50 text-emerald-700'
                             : row.pct >= 75
@@ -1102,7 +1102,7 @@ export function AttendanceView({ subtab }) {
 
       {/* Per-class breakdown */}
       <div className="rounded-xl border border-slate-200 overflow-hidden">
-        <div className="bg-slate-50/70 px-4 py-2 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="bg-slate-50/70 px-4 py-2 border-b border-slate-200 text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
           Per-class breakdown ({dailyDate})
         </div>
         <table className="w-full text-left text-xs">
@@ -1199,7 +1199,7 @@ export function AssignmentsView({ subtab }) {
             <span className="font-semibold text-slate-700">
               Click to upload files (PDF, Word, Excel, Images, ZIP, etc.)
             </span>
-            <span className="text-[11px] text-slate-400">Multiple files supported</span>
+            <span className="text-[0.75rem] text-slate-400">Multiple files supported</span>
             <input
               type="file"
               multiple
@@ -1218,7 +1218,7 @@ export function AssignmentsView({ subtab }) {
                   <div className="flex items-center gap-2 min-w-0">
                     <Paperclip className="w-3.5 h-3.5 text-violet-600 shrink-0" />
                     <span className="font-semibold text-slate-800 truncate">{file.name}</span>
-                    <span className="text-[11px] text-slate-400 shrink-0">({file.size})</span>
+                    <span className="text-[0.75rem] text-slate-400 shrink-0">({file.size})</span>
                   </div>
                   <button
                     type="button"
@@ -1262,7 +1262,7 @@ export function AssignmentsView({ subtab }) {
         )}
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
-          <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
             Submission preview
           </div>
           <div className="p-8 text-center text-slate-500">
@@ -1351,7 +1351,7 @@ export function AssignmentsView({ subtab }) {
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-2xl text-xs">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h2 className="text-sm font-bold text-slate-900">Give Feedback</h2>
-          <span className="text-[11px] font-mono text-slate-500">Nimal Perera · HW-1</span>
+          <span className="text-[0.75rem] font-mono text-slate-500">Nimal Perera · HW-1</span>
         </div>
 
         {msg && (
@@ -1527,7 +1527,7 @@ export function AssignmentsView({ subtab }) {
                       <td className="p-3.5 text-slate-700">{hw.graded}</td>
                       <td className="p-3.5">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold text-[11px] ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                             hw.status === 'Open'
                               ? 'bg-emerald-50 text-emerald-700'
                               : hw.status === 'Grading'
@@ -1730,7 +1730,7 @@ export function AssignmentsView({ subtab }) {
                     <tr key={sub.id} className="hover:bg-slate-50/70">
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{sub.student}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{sub.studentId}</div>
+                        <div className="text-[0.75rem] font-mono text-slate-400">{sub.studentId}</div>
                       </td>
                       <td className="p-3.5 text-slate-600">{sub.submittedOn}</td>
                       <td className="p-3.5">
@@ -1750,17 +1750,17 @@ export function AssignmentsView({ subtab }) {
                       </td>
                       <td className="p-3.5">
                         {sub.status === 'Submitted' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[0.75rem]">
                             Submitted
                           </span>
                         )}
                         {sub.status === 'Late' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[0.75rem]">
                             Late
                           </span>
                         )}
                         {sub.status === 'Not submitted' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[0.75rem]">
                             Not submitted
                           </span>
                         )}
@@ -1772,14 +1772,14 @@ export function AssignmentsView({ subtab }) {
                             <>
                               <Link
                                 to="/teacher/assignments/review"
-                                className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-[11px] font-semibold"
+                                className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-[0.75rem] font-semibold"
                               >
                                 Review
                               </Link>
                               <button
                                 type="button"
                                 onClick={() => setViewingSubmission(sub)}
-                                className="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold text-slate-700"
+                                className="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[0.75rem] font-semibold text-slate-700"
                               >
                                 View
                               </button>
@@ -1788,7 +1788,7 @@ export function AssignmentsView({ subtab }) {
                             <button
                               type="button"
                               onClick={() => setMsg(`Reminder sent to ${sub.student} (${sub.studentId})!`)}
-                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-semibold"
+                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[0.75rem] font-semibold"
                             >
                               Remind
                             </button>
@@ -1881,7 +1881,7 @@ export function AssignmentsView({ subtab }) {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">Assignment Marks · HW-1</h3>
-            <span className="text-[11px] font-semibold text-slate-500">Max Marks: 20 · Class 10-A</span>
+            <span className="text-[0.75rem] font-semibold text-slate-500">Max Marks: 20 · Class 10-A</span>
           </div>
 
           <div className="rounded-xl border border-slate-200 overflow-x-auto">
@@ -1902,7 +1902,7 @@ export function AssignmentsView({ subtab }) {
                     <tr key={row.id} className="hover:bg-slate-50/70">
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{row.student}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{row.studentId}</div>
+                        <div className="text-[0.75rem] font-mono text-slate-400">{row.studentId}</div>
                       </td>
                       <td className="p-3.5">
                         {isEditing ? (
@@ -1920,7 +1920,7 @@ export function AssignmentsView({ subtab }) {
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                          className={`px-2 py-0.5 rounded-full font-bold text-[0.75rem] ${
                             row.grade === 'A'
                               ? 'bg-emerald-50 text-emerald-700'
                               : row.grade === 'B'
@@ -1939,7 +1939,7 @@ export function AssignmentsView({ subtab }) {
                             type="text"
                             value={row.remarks}
                             onChange={(e) => updateMarkRow(row.id, 'remarks', e.target.value)}
-                            className="w-full min-w-[160px] border border-violet-600 rounded-lg px-2.5 py-1 text-xs"
+                            className="w-full min-w-[10rem] border border-violet-600 rounded-lg px-2.5 py-1 text-xs"
                           />
                         ) : (
                           <span className="text-slate-600">{row.remarks || '—'}</span>
@@ -1949,7 +1949,7 @@ export function AssignmentsView({ subtab }) {
                         <button
                           type="button"
                           onClick={() => setEditingMarkId(isEditing ? null : row.id)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.75rem] font-semibold border ${
                             isEditing
                               ? 'bg-violet-600 text-white border-violet-600'
                               : 'border-slate-200 hover:bg-slate-100 text-slate-700'
@@ -2035,7 +2035,7 @@ export function AssignmentsView({ subtab }) {
           </select>
 
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
-            <span className="text-[11px] font-semibold text-slate-400">From</span>
+            <span className="text-[0.75rem] font-semibold text-slate-400">From</span>
             <input
               type="date"
               value={subHistFrom}
@@ -2043,7 +2043,7 @@ export function AssignmentsView({ subtab }) {
               aria-label="Date from"
               className="bg-transparent text-xs text-slate-700 focus:outline-none"
             />
-            <span className="text-[11px] font-semibold text-slate-400">To</span>
+            <span className="text-[0.75rem] font-semibold text-slate-400">To</span>
             <input
               type="date"
               value={subHistTo}
@@ -2079,7 +2079,7 @@ export function AssignmentsView({ subtab }) {
                   <td className="p-3.5 font-semibold text-slate-900">{row.date}</td>
                   <td className="p-3.5">
                     <div className="font-semibold text-slate-900">{row.student}</div>
-                    <div className="text-[11px] font-mono text-slate-400">{row.studentId}</div>
+                    <div className="text-[0.75rem] font-mono text-slate-400">{row.studentId}</div>
                   </td>
                   <td className="p-3.5 text-slate-700">{row.assignment}</td>
                   <td className="p-3.5 font-bold text-violet-600">{row.mark}</td>

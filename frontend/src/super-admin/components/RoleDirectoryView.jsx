@@ -346,16 +346,16 @@ export default function RoleDirectoryView({ roleType }) {
                     <td className="p-3.5 font-mono font-bold text-indigo-700">{r.code}</td>
                     <td className="p-3.5 font-bold text-slate-900">{r.name}</td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[0.75rem]">
                         {r.primaryAttr}
                       </span>
                     </td>
                     <td className="p-3.5">{r.secondaryAttr}</td>
                     <td className="p-3.5">
                       {r.status === 'Active' ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">Active</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">Active</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">{r.status}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.75rem]">{r.status}</span>
                       )}
                     </td>
                     <td className="p-3.5 text-right">
@@ -417,7 +417,7 @@ export default function RoleDirectoryView({ roleType }) {
               <button type="button" onClick={() => setFormOpen(false)} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-4 h-4" /></button>
             </div>
             {formError && (
-              <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">
+              <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[0.75rem] font-medium">
                 {formError}
               </div>
             )}
@@ -455,7 +455,7 @@ export default function RoleDirectoryView({ roleType }) {
                       <button
                         type="button"
                         onClick={handleCopyPassword}
-                        className="px-2 py-1 rounded-md bg-white border border-[#EDE5F5] text-[11px] font-semibold text-[#352052] hover:bg-[#EDE5F5]/60 inline-flex items-center gap-1"
+                        className="px-2 py-1 rounded-md bg-white border border-[#EDE5F5] text-[0.75rem] font-semibold text-[#352052] hover:bg-[#EDE5F5]/60 inline-flex items-center gap-1"
                         title="Copy password"
                       >
                         {copiedPw ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
@@ -465,7 +465,7 @@ export default function RoleDirectoryView({ roleType }) {
                     <button
                       type="button"
                       onClick={handleAutoGeneratePassword}
-                      className="px-2.5 py-1 rounded-md bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-[11px] font-semibold inline-flex items-center gap-1 shadow-sm"
+                      className="px-2.5 py-1 rounded-md bg-[#8B5CF6] hover:bg-[#6D28D9] text-white text-[0.75rem] font-semibold inline-flex items-center gap-1 shadow-sm"
                     >
                       <Wand2 className="w-3 h-3" /> Auto Generate
                     </button>

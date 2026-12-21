@@ -38,8 +38,8 @@ export default function TeacherMySubjectsView() {
       h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3' },
         list.map((s) => h('div', { key: s._id, className: 'p-3 rounded-lg border border-slate-200 bg-slate-50' },
           h('div', { className: 'text-sm font-semibold text-slate-900 flex items-center gap-2' }, h(BookOpen, { className: 'w-4 h-4 text-indigo-600' }), s.name),
-          s.streams && s.streams.length ? h('div', { className: 'text-[11px] text-amber-700 font-semibold mt-1' }, `Stream: ${s.streams.join(', ')}`) : null,
-          h('div', { className: 'text-[11px] text-slate-500 mt-1' },
+          s.streams && s.streams.length ? h('div', { className: 'text-[0.75rem] text-amber-700 font-semibold mt-1' }, `Stream: ${s.streams.join(', ')}`) : null,
+          h('div', { className: 'text-[0.75rem] text-slate-500 mt-1' },
             Number(s.monthlyFee) > 0 ? `Monthly fee: Rs. ${Number(s.monthlyFee).toLocaleString()}` : 'Monthly fee not set'),
-          s.description ? h('div', { className: 'text-[11px] text-slate-400 mt-0.5' }, s.description) : null))))));
+          s.description ? h('div', { className: 'text-[0.75rem] text-slate-400 mt-0.5' }, s.description) : null))))));
 }

@@ -96,7 +96,7 @@ function OperatorOverviewQueue() {
       {/* Hero Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-[#241044] via-[#341663] to-[#4C1D95] text-white p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-violet-200 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[0.75rem] font-semibold text-violet-200 mb-2">
             <Clock className="w-3.5 h-3.5" />
             Daily Operations Queue
           </div>
@@ -128,7 +128,7 @@ function OperatorOverviewQueue() {
                     <Icon className="w-5 h-5" />
                   </span>
                   <div className="text-right">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending</div>
+                    <div className="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400">Pending</div>
                     <div className="text-2xl font-black text-slate-900">{loading ? '—' : c.count}</div>
                   </div>
                 </div>
@@ -275,7 +275,7 @@ function OperatorCourseApprovalsView() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wide font-semibold">
+          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[0.75rem] uppercase tracking-wide font-semibold">
             <tr>
               <th className="px-4 py-3">Student</th>
               <th className="px-4 py-3">Student ID</th>
@@ -303,7 +303,7 @@ function OperatorCourseApprovalsView() {
                   <tr key={item._id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="font-bold text-slate-900">{item.studentId?.name || 'Student'}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[0.75rem] text-slate-500">
                         {item.studentId?.mobile || item.studentId?.whatsappNumber || item.studentId?.email || '—'}
                       </div>
                     </td>
@@ -312,7 +312,7 @@ function OperatorCourseApprovalsView() {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                           isPhysical
                             ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -323,7 +323,7 @@ function OperatorCourseApprovalsView() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-slate-900">{item.courseId?.title || 'Course'}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[0.75rem] text-slate-500">
                         {item.courseId?.subjectId?.name || item.courseId?.grade || '—'}
                       </div>
                     </td>
@@ -480,7 +480,7 @@ function OperatorAddToClassView() {
                   className="w-full text-left px-3 py-2 hover:bg-violet-50"
                 >
                   <div className="font-semibold text-slate-900">{s.name}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[0.75rem] text-slate-500">
                     {s.studentId || 'No ID yet'} · {s.mobile || s.email || '-'} · {s.registrationStatus}
                   </div>
                 </button>
@@ -490,7 +490,7 @@ function OperatorAddToClassView() {
           {student && (
             <div className="p-3 rounded-lg bg-violet-50 border border-violet-200">
               <div className="font-bold text-violet-900">{student.name}</div>
-              <div className="text-[11px] text-violet-700">{student.studentId || 'No ID yet'} · {student.registrationStatus}</div>
+              <div className="text-[0.75rem] text-violet-700">{student.studentId || 'No ID yet'} · {student.registrationStatus}</div>
             </div>
           )}
         </div>

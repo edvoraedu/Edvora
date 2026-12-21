@@ -6,8 +6,10 @@ import { SUPER_ADMIN_NAV } from './navConfig';
 import edvoraLogo from '../images/logo.jpg';
 import { useLanguage } from '../context/LanguageContext';
 
-export default function SuperAdminSidebar({ collapsed }) {
+export default function SuperAdminSidebar({ collapsed: collapsedProp, mobileOpen = false, onCloseMobile }) {
   const { t } = useLanguage();
+  // On phones the drawer always shows full labels
+  const collapsed = collapsedProp && !mobileOpen;
   const location = useLocation();
   const [openGroups, setOpenGroups] = useState(() => {
     const current = SUPER_ADMIN_NAV.find(g => location.pathname.startsWith(g.basePath));
@@ -21,10 +23,17 @@ export default function SuperAdminSidebar({ collapsed }) {
   };
 
   return (
+    <>
+    {mobileOpen && (
+      <div
+        onClick={onCloseMobile}
+        className="fixed inset-0 bg-slate-900/40 z-30 md:hidden"
+      />
+    )}
     <aside
-      className={`fixed top-0 left-0 bottom-0 bg-[#241044] border-r border-[#352052] z-30 flex flex-col transition-all duration-200 shadow-xl ${
-        collapsed ? 'w-20' : 'w-[260px]'
-      }`}
+      className={`fixed top-0 left-0 bottom-0 bg-[#241044] border-r border-[#352052] z-40 flex flex-col transition-all duration-200 shadow-xl w-[16.25rem] max-w-[85vw] ${
+        collapsedProp ? 'md:w-20' : 'md:w-[16.25rem]'
+      } ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center px-4 border-b border-[#352052] gap-3 shrink-0">
@@ -35,10 +44,10 @@ export default function SuperAdminSidebar({ collapsed }) {
         />
         {!collapsed && (
           <div className="min-w-0">
-            <h1 className="font-extrabold text-[15px] text-white tracking-tight leading-none truncate">
+            <h1 className="font-extrabold text-[0.9375rem] text-white tracking-tight leading-none truncate">
               EDVORA
             </h1>
-            <span className="text-[10px] font-semibold text-[#C4B5FD] uppercase tracking-widest">
+            <span className="text-[0.6875rem] font-semibold text-[#C4B5FD] uppercase tracking-widest">
               Super Admin
             </span>
           </div>
@@ -67,7 +76,7 @@ export default function SuperAdminSidebar({ collapsed }) {
                 title={collapsed ? group.title : undefined}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate text-[13px]">{t(`admin.nav.${group.id}`, group.title)}</span>}
+                {!collapsed && <span className="truncate text-[0.8125rem]">{t(`admin.nav.${group.id}`, group.title)}</span>}
               </NavLink>
             );
           }
@@ -86,7 +95,7 @@ export default function SuperAdminSidebar({ collapsed }) {
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon className={`w-4 h-4 shrink-0 ${isGroupActive ? 'text-[#C4B5FD]' : 'text-[#EDE5F5]/70'}`} />
-                  {!collapsed && <span className="truncate text-[13px]">{t(`admin.nav.${group.id}`, group.title)}</span>}
+                  {!collapsed && <span className="truncate text-[0.8125rem]">{t(`admin.nav.${group.id}`, group.title)}</span>}
                 </div>
                 {!collapsed && (
                   isOpen ? (
@@ -105,7 +114,7 @@ export default function SuperAdminSidebar({ collapsed }) {
                       key={tab.id}
                       to={tab.path}
                       className={({ isActive }) =>
-                        `block px-2.5 py-1.5 rounded-md text-[12.5px] transition-colors ${
+                        `block px-2.5 py-1.5 rounded-md text-[0.7812rem] transition-colors ${
                           isActive
                             ? 'bg-[#6D28D9] text-white font-medium shadow-sm'
                             : 'text-[#EDE5F5]/75 hover:text-white hover:bg-[#352052]/70'
@@ -127,5 +136,6 @@ export default function SuperAdminSidebar({ collapsed }) {
         <ZoraCredit variant="sidebar" compact={collapsed} />
       </div>
     </aside>
+    </>
   );
 }

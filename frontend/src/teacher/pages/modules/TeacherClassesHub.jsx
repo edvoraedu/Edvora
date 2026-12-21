@@ -374,7 +374,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 truncate">{selectedCourse.title}</h2>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold ${
                     selectedCourse.status === 'published'
                       ? 'bg-emerald-100 text-emerald-700'
                       : 'bg-amber-100 text-amber-700'
@@ -535,7 +535,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                         type="button"
                         onClick={(e) => togglePublish(e, c)}
                         title={isPublished ? 'Click to set as Draft' : 'Click to Publish'}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                        className={`rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold transition-colors ${
                           isPublished
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
                             : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'
@@ -566,7 +566,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                     <h3 className="text-sm font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
                       {c.title}
                     </h3>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[0.75rem] text-slate-500">
                       {c.subjectId?.name && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
                           <Layers className="h-3 w-3 text-violet-500" />
@@ -613,14 +613,14 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                         <Users className="h-3.5 w-3.5 text-violet-500" />
                         {studentCount}
                       </div>
-                      <div className="text-[10px] text-slate-500">Students</div>
+                      <div className="text-[0.6875rem] text-slate-500">Students</div>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-2">
                       <div className="text-sm font-bold text-slate-900 inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
                         {c.totalLessons || 0}
                       </div>
-                      <div className="text-[10px] text-slate-500">Lessons</div>
+                      <div className="text-[0.6875rem] text-slate-500">Lessons</div>
                     </div>
                   </div>
 
@@ -645,7 +645,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
             {subjects.map((s) => (
               <span
                 key={s._id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[0.75rem] font-medium text-slate-700"
               >
                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                 {s.name}
@@ -747,7 +747,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                         className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-12 focus:outline-none focus:border-violet-500"
                         required
                       />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-violet-600">
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] font-bold text-violet-600">
                         A/L
                       </span>
                     </div>
@@ -758,7 +758,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   <div className="col-span-2">
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="font-semibold text-slate-600">A/L Stream(s) *</label>
-                      <span className="text-[11px] text-slate-400">Select all that apply (e.g. Maths + Biology)</span>
+                      <span className="text-[0.75rem] text-slate-400">Select all that apply (e.g. Maths + Biology)</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {AL_STREAMS.map((st) => {
@@ -893,7 +893,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                       value={form.thumbnail}
                       onChange={(e) => setForm((f) => ({ ...f, thumbnail: e.target.value }))}
                       placeholder="or paste image URL..."
-                      className="flex-1 min-w-[160px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-violet-500"
+                      className="flex-1 min-w-[10rem] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:border-violet-500"
                     />
                   </div>
                 </div>

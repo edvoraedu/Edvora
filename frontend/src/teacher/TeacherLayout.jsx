@@ -7,13 +7,20 @@ import { TeacherProvider } from '../context/TeacherContext';
 import { useLanguage } from '../context/LanguageContext';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
+import usePortalScale from '../utils/usePortalScale';
 
 export default function TeacherLayout() {
   usePageMeta({ title: 'Teacher Portal', noindex: true });
+  usePortalScale();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   // Auth check: redirect to admin login if no admin token
   useEffect(() => {
@@ -38,17 +45,23 @@ export default function TeacherLayout() {
   return (
     <TeacherProvider>
       <div className="edvora-portal-theme min-h-screen bg-[#F7F4FC] flex font-sans antialiased text-[#475569]">
-        <TeacherSidebar collapsed={collapsed} />
+        <TeacherSidebar
+          collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          onCloseMobile={() => setMobileOpen(false)}
+        />
         <div
           className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
-            collapsed ? 'pl-20' : 'pl-[260px]'
+            collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'
           }`}
         >
           <TeacherTopbar
-            onToggleSidebar={() => setCollapsed(!collapsed)}
+            onToggleSidebar={() =>
+            window.innerWidth < 768 ? setMobileOpen(true) : setCollapsed(!collapsed)
+          }
             breadcrumb={currentTitle}
           />
-          <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+          <main className="flex-1 min-w-0 p-4 sm:p-6 xl:p-8 max-w-[112rem] w-full mx-auto">
             <Outlet />
           </main>
         </div>

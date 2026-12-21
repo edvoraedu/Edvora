@@ -332,7 +332,7 @@ export default function TeacherSimpleAssignmentsView({ defaultCourseId = '' } = 
                 <Paperclip className="h-3.5 w-3.5 text-violet-600" /> Attachment (optional):
               </span>
               {form.attachments.map((att, idx) => (
-                <span key={idx} className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px]">
+                <span key={idx} className="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[0.75rem]">
                   <span>{att.fileName}</span>
                   <button
                     type="button"
@@ -408,7 +408,7 @@ export default function TeacherSimpleAssignmentsView({ defaultCourseId = '' } = 
                     )}
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 truncate">{a.title}</div>
-                      <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
+                      <div className="text-[0.75rem] text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3 w-3 text-slate-400" />
                           Due: {a.dueDate ? new Date(a.dueDate).toLocaleDateString() : '—'}
@@ -471,7 +471,7 @@ export default function TeacherSimpleAssignmentsView({ defaultCourseId = '' } = 
                                     <div className="font-semibold text-slate-900">
                                       {s.studentId?.name || 'Student'}
                                     </div>
-                                    <div className="text-[11px] text-slate-400">
+                                    <div className="text-[0.75rem] text-slate-400">
                                       {s.studentId?.studentId || s.studentId?.email || ''}
                                     </div>
                                   </td>
@@ -488,7 +488,7 @@ export default function TeacherSimpleAssignmentsView({ defaultCourseId = '' } = 
                                       </a>
                                     ))}
                                     {s.textSubmission && (
-                                      <div className="text-[11px] text-slate-600 max-w-xs truncate">
+                                      <div className="text-[0.75rem] text-slate-600 max-w-xs truncate">
                                         {s.textSubmission}
                                       </div>
                                     )}
@@ -529,7 +529,7 @@ export default function TeacherSimpleAssignmentsView({ defaultCourseId = '' } = 
                                   <td className="p-3 text-right whitespace-nowrap">
                                     <div className="inline-flex items-center gap-2">
                                       {isGraded && (
-                                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-emerald-700">
                                           <CheckCircle2 className="h-3.5 w-3.5" /> Graded
                                         </span>
                                       )}

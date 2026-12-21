@@ -345,21 +345,21 @@ function TeacherScheduledClassesView() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-slate-900">{stu.name}</h3>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[0.75rem] font-mono font-semibold">
                         {stu.id}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[0.75rem] font-semibold">
                         {stu.className}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
                         {stu.status}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.studentMode === 'physical'
                             ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -398,27 +398,27 @@ function TeacherScheduledClassesView() {
                 {/* Summary Strip */}
                 <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
                     {stu.studentMode === 'physical' ? (
                       <>
                         <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
-                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                        <div className="text-[0.75rem] text-slate-500">Financials are NOT managed in this system</div>
                       </>
                     ) : (
                       <>
                         <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
                           Rs. {balanceFee.toLocaleString()}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[0.75rem] text-slate-500">
                           {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
                         </div>
                       </>
                     )}
                   </div>
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
                     <div className="text-lg font-bold text-slate-900 mt-0.5">{stu.grade || '—'}</div>
-                    <div className="text-[11px] text-slate-500">{stu.className || '—'}</div>
+                    <div className="text-[0.75rem] text-slate-500">{stu.className || '—'}</div>
                   </div>
                 </div>
 
@@ -458,7 +458,7 @@ function TeacherScheduledClassesView() {
                         <span>Payments &amp; Fees</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.studentMode === 'physical'
                             ? 'bg-indigo-50 text-indigo-700'
                             : isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
@@ -811,7 +811,7 @@ export function TimetableView({ subtab }) {
                 <td className="p-3.5 font-semibold">{s.when}</td>
                 <td className="p-3.5">
                   <div className="font-semibold text-slate-900">{s.classCode}</div>
-                  <div className="text-[11px] text-slate-500">{s.title}</div>
+                  <div className="text-[0.75rem] text-slate-500">{s.title}</div>
                 </td>
                 <td className="p-3.5">{s.subject}</td>
                 <td className="p-3.5">
@@ -819,7 +819,7 @@ export function TimetableView({ subtab }) {
                     <Video className="w-3.5 h-3.5" /> Zoom
                   </div>
                   {(s.meetingId || s.passcode) && (
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-[0.75rem] text-slate-500 mt-0.5">
                       {s.meetingId ? `ID: ${s.meetingId}` : ''}
                       {s.meetingId && s.passcode ? ' · ' : ''}
                       {s.passcode ? `Pass: ${s.passcode}` : ''}
@@ -972,7 +972,7 @@ export function StudentsView({ subtab }) {
   const renderStudentLookupBar = () => (
     <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[16.25rem]">
           <select
             value={classFilter}
             onChange={(e) => {
@@ -1036,7 +1036,7 @@ export function StudentsView({ subtab }) {
                         <span className="font-semibold text-slate-900">{s.name}</span>
                         <span className="text-slate-400 ml-1.5">· {s.phone}</span>
                       </div>
-                      <span className="font-mono text-[11px] font-semibold text-violet-700 shrink-0">
+                      <span className="font-mono text-[0.75rem] font-semibold text-violet-700 shrink-0">
                         {s.id} · {s.className}
                       </span>
                     </button>
@@ -1049,7 +1049,7 @@ export function StudentsView({ subtab }) {
       </div>
 
       {recentStudents.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem] pt-1 border-t border-slate-100">
           <span className="text-slate-400 font-semibold">Recent:</span>
           {recentStudents.map((s) => (
             <button
@@ -1113,14 +1113,14 @@ export function StudentsView({ subtab }) {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-bold text-slate-900">{selectedStudent.name}</h3>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[0.75rem] font-semibold">
                           {selectedStudent.id}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 text-[0.75rem] font-semibold">
                           Class {selectedStudent.className}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             selectedStudent.status === 'Active'
                               ? 'bg-emerald-50 text-emerald-700'
                               : 'bg-amber-50 text-amber-700'
@@ -1129,7 +1129,7 @@ export function StudentsView({ subtab }) {
                           {selectedStudent.status}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             selectedStudent.studentMode === 'physical'
                               ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                               : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -1160,29 +1160,29 @@ export function StudentsView({ subtab }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-slate-50/50">
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
                     {selectedStudent.studentMode === 'physical' ? (
                       <>
                         <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
-                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                        <div className="text-[0.75rem] text-slate-500">Financials are NOT managed in this system</div>
                       </>
                     ) : (
                       <>
                         <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
                           Rs. {balanceFee.toLocaleString()}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[0.75rem] text-slate-500">
                           {isFeePaid ? 'Fully Paid' : `Overdue ${selectedStudent.overdueDays} days`}
                         </div>
                       </>
                     )}
                   </div>
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
                     <div className="text-lg font-bold text-slate-900 mt-0.5">
                       {selectedStudent.grade || '—'}
                     </div>
-                    <div className="text-[11px] text-slate-500">{selectedStudent.className || '—'}</div>
+                    <div className="text-[0.75rem] text-slate-500">{selectedStudent.className || '—'}</div>
                   </div>
                 </div>
               </div>
@@ -1253,7 +1253,7 @@ export function StudentsView({ subtab }) {
                         <span>Payments &amp; Fees</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
@@ -1324,7 +1324,7 @@ export function StudentsView({ subtab }) {
               <h3 className="text-sm font-bold text-slate-900">
                 Student Attendance · {selectedStudent.name}
               </h3>
-              <span className="text-[11px] font-mono font-semibold text-slate-500">
+              <span className="text-[0.75rem] font-mono font-semibold text-slate-500">
                 ({selectedStudent.id} · {selectedStudent.className})
               </span>
             </div>
@@ -1428,7 +1428,7 @@ export function StudentsView({ subtab }) {
         </div>
 
         <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[16.25rem]">
             <select
               value={parentClassFilter}
               onChange={(e) => setParentClassFilter(e.target.value)}
@@ -1472,7 +1472,7 @@ export function StudentsView({ subtab }) {
             </div>
           </div>
 
-          <span className="text-[11px] font-semibold text-slate-500">
+          <span className="text-[0.75rem] font-semibold text-slate-500">
             Showing {filteredParents.length} of {students.length}
           </span>
         </div>
@@ -1499,7 +1499,7 @@ export function StudentsView({ subtab }) {
                   <tr key={s.id} className="hover:bg-slate-50/70">
                     <td className="p-3.5">
                       <div className="font-semibold text-slate-900">{s.name}</div>
-                      <div className="text-[11px] font-mono text-slate-400">
+                      <div className="text-[0.75rem] font-mono text-slate-400">
                         {s.id} · {s.className}
                       </div>
                     </td>
@@ -1554,7 +1554,7 @@ export function StudentsView({ subtab }) {
         </div>
       </div>
       <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[220px] max-w-xs">
+        <div className="relative flex-1 min-w-[13.75rem] max-w-xs">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, ID, or class..." className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-violet-500" />
         </div>
@@ -1623,8 +1623,8 @@ export function StudentsView({ subtab }) {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900">{reqItem.student.name}</span>
-                    <span className="font-mono text-[11px] text-slate-500">{reqItem.student.studentId}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    <span className="font-mono text-[0.75rem] text-slate-500">{reqItem.student.studentId}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                       reqItem.student.studentMode === 'physical'
                         ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                         : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -1689,7 +1689,7 @@ export function StudentsView({ subtab }) {
                   <td className="p-3.5 text-slate-500">{s.id}</td>
                   <td className="p-3.5">{s.className}</td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                       s.studentMode === 'physical'
                         ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                         : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -1698,7 +1698,7 @@ export function StudentsView({ subtab }) {
                     </span>
                   </td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${s.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                       {s.status}
                     </span>
                   </td>
@@ -1749,21 +1749,21 @@ export function StudentsView({ subtab }) {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-slate-900">{stu.name}</h3>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[0.75rem] font-mono font-semibold">
                         {stu.id}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[11px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-[0.75rem] font-semibold">
                         {stu.className}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
                         {stu.status}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.studentMode === 'physical'
                             ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -1802,27 +1802,27 @@ export function StudentsView({ subtab }) {
                 {/* Summary Strip */}
                 <div className="bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Fee Balance</div>
                     {stu.studentMode === 'physical' ? (
                       <>
                         <div className="text-sm font-bold mt-1 text-indigo-700">Offline (Physical Student)</div>
-                        <div className="text-[11px] text-slate-500">Financials are NOT managed in this system</div>
+                        <div className="text-[0.75rem] text-slate-500">Financials are NOT managed in this system</div>
                       </>
                     ) : (
                       <>
                         <div className={`text-lg font-bold mt-0.5 ${isFeePaid ? 'text-emerald-600' : 'text-rose-600'}`}>
                           Rs. {balanceFee.toLocaleString()}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[0.75rem] text-slate-500">
                           {isFeePaid ? 'Fully Paid' : `Overdue ${stu.overdueDays || 0} days`}
                         </div>
                       </>
                     )}
                   </div>
                   <div className="p-3.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
+                    <div className="text-[0.75rem] font-semibold uppercase tracking-wide text-slate-400">Grade / Class</div>
                     <div className="text-lg font-bold text-slate-900 mt-0.5">{stu.grade || '—'}</div>
-                    <div className="text-[11px] text-slate-500">{stu.className || '—'}</div>
+                    <div className="text-[0.75rem] text-slate-500">{stu.className || '—'}</div>
                   </div>
                 </div>
 
@@ -1862,7 +1862,7 @@ export function StudentsView({ subtab }) {
                         <span>Payments &amp; Fees</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           stu.studentMode === 'physical'
                             ? 'bg-indigo-50 text-indigo-700'
                             : isFeePaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'

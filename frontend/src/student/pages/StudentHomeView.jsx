@@ -59,7 +59,7 @@ export default function StudentHomeView() {
         <div className="bg-white/15 rounded-xl px-4 py-3 flex items-center gap-3">
           <IdCard className="w-6 h-6" />
           <div>
-            <div className="text-[11px] opacity-80">{si ? 'ශිෂ්‍ය අංකය (Student ID)' : 'Student ID'}</div>
+            <div className="text-[0.75rem] opacity-80">{si ? 'ශිෂ්‍ය අංකය (Student ID)' : 'Student ID'}</div>
             <div className="font-mono font-bold text-base">{student.studentId || '-'}</div>
           </div>
         </div>

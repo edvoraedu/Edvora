@@ -358,7 +358,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
             <FileCheck2 className="w-4 h-4 text-indigo-600" />
             <div>
               <h2 className="text-sm font-bold text-slate-900">Student Payment Slip Approvals</h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[0.75rem] text-slate-500">
                 Approve one-time registration fees &amp; monthly subject slips to unlock student videos.
               </p>
             </div>
@@ -374,7 +374,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                   key={tab}
                   type="button"
                   onClick={() => setSlipTab(tab)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-[0.75rem] font-semibold border transition-colors cursor-pointer ${
                     active
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -409,11 +409,11 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                   <tr key={slip._id} className="hover:bg-slate-50/70">
                     <td className="p-3">
                       <div className="font-bold text-slate-900">{slip.studentId?.name || 'Student'}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{slip.studentIdNumber || slip.studentId?.studentId}</div>
+                      <div className="text-[0.75rem] font-mono text-slate-500">{slip.studentIdNumber || slip.studentId?.studentId}</div>
                     </td>
                     <td className="p-3 font-semibold text-slate-800">{slip.paymentType}</td>
                     <td className="p-3">{slip.subjectName || '—'}</td>
-                    <td className="p-3 font-mono text-[11px]">{slip.billingMonth || slip.month || '—'}</td>
+                    <td className="p-3 font-mono text-[0.75rem]">{slip.billingMonth || slip.month || '—'}</td>
                     <td className="p-3 font-bold whitespace-nowrap">LKR {Number(slip.totalAmount || 0).toLocaleString()}</td>
                     <td className="p-3">
                       {slip.slipUrl ? (
@@ -431,7 +431,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                     </td>
                     <td className="p-3">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full text-[0.75rem] font-bold border ${
                           st === 'Approved'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : st === 'Rejected'
@@ -442,7 +442,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                         {st}
                       </span>
                       {st === 'Rejected' && slip.rejectionReason && (
-                        <div className="text-[10.5px] text-rose-600 mt-1 max-w-[180px]">{slip.rejectionReason}</div>
+                        <div className="text-[0.75rem] text-rose-600 mt-1 max-w-[11.25rem]">{slip.rejectionReason}</div>
                       )}
                     </td>
                     <td className="p-3 text-right">
@@ -466,7 +466,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[0.75rem] text-slate-400">
                           {slip.approvedAt ? new Date(slip.approvedAt).toLocaleDateString() : '—'}
                         </span>
                       )}
@@ -520,10 +520,10 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                     </td>
                     <td className="p-3.5">
                       <div className="font-bold text-slate-900">{p.studentId?.name || 'Student'}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{p.studentIdNumber}</div>
+                      <div className="text-[0.75rem] font-mono text-slate-500">{p.studentIdNumber}</div>
                     </td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">
                         {p.month || 'Current'} · Paid
                       </span>
                     </td>
@@ -640,7 +640,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Class Card &amp; Thermal Receipt</h2>
-                <p className="text-[11px] text-slate-500">80mm POS thermal print ready</p>
+                <p className="text-[0.75rem] text-slate-500">80mm POS thermal print ready</p>
               </div>
               <button type="button" onClick={() => setReceiptCard(null)} className="p-1.5 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-slate-700">
                 <X className="w-4 h-4" />
@@ -653,34 +653,34 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
               <div className="flex items-center justify-between relative">
                 <div className="flex items-center gap-2">
                   <img src={edvoraLogo} alt="Edvora" className="w-6 h-6 rounded-md object-cover ring-1 ring-white/30" />
-                  <span className="font-extrabold tracking-widest uppercase text-[10px] text-purple-100">EDVORA · CLASS CARD</span>
+                  <span className="font-extrabold tracking-widest uppercase text-[0.6875rem] text-purple-100">EDVORA · CLASS CARD</span>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10px] tracking-wide shadow-sm">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[0.6875rem] tracking-wide shadow-sm">
                   PAID
                 </span>
               </div>
               <div className="relative">
                 <div className="text-lg font-black tracking-tight">{receiptCard.studentId?.name || 'Student'}</div>
-                <div className="font-mono text-purple-200 text-[11px]">{receiptCard.studentIdNumber}</div>
+                <div className="font-mono text-purple-200 text-[0.75rem]">{receiptCard.studentIdNumber}</div>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/15 text-[11px] relative">
+              <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/15 text-[0.75rem] relative">
                 <div>
-                  <span className="text-purple-200/80 block text-[10px]">VALID MONTH</span>
+                  <span className="text-purple-200/80 block text-[0.6875rem]">VALID MONTH</span>
                   <strong className="font-bold">{receiptCard.month || receiptCard.billingMonth || 'Current'}</strong>
                 </div>
                 <div className="text-right">
-                  <span className="text-purple-200/80 block text-[10px]">RECEIPT NO</span>
+                  <span className="text-purple-200/80 block text-[0.6875rem]">RECEIPT NO</span>
                   <strong className="font-mono">{receiptCard.receiptNumber}</strong>
                 </div>
               </div>
             </div>
 
             {/* Modern 80mm Thermal Receipt Preview */}
-            <div className="mx-auto w-full max-w-[320px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 text-[11px] text-slate-700">
+            <div className="mx-auto w-full max-w-[20rem] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 text-[0.75rem] text-slate-700">
               <div className="text-center space-y-1">
                 <img src={edvoraLogo} alt="Edvora" className="w-8 h-8 rounded-lg object-cover mx-auto border border-slate-200" />
                 <div className="font-black tracking-widest text-slate-900 text-xs">EDVORA LMS</div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Official Thermal Receipt</div>
+                <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">Official Thermal Receipt</div>
               </div>
 
               <div className="border-t border-dashed border-slate-300" />
@@ -732,9 +732,9 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                 <span>LKR {Number(receiptCard.totalAmount || 0).toLocaleString()}.00</span>
               </div>
 
-              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[10px] text-slate-400 space-y-0.5">
+              <div className="border-t border-dashed border-slate-300 pt-2 text-center text-[0.6875rem] text-slate-400 space-y-0.5">
                 <div>Issued by Super Admin · Thank you for learning with EDVORA!</div>
-                <div className="text-[9.5px] text-slate-500">
+                <div className="text-[0.6875rem] text-slate-500">
                   System by{' '}
                   <a
                     href="https://solutions.zoragroup.lk/"

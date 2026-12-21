@@ -464,7 +464,7 @@ export default function SuperAdminModulePage({ moduleId }) {
                   <td className="p-3.5">Admin Executive</td>
                   <td className="p-3.5 text-slate-400">Today, 09:30 AM</td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.6875rem]">
                       Active / Verified
                     </span>
                   </td>

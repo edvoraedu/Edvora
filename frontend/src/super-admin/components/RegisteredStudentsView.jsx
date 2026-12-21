@@ -22,7 +22,7 @@ const statusBadge = (s) => {
     Inactive: 'bg-rose-50 text-rose-700 border-rose-200',
   };
   const label = s === 'Active' ? 'Approved' : s === 'Inactive' ? 'Rejected' : s;
-  return <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${map[s] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>{label}</span>;
+  return <span className={`px-2 py-0.5 rounded-full border text-[0.75rem] font-semibold ${map[s] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>{label}</span>;
 };
 
 function CredentialsModal({ result, onClose, onSent }) {
@@ -125,9 +125,9 @@ export function PromoStatsPanel({ onPick, compact = false }) {
     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
       <div className="flex items-center gap-2 font-bold text-slate-900 text-sm"><Tag className="w-4 h-4" /> Promo code sign-ups</div>
       <div className="grid grid-cols-3 gap-2">
-        <div className="bg-blue-50 rounded-lg p-2"><div className="text-[11px] text-blue-700">With promo code</div><div className="text-lg font-bold text-blue-900">{stats.summary.withPromo}</div></div>
-        <div className="bg-slate-50 rounded-lg p-2"><div className="text-[11px] text-slate-600">Without</div><div className="text-lg font-bold">{stats.summary.withoutPromo}</div></div>
-        <div className="bg-violet-50 rounded-lg p-2"><div className="text-[11px] text-violet-700">Codes used</div><div className="text-lg font-bold text-violet-900">{stats.summary.codes}</div></div>
+        <div className="bg-blue-50 rounded-lg p-2"><div className="text-[0.75rem] text-blue-700">With promo code</div><div className="text-lg font-bold text-blue-900">{stats.summary.withPromo}</div></div>
+        <div className="bg-slate-50 rounded-lg p-2"><div className="text-[0.75rem] text-slate-600">Without</div><div className="text-lg font-bold">{stats.summary.withoutPromo}</div></div>
+        <div className="bg-violet-50 rounded-lg p-2"><div className="text-[0.75rem] text-violet-700">Codes used</div><div className="text-lg font-bold text-violet-900">{stats.summary.codes}</div></div>
       </div>
       {stats.data.length ? (
         <table className="w-full text-left text-xs">
@@ -317,7 +317,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
           </div>
 
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-2 items-center">
-            <form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); setPage(1); }} className="flex items-center gap-1 flex-1 min-w-[220px]">
+            <form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); setPage(1); }} className="flex items-center gap-1 flex-1 min-w-[13.75rem]">
               <Search className="w-4 h-4 text-slate-400" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, Student ID, email, phone, NIC..." className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg" />
               <button type="submit" className="px-3 py-1.5 bg-slate-900 text-white rounded-lg">Search</button>
@@ -353,7 +353,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wide font-semibold">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[0.75rem] uppercase tracking-wide font-semibold">
                 <tr>
                   <th className="px-4 py-3 whitespace-nowrap">Student</th>
                   <th className="px-4 py-3 whitespace-nowrap">Student ID</th>
@@ -373,7 +373,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span>{s.name}</span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                             s.studentMode === 'physical'
                               ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                               : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -382,12 +382,12 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                           {s.studentMode === 'physical' ? 'Physical' : 'Online'}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-500 font-normal">{[s.grade, s.school, s.district].filter(Boolean).join(' · ')}</div>
+                      <div className="text-[0.75rem] text-slate-500 font-normal">{[s.grade, s.school, s.district].filter(Boolean).join(' · ')}</div>
                     </td>
                     <td className="px-4 py-3 font-mono whitespace-nowrap text-slate-700">{s.studentId}</td>
                     <td className="px-4 py-3">
                       <div className="text-slate-700">{s.mobile || '-'}</div>
-                      <div className="text-[11px] text-slate-500">{s.email}</div>
+                      <div className="text-[0.75rem] text-slate-500">{s.email}</div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {s.promoCode ? <button type="button" onClick={() => setPromoCode(s.promoCode)} className="font-mono text-blue-700 font-semibold">{s.promoCode}</button> : <span className="text-slate-400">-</span>}
@@ -401,13 +401,13 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                       {s.studentMode === 'physical' ? (
                         <span
                           title="Physical student — financials are NOT managed in this system"
-                          className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                          className="px-2 py-0.5 rounded-full text-[0.75rem] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
                         >
                           Offline (Physical)
                         </span>
                       ) : (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             s.paymentStatus === 'Paid'
                               ? 'bg-emerald-50 text-emerald-700'
                               : s.paymentStatus === 'Overdue'
@@ -422,8 +422,8 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                     <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDateTime(s.registrationDate)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {statusBadge(s.registrationStatus)}
-                      {s.credentialsSmsSentAt && <div className="text-[10px] text-emerald-600 mt-1">SMS sent</div>}
-                      {s.rejectionReason && <div className="text-[10px] text-rose-600 mt-1">{s.rejectionReason}</div>}
+                      {s.credentialsSmsSentAt && <div className="text-[0.6875rem] text-emerald-600 mt-1">SMS sent</div>}
+                      {s.rejectionReason && <div className="text-[0.6875rem] text-rose-600 mt-1">{s.rejectionReason}</div>}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex justify-end gap-1.5">
@@ -499,7 +499,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">{viewingStudent.name}</h3>
-                <p className="text-[11px] text-slate-500 font-mono">{viewingStudent.studentId}</p>
+                <p className="text-[0.75rem] text-slate-500 font-mono">{viewingStudent.studentId}</p>
               </div>
               <button
                 type="button"
@@ -563,7 +563,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                 <div className="text-slate-400">Study Mode &amp; Payment Status</div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                    className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                       viewingStudent.studentMode === 'physical'
                         ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                         : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -572,12 +572,12 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                     {viewingStudent.studentMode === 'physical' ? 'Physical Student' : 'Online Student'}
                   </span>
                   {viewingStudent.studentMode === 'physical' ? (
-                    <span className="text-[11px] font-semibold text-indigo-700">
+                    <span className="text-[0.75rem] font-semibold text-indigo-700">
                       Offline — Financials NOT managed in system
                     </span>
                   ) : (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                         viewingStudent.paymentStatus === 'Paid'
                           ? 'bg-emerald-50 text-emerald-700'
                           : viewingStudent.paymentStatus === 'Overdue'
@@ -600,7 +600,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                   </div>
                 ) : (
                   <div className="rounded-xl border border-slate-200 overflow-x-auto">
-                    <table className="w-full text-left text-[11px]">
+                    <table className="w-full text-left text-[0.75rem]">
                       <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold">
                         <tr>
                           <th className="px-3 py-2">Date</th>

@@ -33,8 +33,8 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
       )}
       <aside
         className={`fixed top-0 left-0 bottom-0 bg-[#241044] border-r border-[#352052] z-40 flex flex-col transition-all duration-200 shadow-xl ${
-          collapsed ? 'md:w-[76px]' : 'md:w-[260px]'
-        } w-[260px] ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+          collapsed ? 'md:w-[4.75rem]' : 'md:w-[16.25rem]'
+        } w-[16.25rem] ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-[#352052] shrink-0">
@@ -46,10 +46,10 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
             />
             {!collapsed && (
               <div className="min-w-0">
-                <h1 className="font-extrabold text-[15px] text-white tracking-tight leading-none truncate">
+                <h1 className="font-extrabold text-[0.9375rem] text-white tracking-tight leading-none truncate">
                   EDVORA
                 </h1>
-                <span className="text-[10px] font-semibold text-[#C4B5FD] uppercase tracking-widest">
+                <span className="text-[0.6875rem] font-semibold text-[#C4B5FD] uppercase tracking-widest">
                   Student Portal
                 </span>
               </div>
@@ -87,7 +87,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                   title={collapsed ? group.title : undefined}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  {!collapsed && <span className="truncate text-[13px]">{t(`student.nav.${group.id}`, group.title)}</span>}
+                  {!collapsed && <span className="truncate text-[0.8125rem]">{t(`student.nav.${group.id}`, group.title)}</span>}
                 </NavLink>
               );
             }
@@ -110,7 +110,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                         isGroupActive ? 'text-[#C4B5FD]' : 'text-[#C4B5FD]/70'
                       }`}
                     />
-                    {!collapsed && <span className="truncate text-[13px]">{t(`student.nav.${group.id}`, group.title)}</span>}
+                    {!collapsed && <span className="truncate text-[0.8125rem]">{t(`student.nav.${group.id}`, group.title)}</span>}
                   </div>
                   {!collapsed &&
                     (isOpen ? (
@@ -128,7 +128,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
                         to={tab.path}
                         onClick={onCloseMobile}
                         className={({ isActive }) =>
-                          `block px-2.5 py-1.5 rounded-md text-[12.5px] transition-colors ${
+                          `block px-2.5 py-1.5 rounded-md text-[0.7812rem] transition-colors ${
                             isActive
                               ? 'bg-[#6D28D9] text-white font-medium shadow-sm'
                               : 'text-[#EDE5F5]/75 hover:text-white hover:bg-[#352052]'

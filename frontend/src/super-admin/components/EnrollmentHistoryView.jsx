@@ -174,10 +174,10 @@ export default function EnrollmentHistoryView() {
                   </td>
                   <td className="p-3.5">
                     <div className="font-bold text-slate-900">{r.studentName}</div>
-                    <div className="text-[11px] font-mono text-indigo-600">{r.studentId}</div>
+                    <div className="text-[0.75rem] font-mono text-indigo-600">{r.studentId}</div>
                   </td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">
                       {r.action}
                     </span>
                   </td>

@@ -169,7 +169,7 @@ export default function ActivityLogsView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <tr className="bg-slate-50 border-b border-slate-200 text-[0.75rem] font-semibold text-slate-600 uppercase tracking-wider">
                 <th className="px-4 py-2.5">Time</th>
                 <th className="px-4 py-2.5">User</th>
                 <th className="px-4 py-2.5">Action</th>
@@ -194,7 +194,7 @@ export default function ActivityLogsView() {
                     </td>
                     <td className="px-4 py-2.5 text-slate-700">{log.action}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold bg-slate-100 text-slate-700">
                         {log.module}
                       </span>
                     </td>

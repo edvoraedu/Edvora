@@ -267,7 +267,7 @@ export default function TimetableManagementView() {
 
         {/* Draggable Subject Chips */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span className="text-[11px] font-bold text-slate-500 uppercase">Drag &amp; Drop Subject:</span>
+          <span className="text-[0.75rem] font-bold text-slate-500 uppercase">Drag &amp; Drop Subject:</span>
           {subjectsPool.map((sub) => (
             <span
               key={sub}
@@ -307,7 +307,7 @@ export default function TimetableManagementView() {
                   <td className="p-3 text-left font-bold text-slate-800 whitespace-nowrap">
                     <div>{slot}</div>
                     {isExtraRow && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
+                      <span className="text-[0.6875rem] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
                         Extra (This Week)
                       </span>
                     )}

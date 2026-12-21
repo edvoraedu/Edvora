@@ -157,7 +157,7 @@ export default function RolesPermissionsView() {
             <option value="Student">Student</option>
           </select>
         </div>
-        <div className="text-[11px] text-slate-500">
+        <div className="text-[0.75rem] text-slate-500">
           Viewing matrix for <strong className="text-indigo-700">{selectedRole}</strong>
         </div>
       </div>

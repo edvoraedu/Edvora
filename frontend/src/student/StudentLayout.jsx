@@ -7,6 +7,7 @@ import { STUDENT_NAV } from './navConfig';
 import { useLanguage } from '../context/LanguageContext';
 import '../styles/edvoraTheme.css';
 import { usePageMeta } from '../utils/seo';
+import usePortalScale from '../utils/usePortalScale';
 import API_CONFIG from '../config/api';
 import {
   SESSION_REVOKED_EVENT,
@@ -16,6 +17,7 @@ import {
 
 export default function StudentLayout() {
   usePageMeta({ title: 'Student Portal', noindex: true });
+  usePortalScale();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -111,7 +113,7 @@ export default function StudentLayout() {
       />
       <div
         className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
-          collapsed ? 'md:pl-[76px]' : 'md:pl-[260px]'
+          collapsed ? 'md:pl-[4.75rem]' : 'md:pl-[16.25rem]'
         }`}
       >
         <StudentTopbar
@@ -119,7 +121,7 @@ export default function StudentLayout() {
           onOpenMobile={() => setMobileOpen(true)}
           breadcrumb={currentTitle}
         />
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 xl:p-8 max-w-[112rem] w-full mx-auto">
           <Outlet />
         </main>
       </div>
@@ -139,7 +141,7 @@ export default function StudentLayout() {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 text-[11px] font-semibold ${
+                `flex flex-col items-center gap-0.5 text-[0.75rem] font-semibold ${
                   isActive ? 'text-[#6D28D9]' : 'text-slate-500'
                 }`
               }

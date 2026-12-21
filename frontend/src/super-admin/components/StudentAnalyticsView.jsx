@@ -312,12 +312,12 @@ export default function StudentAnalyticsView() {
           <div className="grid grid-cols-3 gap-2">
             {analyticsBreakdown.statusItems.map((st) => (
               <div key={st.label} className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+                <div className="flex items-center gap-1.5 text-[0.75rem] text-slate-500 font-medium">
                   <span className={`w-2 h-2 rounded-full ${st.color}`} />
                   {st.label}
                 </div>
                 <div className="mt-1 text-lg font-bold text-slate-900">{st.count}</div>
-                <div className="text-[11px] text-slate-400">{st.pct}% of filtered</div>
+                <div className="text-[0.75rem] text-slate-400">{st.pct}% of filtered</div>
               </div>
             ))}
           </div>
@@ -357,7 +357,7 @@ export default function StudentAnalyticsView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <tr className="bg-slate-50 border-b border-slate-200 text-[0.75rem] font-semibold text-slate-600 uppercase tracking-wider">
                 {[
                   { key: 'id', label: 'Student ID' },
                   { key: 'name', label: 'Name' },
@@ -397,7 +397,7 @@ export default function StudentAnalyticsView() {
               ) : (
                 sortedStudents.map((s) => (
                   <tr key={s._id || s.studentIdNumber} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-slate-600">
+                    <td className="px-4 py-2.5 font-mono text-[0.75rem] text-slate-600">
                       {s.studentIdNumber || '—'}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-slate-800">{s.fullName}</td>
@@ -406,7 +406,7 @@ export default function StudentAnalyticsView() {
                     <td className="px-4 py-2.5 text-slate-600">{s.subjectCount}</td>
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           s.feeStatus === 'Paid'
                             ? 'bg-emerald-50 text-emerald-700'
                             : s.feeStatus === 'Outstanding'
@@ -419,7 +419,7 @@ export default function StudentAnalyticsView() {
                     </td>
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           s.registrationStatus === 'Active'
                             ? 'bg-indigo-50 text-indigo-700'
                             : s.registrationStatus === 'Pending'

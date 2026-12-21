@@ -173,7 +173,7 @@ export default function GradesAndLevelsView() {
             className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
           />
         </div>
-        <div className="text-[11px] text-slate-500 hidden sm:block">
+        <div className="text-[0.75rem] text-slate-500 hidden sm:block">
           Changing Active Year in <strong>Institute Overview › Academic Years</strong> auto-promotes grade counts.
         </div>
       </div>
@@ -199,7 +199,7 @@ export default function GradesAndLevelsView() {
                   <tr key={g.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="p-3.5 font-bold text-slate-900">{g.grade}</td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[0.75rem]">
                         {g.level}
                       </span>
                     </td>

@@ -17,6 +17,7 @@ import edvoraLogo from '../images/logo.jpg';
 import { staffApi } from '../utils/videoApi';
 import '../super-admin/superAdminTheme.css';
 import { usePageMeta } from '../utils/seo';
+import usePortalScale from '../utils/usePortalScale';
 
 const OPERATOR_NAV = [
   { id: 'overview', label: 'Operator Dashboard', sub: 'Queue', path: '/operator/dashboard/overview', icon: LayoutDashboard },
@@ -29,6 +30,7 @@ const OPERATOR_NAV = [
 
 export default function OperatorLayout() {
   usePageMeta({ title: 'Site Operator Portal', noindex: true });
+  usePortalScale();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [operatorUser, setOperatorUser] = useState(null);
@@ -99,7 +101,7 @@ export default function OperatorLayout() {
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
               <div className="font-extrabold text-sm tracking-tight text-white truncate">EDVORA</div>
-              <div className="text-[10px] font-bold text-violet-300 uppercase tracking-wider">Site Operator</div>
+              <div className="text-[0.6875rem] font-bold text-violet-300 uppercase tracking-wider">Site Operator</div>
             </div>
           )}
         </div>
@@ -112,7 +114,7 @@ export default function OperatorLayout() {
 
       <div className="px-3 pt-4 pb-1">
         {(!collapsed || isMobile) && (
-          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="px-3 pb-2 text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400">
             Operations Menu
           </div>
         )}
@@ -138,12 +140,12 @@ export default function OperatorLayout() {
                   {(!collapsed || isMobile) && (
                     <span className="truncate">
                       {item.label}
-                      {item.sub ? <span className="ml-1 text-[10px] opacity-75">({item.sub})</span> : null}
+                      {item.sub ? <span className="ml-1 text-[0.6875rem] opacity-75">({item.sub})</span> : null}
                     </span>
                   )}
                 </span>
                 {(!collapsed || isMobile) && badgeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-900 shrink-0">
+                  <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-bold bg-amber-400 text-slate-900 shrink-0">
                     {badgeCount}
                   </span>
                 )}
@@ -155,7 +157,7 @@ export default function OperatorLayout() {
 
       <div className="mt-auto p-3 border-t border-white/10 space-y-2">
         {(!collapsed || isMobile) && operatorUser && (
-          <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-[11px]">
+          <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-[0.75rem]">
             <div className="font-bold text-white truncate">{operatorUser.name}</div>
             <div className="text-slate-400 truncate">{operatorUser.email}</div>
           </div>
@@ -180,7 +182,7 @@ export default function OperatorLayout() {
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex fixed top-0 left-0 bottom-0 z-30 bg-[#1B0D35] text-white flex-col transition-all duration-200 border-r border-white/10 ${
-          collapsed ? 'w-20' : 'w-[260px]'
+          collapsed ? 'w-20' : 'w-[16.25rem]'
         }`}
       >
         <SidebarBody />
@@ -197,7 +199,7 @@ export default function OperatorLayout() {
       )}
 
       {/* Main Column */}
-      <div className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${collapsed ? 'md:pl-20' : 'md:pl-[260px]'}`}>
+      <div className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'}`}>
         <header className="h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button
@@ -222,7 +224,7 @@ export default function OperatorLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 xl:p-8 max-w-[112rem] w-full mx-auto">
           <Outlet context={{ queueCounts, refreshCounts }} />
         </main>
       </div>

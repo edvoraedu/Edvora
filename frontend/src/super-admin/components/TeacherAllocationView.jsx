@@ -107,7 +107,7 @@ export default function TeacherAllocationView() {
             },
             h('span', { className: 'flex items-center gap-2.5 font-semibold text-slate-800' },
               h('input', { type: 'radio', name: 'availTeacher', checked: picked === t._id, onChange: () => setPicked(t._id) }), label(t)),
-            h('span', { className: 'text-[11px] text-slate-400' }, (t.subjects || []).slice(0, 3).join(', ')))),
+            h('span', { className: 'text-[0.75rem] text-slate-400' }, (t.subjects || []).slice(0, 3).join(', ')))),
             available.length === 0 ? h('div', { className: 'p-4 text-center text-slate-400' },
               teachers.length ? 'All teachers assigned.' : 'No teachers yet. Create them in User Management \u203A Teacher Management.') : null)),
         h('button', { type: 'button', disabled: available.length === 0 || busy, onClick: assign, className: 'w-full py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5' },
@@ -117,7 +117,7 @@ export default function TeacherAllocationView() {
         h('div', { className: 'divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs' },
           assigned.map((t) => h('div', { key: t._id, className: 'p-3 flex items-center justify-between' },
             h('span', { className: 'flex items-center gap-2 font-semibold text-slate-900' }, h('span', { className: 'w-2 h-2 rounded-full bg-emerald-500' }), label(t)),
-            h('button', { type: 'button', disabled: busy, onClick: () => remove(t), className: 'px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md font-semibold inline-flex items-center gap-1 text-[11px]' },
+            h('button', { type: 'button', disabled: busy, onClick: () => remove(t), className: 'px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-md font-semibold inline-flex items-center gap-1 text-[0.75rem]' },
               h(ArrowLeft, { className: 'w-3 h-3' }), 'Remove'))),
           assigned.length === 0 ? h('div', { className: 'p-4 text-center text-slate-400' }, `No teachers assigned to ${grade?.name || ''} ${subject.name} yet.`) : null))) : null);
 }

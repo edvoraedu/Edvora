@@ -9,7 +9,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
   const { t } = useLanguage();
 
   return (
-    <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#EDE5F5] flex items-center justify-between px-6 sticky top-0 z-20 shadow-xs">
+    <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#EDE5F5] flex items-center justify-between gap-3 px-4 sm:px-6 sticky top-0 z-20 shadow-xs">
       {/* Left: Collapse Button & Breadcrumbs */}
       <div className="flex items-center gap-4">
         <button
@@ -29,7 +29,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
       {/* Center / Right: Search & Actions */}
       <div className="flex items-center gap-3">
         {/* Search */}
-        <div className="relative hidden md:block w-72">
+        <div className="relative hidden lg:block w-64 xl:w-72">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8B5CF6]" />
           <input
             type="text"
@@ -57,7 +57,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
           </div>
           <div className="hidden lg:block text-left">
             <div className="text-xs font-semibold text-[#352052] leading-tight">Admin Executive</div>
-            <div className="text-[10px] text-[#475569]">Owner / Super Admin</div>
+            <div className="text-[0.6875rem] text-[#475569]">Owner / Super Admin</div>
           </div>
           <button
             onClick={() => {

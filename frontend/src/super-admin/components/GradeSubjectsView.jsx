@@ -27,15 +27,15 @@ const formatFee = (n) => (Number(n) > 0 ? `Rs. ${Number(n).toLocaleString()}` : 
 function StreamPicker({ streams, value, onChange }) {
   const toggle = (st) => onChange(value.includes(st) ? value.filter((x) => x !== st) : [...value, st]);
   return h('div', null,
-    h('div', { className: 'text-[11px] font-semibold text-slate-600 mb-1' }, 'A/L stream (select one or more)'),
+    h('div', { className: 'text-[0.75rem] font-semibold text-slate-600 mb-1' }, 'A/L stream (select one or more)'),
     h('div', { className: 'flex flex-wrap gap-1.5' }, streams.map((st) => h('button', {
       key: st, type: 'button', onClick: () => toggle(st),
-      className: `px-2.5 py-1 rounded-full border text-[11px] font-semibold ${value.includes(st) ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300'}`
+      className: `px-2.5 py-1 rounded-full border text-[0.75rem] font-semibold ${value.includes(st) ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300'}`
     }, st))));
 }
 
 const StreamChips = ({ streams }) => (streams && streams.length
-  ? h('div', { className: 'flex flex-wrap gap-1 mt-1' }, streams.map((st) => h('span', { key: st, className: 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold' }, st)))
+  ? h('div', { className: 'flex flex-wrap gap-1 mt-1' }, streams.map((st) => h('span', { key: st, className: 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[0.6875rem] font-semibold' }, st)))
   : null);
 
 function Notice({ notice, onClose }) {
@@ -67,7 +67,7 @@ function GradeRow({ grade, active, onSelect, onRename, onDelete }) {
   },
   h('div', null,
     h('div', { className: 'font-semibold text-slate-900' }, grade.name),
-    h('div', { className: 'text-[11px] text-slate-400' }, `${grade.subjectCount || 0} subject${grade.subjectCount === 1 ? '' : 's'}`)),
+    h('div', { className: 'text-[0.75rem] text-slate-400' }, `${grade.subjectCount || 0} subject${grade.subjectCount === 1 ? '' : 's'}`)),
   h('div', { className: 'flex items-center gap-0.5', onClick: (e) => e.stopPropagation() },
     h('button', { type: 'button', title: 'Rename', className: iconBtn, onClick: () => setEditing(true) }, h(Edit, { className: 'w-3.5 h-3.5' })),
     h('button', { type: 'button', title: 'Delete', className: iconBtn, onClick: () => onDelete(grade) }, h(Trash2, { className: 'w-3.5 h-3.5 text-rose-500' }))));
@@ -110,13 +110,13 @@ function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, on
         h('label', { title: 'Upload subject cover photo', className: 'relative w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 cursor-pointer group' },
           subject.thumbnail
             ? h('img', { src: resolveCoverUrl(subject.thumbnail), alt: subject.name, className: 'w-full h-full object-cover' })
-            : h('div', { className: 'w-full h-full flex flex-col items-center justify-center text-slate-400' }, h(ImageIcon, { className: 'w-4 h-4' }), h('span', { className: 'text-[9px] font-semibold mt-0.5' }, 'Cover')),
+            : h('div', { className: 'w-full h-full flex flex-col items-center justify-center text-slate-400' }, h(ImageIcon, { className: 'w-4 h-4' }), h('span', { className: 'text-[0.6875rem] font-semibold mt-0.5' }, 'Cover')),
           h('div', { className: 'absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white' },
             h(Upload, { className: `w-3.5 h-3.5 ${uploadingCover ? 'animate-pulse' : ''}` })),
           h('input', { type: 'file', accept: 'image/*', className: 'hidden', disabled: busy || uploadingCover, onChange: handleCoverPick })),
         h('div', { className: 'min-w-0' },
           h('div', { className: 'text-sm font-bold text-slate-900 flex items-center gap-2' }, h(BookOpen, { className: 'w-4 h-4 text-indigo-600 shrink-0' }), h('span', { className: 'truncate' }, subject.name)),
-          h('div', { className: 'text-[11px] text-slate-500 mt-0.5' }, formatFee(subject.monthlyFee), subject.description ? ` \u00B7 ${subject.description}` : ''),
+          h('div', { className: 'text-[0.75rem] text-slate-500 mt-0.5' }, formatFee(subject.monthlyFee), subject.description ? ` \u00B7 ${subject.description}` : ''),
           h(StreamChips, { streams: subject.streams }))),
       h('div', { className: 'flex items-center gap-0.5 shrink-0' },
         h('label', { title: 'Upload cover photo', className: `${iconBtn} cursor-pointer` },
@@ -128,11 +128,11 @@ function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, on
   return h('div', { className: `${card} p-4 space-y-3` },
     header,
     h('div', null,
-      h('div', { className: 'text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5' }, h(Users, { className: 'w-3.5 h-3.5' }), `Teachers (${subject.teachers.length})`),
+      h('div', { className: 'text-[0.75rem] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5' }, h(Users, { className: 'w-3.5 h-3.5' }), `Teachers (${subject.teachers.length})`),
       subject.teachers.length === 0
         ? h('div', { className: 'text-xs text-slate-400' }, 'No teacher assigned yet.')
         : h('div', { className: 'flex flex-wrap gap-1.5' }, subject.teachers.map((t) => h('span', {
-          key: t._id, className: 'inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold'
+          key: t._id, className: 'inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[0.75rem] font-semibold'
         }, t.name, t.teacherCode ? h('span', { className: 'text-emerald-600/70 font-normal' }, t.teacherCode) : null,
         h('button', { type: 'button', title: 'Remove teacher', disabled: busy, className: 'p-0.5 rounded-full hover:bg-emerald-100', onClick: () => onRemoveTeacher(subject, t) }, h(X, { className: 'w-3 h-3' })))))),
     h('div', { className: 'flex gap-2' },
@@ -277,7 +277,7 @@ export default function GradeSubjectsView() {
           h('span', { className: 'font-semibold text-slate-600 mr-1' }, 'Stream:'),
           ['', ...streams].map((st) => h('button', {
             key: st || 'all', type: 'button', onClick: () => setStreamFilter(st),
-            className: `px-2.5 py-1 rounded-full text-[11px] font-semibold ${streamFilter === st ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`
+            className: `px-2.5 py-1 rounded-full text-[0.75rem] font-semibold ${streamFilter === st ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`
           }, st || 'All streams'))) : null,
         selectedGrade && gradeSubjects.length === 0 && !loading
           ? h('div', { className: `${card} p-6 text-center text-xs text-slate-400` }, `No subjects in ${selectedGrade.name} yet.`)

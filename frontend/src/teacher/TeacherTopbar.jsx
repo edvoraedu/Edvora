@@ -20,7 +20,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
   }
 
   return (
-    <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#EDE5F5] flex items-center justify-between px-6 sticky top-0 z-20 shadow-xs">
+    <header className="h-16 bg-white/85 backdrop-blur-md border-b border-[#EDE5F5] flex items-center justify-between gap-3 px-4 sm:px-6 sticky top-0 z-20 shadow-xs">
       {/* Left: Collapse Button & Breadcrumbs */}
       <div className="flex items-center gap-4">
         <button
@@ -40,12 +40,12 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
 
       {/* Right: Search & Actions */}
       <div className="flex items-center gap-3">
-        <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EDE5F5] text-[#6D28D9] text-[11px] font-semibold border border-[#DDD6FE]">
+        <span className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EDE5F5] text-[#6D28D9] text-[0.75rem] font-semibold border border-[#DDD6FE]">
           <Shield className="w-3 h-3" /> {t('common.assignedClassesOnly', 'Assigned Classes Only')}
         </span>
 
         {/* Search */}
-        <div className="relative hidden md:block w-64">
+        <div className="relative hidden lg:block w-64">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -64,7 +64,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
           title="Notifications (5)"
         >
           <Bell className="w-5 h-5" />
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#6D28D9] text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-1 bg-[#6D28D9] text-white text-[0.6875rem] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
             5
           </span>
         </button>
@@ -81,7 +81,7 @@ export default function TeacherTopbar({ onToggleSidebar, breadcrumb }) {
             </div>
             <div className="hidden lg:block text-left">
               <div className="text-xs font-semibold text-slate-800 leading-tight">{teacherName}</div>
-              <div className="text-[10px] text-slate-400">Assigned Teacher</div>
+              <div className="text-[0.6875rem] text-slate-400">Assigned Teacher</div>
             </div>
           </button>
           <button

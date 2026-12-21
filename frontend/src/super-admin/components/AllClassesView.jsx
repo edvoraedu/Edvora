@@ -249,7 +249,7 @@ export default function AllClassesView() {
                         {c.isTeacherCourse ? c.title : `Grade ${c.className}`}
                       </div>
                       {c.isTeacherCourse && (
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[0.75rem] text-slate-500">
                           {c.className} · {c.medium} · {c.totalLessons} lessons
                           {Number(c.price) > 0 ? ` · Rs. ${Number(c.price).toLocaleString()}` : ''}
                         </div>
@@ -261,7 +261,7 @@ export default function AllClassesView() {
                     <td className="p-3.5">
                       <div className="flex flex-wrap items-center gap-1">
                         <span
-                          className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                          className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                             c.type === 'Online'
                               ? 'bg-sky-100 text-sky-700'
                               : 'bg-emerald-100 text-emerald-700'
@@ -271,7 +271,7 @@ export default function AllClassesView() {
                         </span>
                         {c.isTeacherCourse && (
                           <span
-                            className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                            className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                               c.status === 'published'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-amber-50 text-amber-700'

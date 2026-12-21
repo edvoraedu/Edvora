@@ -192,7 +192,7 @@ export function ExamsView({ subtab }) {
             <label className="flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-slate-200 hover:border-violet-300 bg-slate-50/70 hover:bg-violet-50/40 rounded-lg p-3.5 cursor-pointer transition-colors text-center">
               <Upload className="w-4 h-4 text-violet-700" />
               <span className="font-semibold text-slate-700">Upload Paper</span>
-              <span className="text-[11px] text-slate-400">Any file type</span>
+              <span className="text-[0.75rem] text-slate-400">Any file type</span>
               <input
                 type="file"
                 onChange={(e) => {
@@ -401,7 +401,7 @@ export function ExamsView({ subtab }) {
                           <span className="font-semibold text-slate-900">{s.name}</span>
                           <span className="text-slate-400 ml-1.5">· {s.phone}</span>
                         </div>
-                        <span className="font-mono text-[11px] font-semibold text-violet-700 shrink-0">
+                        <span className="font-mono text-[0.75rem] font-semibold text-violet-700 shrink-0">
                           {s.id} · {s.className}
                         </span>
                       </button>
@@ -413,7 +413,7 @@ export function ExamsView({ subtab }) {
           </div>
 
           {recentStudents.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-1 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-1.5 text-[0.75rem] pt-1 border-t border-slate-100">
               <span className="text-slate-400 font-semibold">Recent:</span>
               {recentStudents.map((s) => (
                 <button
@@ -447,11 +447,11 @@ export function ExamsView({ subtab }) {
               <h3 className="text-sm font-bold text-slate-900">
                 Paper Marking · {markingStudent.name}
               </h3>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[0.75rem] font-semibold">
                 {markingStudent.id} · {markingStudent.className}
               </span>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 font-bold text-[11px]">
+            <span className="px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 font-bold text-[0.75rem]">
               Grade: {getGrade(marks[markingStudent.id])}
             </span>
           </div>
@@ -468,7 +468,7 @@ export function ExamsView({ subtab }) {
           {/* Answer Preview */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
             <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <span className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
                 Answer preview
               </span>
               <div className="flex items-center gap-1.5">
@@ -477,7 +477,7 @@ export function ExamsView({ subtab }) {
                     key={p}
                     type="button"
                     onClick={() => setMarkingPage(p)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                    className={`px-2 py-0.5 rounded text-[0.75rem] font-semibold border ${
                       markingPage === p
                         ? 'bg-violet-600 text-white border-violet-200'
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -591,7 +591,7 @@ export function ExamsView({ subtab }) {
               <h3 className="text-sm font-bold text-slate-900">
                 Marks Entry · Term Test · {marksEntryClass === 'All Classes' ? 'All Classes' : marksEntryClass}
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[11px] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 text-[0.75rem] font-semibold">
                 Entered: {enteredCount} / {classStudents.length}
               </span>
             </div>
@@ -664,11 +664,11 @@ export function ExamsView({ subtab }) {
                       <td className="p-3.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-slate-900">{s.name}</span>
-                          <span className="text-[11px] font-mono text-slate-400">
+                          <span className="text-[0.75rem] font-mono text-slate-400">
                             {s.id} · {s.className}
                           </span>
                           {syncedFromMarking[s.id] && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[0.6875rem] font-semibold">
                               From Paper Marking
                             </span>
                           )}
@@ -700,7 +700,7 @@ export function ExamsView({ subtab }) {
                             persistExamMarks(marks, nextRemarks, syncedFromMarking);
                           }}
                           placeholder="Optional remark"
-                          className="border border-slate-200 rounded-lg px-2.5 py-1 w-full min-w-[160px]"
+                          className="border border-slate-200 rounded-lg px-2.5 py-1 w-full min-w-[10rem]"
                         />
                       </td>
                     </tr>
@@ -819,7 +819,7 @@ export function ExamsView({ subtab }) {
                   <tr key={sub.id} className="hover:bg-slate-50/70">
                     <td className="p-3.5">
                       <div className="font-semibold text-slate-900">{sub.student}</div>
-                      <div className="text-[11px] font-mono text-slate-400">
+                      <div className="text-[0.75rem] font-mono text-slate-400">
                         {sub.studentId} · {sub.className}
                       </div>
                     </td>
@@ -840,17 +840,17 @@ export function ExamsView({ subtab }) {
                     </td>
                     <td className="p-3.5">
                       {sub.status === 'Submitted' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[0.75rem]">
                           Submitted
                         </span>
                       )}
                       {sub.status === 'Late' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[0.75rem]">
                           Late
                         </span>
                       )}
                       {sub.status === 'Not submitted' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[0.75rem]">
                           Not submitted
                         </span>
                       )}
@@ -861,7 +861,7 @@ export function ExamsView({ subtab }) {
                           <button
                             type="button"
                             onClick={() => setViewingExamSub(sub)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[11px] font-semibold text-slate-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-[0.75rem] font-semibold text-slate-700"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             View
@@ -869,7 +869,7 @@ export function ExamsView({ subtab }) {
                         )}
                         <Link
                           to="/teacher/exams/marking"
-                          className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-[11px] font-semibold"
+                          className="px-2.5 py-1 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-[0.75rem] font-semibold"
                         >
                           Mark
                         </Link>
@@ -962,7 +962,7 @@ export function PerformanceView({ subtab }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-slate-900">Student Progress</h2>
-            <span className="text-[11px] font-mono font-semibold text-slate-500">
+            <span className="text-[0.75rem] font-mono font-semibold text-slate-500">
               {activeStudent.name} ({activeStudent.id} · {activeStudent.className})
             </span>
           </div>
@@ -1005,7 +1005,7 @@ export function PerformanceView({ subtab }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Course progress rings */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
               Course progress rings
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -1032,7 +1032,7 @@ export function PerformanceView({ subtab }) {
                       </svg>
                       <span className="absolute text-xs font-bold text-slate-900">{item.pct}%</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-600 text-center">{item.label}</span>
+                    <span className="text-[0.75rem] font-semibold text-slate-600 text-center">{item.label}</span>
                   </div>
                 );
               })}
@@ -1041,7 +1041,7 @@ export function PerformanceView({ subtab }) {
 
           {/* Marks timeline */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
               Marks timeline
             </div>
             <div className="space-y-2.5">
@@ -1053,7 +1053,7 @@ export function PerformanceView({ subtab }) {
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <span className="font-semibold text-slate-900">{m.title}</span>
-                        <span className="text-[11px] text-slate-400 ml-2">{m.date}</span>
+                        <span className="text-[0.75rem] text-slate-400 ml-2">{m.date}</span>
                       </div>
                       <span className="font-bold text-violet-700">{m.score}%</span>
                     </div>
@@ -1145,7 +1145,7 @@ export function PerformanceView({ subtab }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Avg per class (bar) */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
               Avg per class (bar)
             </div>
             {filteredClassPerf.length === 0 ? (
@@ -1153,15 +1153,15 @@ export function PerformanceView({ subtab }) {
             ) : (
               <div className="flex items-end justify-around gap-3 h-40 pt-4 bg-white rounded-xl border border-slate-200 px-4 pb-3">
                 {filteredClassPerf.map((c) => (
-                  <div key={c.className} className="flex flex-col items-center gap-1.5 h-full justify-end flex-1 max-w-[56px]">
-                    <span className="text-[11px] font-bold text-slate-700">{c.avg}%</span>
+                  <div key={c.className} className="flex flex-col items-center gap-1.5 h-full justify-end flex-1 max-w-[3.5rem]">
+                    <span className="text-[0.75rem] font-bold text-slate-700">{c.avg}%</span>
                     <div className="w-full bg-violet-100 rounded-t-lg overflow-hidden flex items-end h-24">
                       <div
                         className="w-full bg-violet-500 rounded-t-lg transition-all duration-300"
                         style={{ height: `${c.avg}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-600">{c.className}</span>
+                    <span className="text-[0.75rem] font-semibold text-slate-600">{c.className}</span>
                   </div>
                 ))}
               </div>
@@ -1170,7 +1170,7 @@ export function PerformanceView({ subtab }) {
 
           {/* Difficulty breakdown */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
               Difficulty breakdown
             </div>
             <div className="space-y-3 bg-white rounded-xl border border-slate-200 p-4">
@@ -1301,7 +1301,7 @@ export function PerformanceView({ subtab }) {
           {/* Report Preview */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <span className="text-[0.75rem] font-bold uppercase tracking-wide text-slate-500">
                 Report preview · {repType} ({repClass} · {repPeriod})
               </span>
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1330,14 +1330,14 @@ export function PerformanceView({ subtab }) {
                     <tr key={s.id} className="hover:bg-slate-50/70">
                       <td className="p-3.5">
                         <div className="font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{s.id}</div>
+                        <div className="text-[0.75rem] font-mono text-slate-400">{s.id}</div>
                       </td>
                       <td className="p-3.5 text-slate-700">{s.className}</td>
                       <td className="p-3.5 font-bold text-violet-700">{s.avgMark}%</td>
                       <td className="p-3.5 text-slate-700">{s.attendance}%</td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             s.avgMark >= 75
                               ? 'bg-emerald-50 text-emerald-700'
                               : s.avgMark >= 50

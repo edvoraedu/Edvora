@@ -147,7 +147,7 @@ export default function SiteOperatorsView() {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase tracking-wide font-semibold">
+          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 text-[0.75rem] uppercase tracking-wide font-semibold">
             <tr>
               <th className="px-4 py-3">Operator</th>
               <th className="px-4 py-3">Email</th>
@@ -175,12 +175,12 @@ export default function SiteOperatorsView() {
                   <td className="px-4 py-3 text-slate-600">{op.email}</td>
                   <td className="px-4 py-3 text-slate-600">{op.phone || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[0.6875rem]">
                       Approvals &amp; Fee Slips Only
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                       op.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                     }`}>
                       {op.status === 'active' ? 'Active' : 'Suspended'}

@@ -214,13 +214,13 @@ export default function UserInvitationsView() {
                     <td className="p-3.5 font-mono font-bold text-indigo-700">{s.studentId}</td>
                     <td className="p-3.5">
                       <div className="font-bold text-slate-900">{s.name}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[0.75rem] text-slate-500">
                         {s.grade || '—'} · {s.school || '—'}
                       </div>
                     </td>
                     <td className="p-3.5 text-slate-500">{timeAgo(s.createdAt)}</td>
                     <td className="p-3.5">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[0.75rem]">
                         Pending
                       </span>
                     </td>
@@ -425,7 +425,7 @@ export default function UserInvitationsView() {
                   <MessageCircle className="w-3.5 h-3.5" /> Send via WhatsApp
                 </a>
               ) : (
-                <span className="text-[11px] text-slate-400">No WhatsApp number</span>
+                <span className="text-[0.75rem] text-slate-400">No WhatsApp number</span>
               )}
 
               <div className="flex gap-2">

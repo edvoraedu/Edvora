@@ -229,3 +229,15 @@
 .super-admin-theme main table tbody tr:hover {
   background-color: #FAF8FE;
 }
+
+/* ==========================================================================
+   Responsive portal scale (super admin, teacher, student, site operator)
+   16px up to 1536px wide, then grows smoothly to a 21px cap on very wide or
+   zoomed-out screens. All portal sizes are rem based, so the whole layout
+   (sidebar, cards, tables, text) scales together.
+   ========================================================================== */
+html.ev-portal { font-size: 16px; }
+@media (min-width: 1536px) {
+  html.ev-portal { font-size: clamp(16px, calc(9.6px + 0.4167vw), 21px); }
+}
+html.ev-portal body { overflow-x: hidden; }

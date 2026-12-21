@@ -104,7 +104,7 @@ export default function FeeStructuresView() {
                   <td className="p-3.5 font-bold text-slate-900">{s.grade}</td>
                   <td className="p-3.5 font-bold text-indigo-700">LKR {Number(s.fee).toLocaleString()}</td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[0.75rem]">
                       {s.frequency}
                     </span>
                   </td>

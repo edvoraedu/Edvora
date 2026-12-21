@@ -319,19 +319,19 @@ export default function TeacherAnalyticsView() {
 
           <div className="grid grid-cols-3 gap-2">
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[11px] text-slate-500 font-medium">Classes Conducted</div>
+              <div className="text-[0.75rem] text-slate-500 font-medium">Classes Conducted</div>
               <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalConducted}</div>
-              <div className="text-[11px] text-slate-400">Avg {summaryStats.avgConducted} / teacher</div>
+              <div className="text-[0.75rem] text-slate-400">Avg {summaryStats.avgConducted} / teacher</div>
             </div>
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[11px] text-slate-500 font-medium">Teaching Hours</div>
+              <div className="text-[0.75rem] text-slate-500 font-medium">Teaching Hours</div>
               <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalHours}h</div>
-              <div className="text-[11px] text-slate-400">{periodFilter}</div>
+              <div className="text-[0.75rem] text-slate-400">{periodFilter}</div>
             </div>
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[11px] text-slate-500 font-medium">Active Teachers</div>
+              <div className="text-[0.75rem] text-slate-500 font-medium">Active Teachers</div>
               <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalTeachers}</div>
-              <div className="text-[11px] text-slate-400">In selected scope</div>
+              <div className="text-[0.75rem] text-slate-400">In selected scope</div>
             </div>
           </div>
 
@@ -370,7 +370,7 @@ export default function TeacherAnalyticsView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <tr className="bg-slate-50 border-b border-slate-200 text-[0.75rem] font-semibold text-slate-600 uppercase tracking-wider">
                 {[
                   { key: 'code', label: 'Teacher ID' },
                   { key: 'name', label: 'Name' },
@@ -404,20 +404,20 @@ export default function TeacherAnalyticsView() {
               ) : (
                 sortedRows.map((t) => (
                   <tr key={t.id || t.code} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-slate-600">{t.code || '—'}</td>
+                    <td className="px-4 py-2.5 font-mono text-[0.75rem] text-slate-600">{t.code || '—'}</td>
                     <td className="px-4 py-2.5 font-semibold text-slate-800">{t.name}</td>
                     <td className="px-4 py-2.5 text-slate-600">{t.subject}</td>
                     <td className="px-4 py-2.5 text-slate-600">{t.assignedClasses}</td>
                     <td className="px-4 py-2.5 font-semibold text-indigo-700">{t.classesConducted}</td>
                     <td className="px-4 py-2.5 text-slate-600">{t.teachingHours} hrs</td>
                     <td className="px-4 py-2.5">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold bg-emerald-50 text-emerald-700">
                         {t.completionRate}%
                       </span>
                     </td>
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                           (t.status || 'Active') === 'Active'
                             ? 'bg-indigo-50 text-indigo-700'
                             : 'bg-slate-100 text-slate-600'

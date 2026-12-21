@@ -220,7 +220,7 @@ export default function TeacherDashboardPage() {
                       <td className="p-4 text-slate-700">{c.subject}</td>
                       <td className="p-4">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             c.mode === 'Online'
                               ? 'bg-violet-50 text-violet-700 border border-violet-200'
                               : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -241,11 +241,11 @@ export default function TeacherDashboardPage() {
                       </td>
                       <td className="p-4">
                         {c.attendance === 'Marked' ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]">
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[0.75rem]">
                             Marked
                           </span>
                         ) : c.attendance === 'Pending' ? (
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[11px]">
+                          <span className="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[0.75rem]">
                             Pending
                           </span>
                         ) : (
@@ -336,7 +336,7 @@ export default function TeacherDashboardPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  <span className={`px-2 py-0.5 rounded text-[0.6875rem] font-bold ${
                     t.priority === 'High'
                       ? 'bg-rose-50 text-rose-700 border border-rose-200'
                       : 'bg-slate-100 text-slate-600'
@@ -766,7 +766,7 @@ export default function TeacherDashboardPage() {
               <span>Faculty Portal · Mathematics Department</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Good morning, {teacherState.teacherUser?.name?.split(' ')[1] || teacherState.teacherUser?.name || 'Teacher'} 👋
+              Good morning, {teacherState.teacherUser?.name?.split(' ')[1] || teacherState.teacherUser?.name || 'Teacher'}
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               You have <strong className="text-white">{teacherState.todayClasses.length} scheduled classes today</strong>, and <strong className="text-white underline decoration-amber-400">{pendingCount} pending grading tasks</strong> across {teacherState.classes.length} sections.
@@ -809,7 +809,7 @@ export default function TeacherDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.classes.length).padStart(2, '0')}</div>
-            <div className="text-[11px] font-semibold text-violet-700 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-violet-700 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Assigned sections</span>
             </div>
@@ -831,7 +831,7 @@ export default function TeacherDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.students.length).padStart(3, '0')}</div>
-            <div className="text-[11px] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-emerald-600 mt-1 flex items-center gap-1">
               <span>Enrolled students</span>
             </div>
           </div>
@@ -854,7 +854,7 @@ export default function TeacherDashboardPage() {
             <div className="text-3xl font-black text-slate-900 tracking-tight">
               {String(pendingCount).padStart(2, '0')}
             </div>
-            <div className="text-[11px] font-semibold text-amber-600 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-amber-600 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
               <span>Grading &amp; review items</span>
             </div>
@@ -876,7 +876,7 @@ export default function TeacherDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">{String(teacherState.todayClasses.length).padStart(2, '0')}</div>
-            <div className="text-[11px] font-semibold text-slate-500 mt-1">
+            <div className="text-[0.75rem] font-semibold text-slate-500 mt-1">
               Scheduled for today
             </div>
           </div>
@@ -904,13 +904,13 @@ export default function TeacherDashboardPage() {
                 <div className="p-8 text-center text-slate-400">
                   <Calendar className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                   <p className="font-semibold text-slate-600">No classes scheduled for today</p>
-                  <p className="text-[11px] text-slate-400">Upcoming sessions will appear here automatically</p>
+                  <p className="text-[0.75rem] text-slate-400">Upcoming sessions will appear here automatically</p>
                 </div>
               ) : (
                 TODAY_CLASSES.map((c) => (
                   <div key={c.id} className="p-4 flex items-center justify-between hover:bg-[#FAF8FE] transition-colors">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-14 py-1.5 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 flex flex-col items-center justify-center font-bold text-[11px] shrink-0 font-mono">
+                      <div className="w-14 py-1.5 rounded-xl bg-violet-50 border border-violet-100 text-violet-700 flex flex-col items-center justify-center font-bold text-[0.75rem] shrink-0 font-mono">
                         {c.time}
                       </div>
                       <div>
@@ -936,7 +936,7 @@ export default function TeacherDashboardPage() {
                           Open Class
                         </Link>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-bold text-[0.75rem]">
                           Marked
                         </span>
                       )}
@@ -965,7 +965,7 @@ export default function TeacherDashboardPage() {
                   <div className="col-span-full py-8 text-center text-slate-400">
                     <GraduationCap className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600 text-xs">No assigned classes yet</p>
-                    <p className="text-[11px] text-slate-400">Class performance indicators will show once classes are assigned</p>
+                    <p className="text-[0.75rem] text-slate-400">Class performance indicators will show once classes are assigned</p>
                   </div>
                 ) : (
                   TEACHER_CLASSES.slice(0, 4).map((c) => (
@@ -979,7 +979,7 @@ export default function TeacherDashboardPage() {
                       <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                         <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${c.avgPerf}%` }} />
                       </div>
-                      <div className="flex justify-between text-[11px] text-slate-500">
+                      <div className="flex justify-between text-[0.75rem] text-slate-500">
                         <span>{c.students} Students</span>
                         <span>Target: 80%+</span>
                       </div>
@@ -1009,7 +1009,7 @@ export default function TeacherDashboardPage() {
                 <div className="p-6 text-center text-slate-400">
                   <CheckCircle2 className="w-7 h-7 mx-auto mb-1.5 text-emerald-400" />
                   <p className="font-semibold text-slate-600 text-xs">No pending tasks</p>
-                  <p className="text-[11px] text-slate-400">You are all caught up!</p>
+                  <p className="text-[0.75rem] text-slate-400">You are all caught up!</p>
                 </div>
               ) : (
                 tasks.slice(0, 5).map((t) => (
@@ -1029,7 +1029,7 @@ export default function TeacherDashboardPage() {
                       <div className={t.done ? 'line-through text-slate-400 font-medium' : 'text-slate-900 font-semibold'}>
                         {t.title}
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Due: {t.due}</div>
+                      <div className="text-[0.6875rem] text-slate-400 mt-0.5">Due: {t.due}</div>
                     </div>
                   </div>
                 ))
@@ -1053,7 +1053,7 @@ export default function TeacherDashboardPage() {
                 <div className="p-6 text-center text-slate-400">
                   <Clock className="w-7 h-7 mx-auto mb-1.5 text-slate-300" />
                   <p className="font-semibold text-slate-600 text-xs">No recent activity</p>
-                  <p className="text-[11px] text-slate-400">Actions taken will appear here in real time</p>
+                  <p className="text-[0.75rem] text-slate-400">Actions taken will appear here in real time</p>
                 </div>
               ) : (
                 RECENT_ACTIVITIES.slice(0, 4).map((a) => (
@@ -1062,7 +1062,7 @@ export default function TeacherDashboardPage() {
                       <span className="text-base shrink-0">{a.icon}</span>
                       <span className="font-semibold text-slate-800 truncate">{a.what}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 shrink-0 font-medium">{a.when}</span>
+                    <span className="text-[0.6875rem] text-slate-400 shrink-0 font-medium">{a.when}</span>
                   </div>
                 ))
               )}

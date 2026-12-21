@@ -180,14 +180,14 @@ export default function ParentManagementView() {
                     <td className="p-3.5 font-bold text-slate-900">{p.name}</td>
                     <td className="p-3.5 font-mono">{p.phone}</td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[0.75rem]">
                         {p.relationship}
                       </span>
                     </td>
                     <td className="p-3.5">{p.linkedStudent}</td>
                     <td className="p-3.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                        className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                           p.studentStatus === 'Active'
                             ? 'bg-emerald-100 text-emerald-700'
                             : 'bg-amber-100 text-amber-700'

@@ -185,11 +185,11 @@ export default function AcademicYearsView() {
                     <td className="p-3.5">{formatDateLabel(item.end)}</td>
                     <td className="p-3.5">
                       {isActive ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px]">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[0.75rem]">
                           Archived
                         </span>
                       )}
@@ -200,7 +200,7 @@ export default function AcademicYearsView() {
                           <button
                             type="button"
                             onClick={() => handleSetActive(rowId)}
-                            className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-md text-[11px] font-semibold"
+                            className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-md text-[0.75rem] font-semibold"
                           >
                             Set Active
                           </button>
@@ -240,7 +240,7 @@ export default function AcademicYearsView() {
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[170px]">
+          <div className="min-w-[10.625rem]">
             <label className="block font-semibold text-slate-600 mb-1">From Grade</label>
             <select
               value={fromGrade}
@@ -255,7 +255,7 @@ export default function AcademicYearsView() {
           <div className="pb-2.5 text-slate-400">
             <ArrowRight className="w-4 h-4" />
           </div>
-          <div className="min-w-[190px]">
+          <div className="min-w-[11.875rem]">
             <label className="block font-semibold text-slate-600 mb-1">To Grade / Batch</label>
             <select
               value={toGrade}

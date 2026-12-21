@@ -127,7 +127,7 @@ export default function InvoicesReceiptsView() {
                   </td>
                   <td className="p-3.5">
                     <span
-                      className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                      className={`px-2 py-0.5 rounded-full font-semibold text-[0.75rem] ${
                         r.status === 'Paid'
                           ? 'bg-emerald-100 text-emerald-700'
                           : 'bg-amber-100 text-amber-800'
@@ -195,7 +195,7 @@ export default function InvoicesReceiptsView() {
                 <span className="font-bold">Total Amount:</span>
                 <strong className="text-indigo-700">LKR {previewDoc.amount.toLocaleString()}</strong>
               </div>
-              <div className="pt-2 border-t border-slate-200 text-center text-[10.5px] text-slate-500">
+              <div className="pt-2 border-t border-slate-200 text-center text-[0.75rem] text-slate-500">
                 System by{' '}
                 <a
                   href="https://solutions.zoragroup.lk/"

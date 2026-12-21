@@ -18,7 +18,7 @@ const Stat = ({ label, value, tone = 'slate' }) => {
   const [bg, sub, main] = TONES[tone] || TONES.slate;
   return (
     <div className={`rounded-lg p-2 ${bg}`}>
-      <div className={`text-[10px] ${sub}`}>{label}</div>
+      <div className={`text-[0.6875rem] ${sub}`}>{label}</div>
       <div className={`text-base font-bold ${main}`}>{value}</div>
     </div>
   );
@@ -62,12 +62,12 @@ function TeacherDetail({ teacherId, onBack }) {
         {teacher.profileImage
           ? <img src={teacher.profileImage} alt="" className="w-16 h-16 rounded-xl object-cover" />
           : <div className="w-16 h-16 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xl">{(teacher.name || '?').charAt(0)}</div>}
-        <div className="flex-1 min-w-[200px]">
+        <div className="flex-1 min-w-[12.5rem]">
           <div className="text-base font-bold text-slate-900">{teacher.name} {teacher.nameSinhala && <span className="text-slate-500 font-normal">({teacher.nameSinhala})</span>}</div>
           <div className="text-slate-500">{[teacher.email, teacher.phone, teacher.subjectStream].filter(Boolean).join(' · ')}</div>
           {teacher.qualifications && <div className="text-slate-500">{teacher.qualifications}</div>}
         </div>
-        <div className="grid grid-cols-4 gap-2 min-w-[320px]">
+        <div className="grid grid-cols-4 gap-2 min-w-[20rem]">
           <Stat label="Courses" value={courses.length} tone="blue" />
           <Stat label="Videos" value={videoCount} tone="violet" />
           <Stat label="Students" value={activeStudents} tone="emerald" />

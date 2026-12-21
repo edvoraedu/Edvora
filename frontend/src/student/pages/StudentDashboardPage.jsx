@@ -124,7 +124,7 @@ export default function StudentDashboardPage() {
                     <td className="p-4 font-semibold text-violet-900">{c.subject}</td>
                     <td className="p-4 text-slate-600">{c.teacher}</td>
                     <td className="p-4">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                      <span className={`px-2.5 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                         c.mode === 'Online'
                           ? 'bg-violet-50 text-violet-700 border border-violet-200'
                           : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -176,7 +176,7 @@ export default function StudentDashboardPage() {
                       </span>
                     </td>
                     <td className="p-4">
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded-md text-[0.75rem] font-semibold bg-slate-100 text-slate-700">
                         {a.status}
                       </span>
                     </td>
@@ -206,7 +206,7 @@ export default function StudentDashboardPage() {
               <span>Academic Year 2026 · Term 1 Active</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Welcome back, {studentUser?.name?.split(' ')[0] || 'Student'} 👋
+              Welcome back, {studentUser?.name?.split(' ')[0] || 'Student'}
             </h1>
             <p className="text-xs sm:text-sm text-purple-100/90 font-medium max-w-xl">
               {studentUser?.grade || 'Grade'} · {studentUser?.batch || 'Batch'} · You have <strong className="text-white underline decoration-emerald-400">{assignments.filter(a => !a.submission).length} assignments due</strong>.
@@ -251,7 +251,7 @@ export default function StudentDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">{String(courses.length).padStart(2, '0')}</div>
-            <div className="text-[11px] font-semibold text-violet-700 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-violet-700 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5" />
               <span>Active Curriculum Subjects</span>
             </div>
@@ -273,7 +273,7 @@ export default function StudentDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">{String(assignments.filter(a => !a.submission).length).padStart(2, '0')}</div>
-            <div className="text-[11px] font-semibold text-rose-600 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-rose-600 mt-1 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
               <span>Pending submissions</span>
             </div>
@@ -295,7 +295,7 @@ export default function StudentDashboardPage() {
           </div>
           <div className="mt-3">
             <div className="text-3xl font-black text-slate-900 tracking-tight">04</div>
-            <div className="text-[11px] font-semibold text-amber-600 mt-1 flex items-center gap-1">
+            <div className="text-[0.75rem] font-semibold text-amber-600 mt-1 flex items-center gap-1">
               <span>Next: Maths · Today 10:00</span>
             </div>
           </div>
@@ -317,7 +317,7 @@ export default function StudentDashboardPage() {
           <div className="mt-3">
             <div className="flex items-baseline justify-between">
               <div className="text-3xl font-black text-slate-900 tracking-tight">92%</div>
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+              <span className="text-[0.6875rem] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                 Excellent
               </span>
             </div>
@@ -399,7 +399,7 @@ export default function StudentDashboardPage() {
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">Deadline Radar</h2>
               </div>
-              <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+              <span className="text-[0.6875rem] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                 Action Required
               </span>
             </div>
@@ -422,14 +422,14 @@ export default function StudentDashboardPage() {
                     <div key={a.id} className="p-4 space-y-2 hover:bg-[#FAF8FE] transition-colors">
                       <div className="flex justify-between items-start">
                         <span className="font-bold text-slate-900 leading-snug">{a.title}</span>
-                        <span className="text-[10px] font-semibold text-slate-500 shrink-0 ml-2">{a.courseTitle}</span>
+                        <span className="text-[0.6875rem] font-semibold text-slate-500 shrink-0 ml-2">{a.courseTitle}</span>
                       </div>
                       <div className="flex items-center justify-between pt-1">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-slate-700">
                           <span>{urgency === 'red' ? '🔴' : urgency === 'yellow' ? '🟡' : '🟢'}</span>
                           <span>Due: {dueDate.toLocaleDateString()}</span>
                         </span>
-                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
+                        <span className="px-2 py-0.5 rounded-md text-[0.75rem] font-semibold bg-slate-100 text-slate-700">
                           {status}
                         </span>
                       </div>
@@ -443,8 +443,8 @@ export default function StudentDashboardPage() {
           {/* Monthly Class Card & Fee Badge */}
           <div className="card-premium p-5 space-y-3.5 bg-gradient-to-br from-[#241044] via-[#352052] to-[#4C1D95] text-white">
             <div className="flex items-center justify-between">
-              <span className="font-extrabold uppercase text-[10px] tracking-widest text-[#C4B5FD]">STUDENT CLASS PASS</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 font-bold text-[10px]">
+              <span className="font-extrabold uppercase text-[0.6875rem] tracking-widest text-[#C4B5FD]">STUDENT CLASS PASS</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 font-bold text-[0.6875rem]">
                 ACTIVE PASS
               </span>
             </div>
@@ -453,7 +453,7 @@ export default function StudentDashboardPage() {
               <div className="text-base font-black tracking-tight text-white mt-0.5">
                 {studentUser?.name || 'Student'} · {studentUser?.grade || 'Grade'}
               </div>
-              <div className="text-[11px] text-purple-200/80 font-mono mt-0.5">
+              <div className="text-[0.75rem] text-purple-200/80 font-mono mt-0.5">
                 ID: {studentUser?.studentId || 'N/A'} · {studentUser?.batch || 'Batch'}
               </div>
             </div>

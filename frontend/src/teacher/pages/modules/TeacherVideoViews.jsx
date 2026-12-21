@@ -284,7 +284,7 @@ export function TeacherLessonVideosView({ defaultCourseId = '' } = {}) {
                   </button>
                 )}
               </div>
-              {form.youtubeUrl.trim() && !extractYouTubeId(form.youtubeUrl) && <span className="text-rose-600 text-[11px]">This is not a valid YouTube link.</span>}
+              {form.youtubeUrl.trim() && !extractYouTubeId(form.youtubeUrl) && <span className="text-rose-600 text-[0.75rem]">This is not a valid YouTube link.</span>}
             </label>
             {preview && extractYouTubeId(form.youtubeUrl) && (
               <div className="md:col-span-2"><ProtectedYouTubePlayer urlOrId={form.youtubeUrl} title={form.title || 'Preview'} /></div>
@@ -296,7 +296,7 @@ export function TeacherLessonVideosView({ defaultCourseId = '' } = {}) {
             <label className="block">
               <span className="block font-semibold text-slate-600 mb-1">Max views per student</span>
               <input type="number" min="0" max="1000" value={form.maxViewsPerStudent} onChange={set('maxViewsPerStudent')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2" placeholder="Empty = unlimited (e.g. 2)" />
-              <span className="text-[11px] text-slate-500">Each press of Play counts as one view. After that the video locks for the student.</span>
+              <span className="text-[0.75rem] text-slate-500">Each press of Play counts as one view. After that the video locks for the student.</span>
             </label>
             <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
               <div className="md:col-span-2 font-semibold text-slate-700">Viewing time period (optional)</div>
@@ -308,7 +308,7 @@ export function TeacherLessonVideosView({ defaultCourseId = '' } = {}) {
                 <span className="block text-slate-600 mb-1">Watch until (locks automatically after this)</span>
                 <input type="datetime-local" value={form.accessEndAt} onChange={set('accessEndAt')} className="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white" />
               </label>
-              <div className="md:col-span-2 text-[11px] text-slate-500">Leave empty for no limit. For a special request from one student, ask the institute admin to unlock it for that student.</div>
+              <div className="md:col-span-2 text-[0.75rem] text-slate-500">Leave empty for no limit. For a special request from one student, ask the institute admin to unlock it for that student.</div>
             </div>
             <label className="block">
               <span className="block font-semibold text-slate-600 mb-1">Duration (minutes)</span>
@@ -373,7 +373,7 @@ export function TeacherLessonVideosView({ defaultCourseId = '' } = {}) {
                     {v.thumbnail && <img src={v.thumbnail} alt="" className="w-20 h-11 object-cover rounded" />}
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900">{v.order}. {v.title}</div>
-                      <div className="text-slate-500 truncate max-w-[220px]">{v.youtubeUrl}</div>
+                      <div className="text-slate-500 truncate max-w-[13.75rem]">{v.youtubeUrl}</div>
                     </div>
                   </div>
                 </td>
@@ -454,7 +454,7 @@ export function TeacherVideoMonitoringView({ defaultCourseId = '' } = {}) {
           <option value="">All courses</option>
           {courses.map((c) => <option key={c._id} value={c._id}>{c.title}</option>)}
         </select>
-        <select value={lessonId} onChange={(e) => setLessonId(e.target.value)} className="border border-slate-200 rounded-lg px-2.5 py-2 bg-white max-w-[240px]">
+        <select value={lessonId} onChange={(e) => setLessonId(e.target.value)} className="border border-slate-200 rounded-lg px-2.5 py-2 bg-white max-w-[15rem]">
           <option value="">All lessons</option>
           {lessonsForCourse.map((v) => <option key={v._id} value={v._id}>{v.title}</option>)}
         </select>

@@ -454,7 +454,7 @@ export default function AllUsersView() {
                     <td className="p-3.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-bold text-slate-900">{enrollment.studentId?.name || 'Student'}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${
                           enrollment.studentId?.studentMode === 'physical'
                             ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             : 'bg-sky-50 text-sky-700 border border-sky-200'
@@ -463,10 +463,10 @@ export default function AllUsersView() {
                         </span>
                       </div>
                       {enrollment.studentId?.school && (
-                        <div className="text-[11px] text-slate-500">{enrollment.studentId.school}</div>
+                        <div className="text-[0.75rem] text-slate-500">{enrollment.studentId.school}</div>
                       )}
                       {enrollment.studentId?.studentMode === 'physical' && (
-                        <div className="text-[10px] text-indigo-700 mt-0.5">
+                        <div className="text-[0.6875rem] text-indigo-700 mt-0.5">
                           Financials NOT managed in system (paid offline)
                         </div>
                       )}
@@ -477,7 +477,7 @@ export default function AllUsersView() {
                       </span>
                     </td>
                     <td className="p-3.5">
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[0.75rem] text-slate-500">
                         <div>{enrollment.studentId?.mobile || enrollment.studentId?.whatsappNumber || '—'}</div>
                         <div>{enrollment.studentId?.email || '—'}</div>
                       </div>
@@ -488,7 +488,7 @@ export default function AllUsersView() {
                       </div>
                     </td>
                     <td className="p-3.5">
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[0.75rem] text-slate-500">
                         {enrollment.courseId?.subjectId?.name || enrollment.courseId?.grade || enrollment.studentId?.grade || '—'}
                       </div>
                     </td>
@@ -496,7 +496,7 @@ export default function AllUsersView() {
                       {enrollment.createdAt ? new Date(enrollment.createdAt).toLocaleDateString() : '—'}
                     </td>
                     <td className="p-3.5">
-                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[10px] uppercase">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.6875rem] uppercase">
                         {enrollment.status || 'Pending'}
                       </span>
                     </td>
@@ -566,22 +566,22 @@ export default function AllUsersView() {
                   </td>
                   <td className="p-3.5 font-bold text-slate-900">{u.name}</td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[0.75rem]">
                       {u.role}
                     </span>
                   </td>
                   <td className="p-3.5 text-slate-500">{u.email}</td>
                   <td className="p-3.5">
                     {u.status === 'Active' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[0.75rem]">
                         Active
                       </span>
                     ) : u.status === 'Suspended' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[0.75rem]">
                         Suspended
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold text-[0.75rem]">
                         Pending
                       </span>
                     )}
@@ -835,8 +835,8 @@ export default function AllUsersView() {
             </div>
 
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-amber-800">
-              <p className="font-semibold text-[10px]">⚠️ Important:</p>
-              <p className="text-[10px]">After approval, the credentials will be displayed. Copy them before closing this modal.</p>
+              <p className="font-semibold text-[0.6875rem]">⚠️ Important:</p>
+              <p className="text-[0.6875rem]">After approval, the credentials will be displayed. Copy them before closing this modal.</p>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -864,7 +864,7 @@ export default function AllUsersView() {
             <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-500 uppercase tracking-wider">Student ID</div>
+                  <div className="text-[0.6875rem] text-slate-500 uppercase tracking-wider">Student ID</div>
                   <div className="font-mono font-bold text-emerald-700">{credentialsModal.studentId}</div>
                 </div>
                 <button type="button" onClick={() => copyToClipboard(credentialsModal.studentId)} className="p-2 bg-white border border-emerald-200 rounded hover:bg-emerald-100" title="Copy Student ID">
@@ -873,7 +873,7 @@ export default function AllUsersView() {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-500 uppercase tracking-wider">Temporary Password</div>
+                  <div className="text-[0.6875rem] text-slate-500 uppercase tracking-wider">Temporary Password</div>
                   <div className="font-mono font-bold text-emerald-700">{credentialsModal.password}</div>
                 </div>
                 <button type="button" onClick={() => copyToClipboard(credentialsModal.password)} className="p-2 bg-white border border-emerald-200 rounded hover:bg-emerald-100" title="Copy Password">
@@ -881,14 +881,14 @@ export default function AllUsersView() {
                 </button>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500 uppercase tracking-wider">Course</div>
+                <div className="text-[0.6875rem] text-slate-500 uppercase tracking-wider">Course</div>
                 <div className="font-semibold text-slate-700">{credentialsModal.courseName}</div>
               </div>
             </div>
 
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-amber-800">
-              <p className="font-semibold text-[10px]">⚠️ Warning:</p>
-              <p className="text-[10px]">Copy these credentials now. The password will not be displayed again after closing this modal.</p>
+              <p className="font-semibold text-[0.6875rem]">⚠️ Warning:</p>
+              <p className="text-[0.6875rem]">Copy these credentials now. The password will not be displayed again after closing this modal.</p>
             </div>
 
             <div className="flex gap-2 pt-2">

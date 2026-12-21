@@ -261,17 +261,17 @@ export default function FinanceDashboardView() {
                     {t.date ? new Date(t.date).toLocaleDateString() : '—'}
                   </td>
                   <td className="p-3.5 font-semibold text-slate-900">
-                    {t.title} {t.receipt ? <span className="text-[11px] font-mono text-indigo-600">({t.receipt})</span> : ''}
+                    {t.title} {t.receipt ? <span className="text-[0.75rem] font-mono text-indigo-600">({t.receipt})</span> : ''}
                   </td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.type === 'Income' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${t.type === 'Income' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                       {t.type}
                     </span>
                   </td>
                   <td className="p-3.5">{t.method}</td>
                   <td className="p-3.5 font-bold">LKR {t.amount.toLocaleString()}</td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold ${t.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
                       {t.status}
                     </span>
                   </td>

@@ -304,7 +304,7 @@ export default function SubjectsView() {
             {allStreams.map((st) => <option key={st} value={st}>{st}</option>)}
           </select>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[11px]">
+        <div className="flex flex-wrap gap-1.5 text-[0.75rem]">
           <button
             type="button"
             onClick={() => { setGradeFilter('All'); setStreamFilter('All'); }}
@@ -349,15 +349,15 @@ export default function SubjectsView() {
                 <tr key={s._id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="p-3.5">
                     <div className="font-bold text-slate-900">{s.name}</div>
-                    {s.description && <div className="text-[11px] text-slate-500 line-clamp-1">{s.description}</div>}
+                    {s.description && <div className="text-[0.75rem] text-slate-500 line-clamp-1">{s.description}</div>}
                   </td>
                   <td className="p-3.5">
                     <div className="flex flex-wrap gap-1 items-center">
-                      <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 font-semibold text-[0.75rem]">
                         {s.grade || '—'}
                       </span>
                       {getSubjectStreams(s).map((st) => (
-                        <span key={st} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[11px]">
+                        <span key={st} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-[0.75rem]">
                           {st}
                         </span>
                       ))}
@@ -372,7 +372,7 @@ export default function SubjectsView() {
                   <td className="p-3.5">{s.medium || 'Sinhala'}</td>
                   <td className="p-3.5 font-semibold">{Number(s.monthlyFee || s.price || 0) > 0 ? `Rs. ${Number(s.monthlyFee || s.price).toLocaleString()}` : 'Free'}</td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full font-semibold text-[10px] capitalize ${
+                    <span className={`px-2 py-0.5 rounded-full font-semibold text-[0.6875rem] capitalize ${
                       s.status === 'inactive' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
                     }`}>
                       {s.status || 'active'}
@@ -467,9 +467,9 @@ export default function SubjectsView() {
               <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block font-semibold text-blue-900">
-                    A/L Subject Stream(s) * <span className="font-normal text-[11px] text-blue-700">(select one or more)</span>
+                    A/L Subject Stream(s) * <span className="font-normal text-[0.75rem] text-blue-700">(select one or more)</span>
                   </label>
-                  <div className="flex items-center gap-2 text-[10.5px]">
+                  <div className="flex items-center gap-2 text-[0.75rem]">
                     <button
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, streams: [...allStreams] }))}
@@ -494,7 +494,7 @@ export default function SubjectsView() {
                         key={st}
                         type="button"
                         onClick={() => toggleStream(st)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-full text-[0.75rem] font-semibold border transition-colors cursor-pointer ${
                           selected
                             ? 'bg-blue-600 text-white border-blue-600'
                             : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
@@ -549,7 +549,7 @@ export default function SubjectsView() {
                 })}
               </select>
               {teachers.length === 0 && (
-                <p className="text-[11px] text-amber-700 mt-1">No teachers found. Create a teacher under User Management › Teacher Management first.</p>
+                <p className="text-[0.75rem] text-amber-700 mt-1">No teachers found. Create a teacher under User Management › Teacher Management first.</p>
               )}
             </div>
 

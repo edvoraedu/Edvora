@@ -80,7 +80,7 @@ export default function StudentTopbar({ onToggleSidebar, onOpenMobile, breadcrum
             </div>
             <div className="hidden lg:block text-left">
               <div className="text-xs font-semibold text-slate-800 leading-tight">{studentName}</div>
-              <div className="text-[10px] text-slate-400">{studentCode}</div>
+              <div className="text-[0.6875rem] text-slate-400">{studentCode}</div>
             </div>
           </button>
           <button

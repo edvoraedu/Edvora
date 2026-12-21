@@ -109,7 +109,7 @@ export default function NotificationsView() {
                     </span>
                   </td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[0.75rem]">
                       {n.audience}
                     </span>
                   </td>
