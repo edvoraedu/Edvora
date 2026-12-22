@@ -79,9 +79,12 @@ const studentSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
+  // Cloudinary address, or a small JPEG data URL when Cloudinary is not set up. Left out of queries unless asked for with +profileImage,
+  // which keeps student lists light.
   profileImage: {
     type: String,
-    default: ''
+    default: '',
+    select: false
   },
   // 2. Parent / Guardian Details
   guardianName: {

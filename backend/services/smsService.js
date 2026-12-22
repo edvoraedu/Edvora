@@ -158,6 +158,73 @@ export const sendSMS = async (mobileNumber, message) => {
 };
 
 /**
+ * Format a phone number as +<country code><number> for the SMS API.
+ * Returns null when it cannot be a real number.
+ */
+export const toSmsContact = (mobileNumber) => {
+  let digits = String(mobileNumber || '').replace(/\D/g, '').replace(/^00/, '');
+  if (digits.startsWith('0')) digits = '94' + digits.substring(1);
+  else if (digits.length === 9) digits = '94' + digits;
+  const valid = digits.startsWith('94') ? /^94\d{9}$/ : /^[1-9]\d{9,14}$/;
+  return valid.test(digits) ? '+' + digits : null;
+};
+
+const BULK_BATCH_SIZE = 100;
+const BULK_TIMEOUT_MS = 30000;
+
+const postBulkBatch = async (contacts, message) => {
+  try {
+    const res = await fetch(`${SMS_LENZ_CONFIG.baseUrl}/send-bulk-sms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        user_id: SMS_LENZ_CONFIG.userId,
+        api_key: SMS_LENZ_CONFIG.apiKey,
+        sender_id: SMS_LENZ_CONFIG.senderId,
+        contacts,
+        message
+      }),
+      signal: AbortSignal.timeout(BULK_TIMEOUT_MS)
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.success === true) return { success: true };
+    return { success: false, error: data?.message || `HTTP ${res.status}` };
+  } catch (error) {
+    return { success: false, error: error.message || 'Failed to send SMS' };
+  }
+};
+
+/**
+ * Send one message to any number of phones, in batches.
+ * A failed batch is not retried: it may have been delivered, and a retry
+ * would charge and message the same students twice.
+ * @returns {Promise<{targeted: number, sent: number, failed: number}>}
+ */
+export const sendBulkSMS = async (mobileNumbers, message) => {
+  const contacts = new Set();
+  const invalid = new Set();
+  for (const raw of mobileNumbers) {
+    const contact = toSmsContact(raw);
+    if (contact) contacts.add(contact);
+    else invalid.add(String(raw));
+  }
+  const list = [...contacts];
+  let sent = 0;
+  let failed = invalid.size;
+  for (let i = 0; i < list.length; i += BULK_BATCH_SIZE) {
+    const batch = list.slice(i, i + BULK_BATCH_SIZE);
+    const result = await postBulkBatch(batch, message);
+    if (result.success) {
+      sent += batch.length;
+    } else {
+      failed += batch.length;
+      console.error(`[Bulk SMS] batch of ${batch.length} failed: ${result.error}`);
+    }
+  }
+  return { targeted: list.length + invalid.size, sent, failed };
+};
+
+/**
  * Send SMS when student attempts a class
  * @param {Object} student - Student object with mobile number
  * @param {Object} classInstance - Class object with subject information, date, and time

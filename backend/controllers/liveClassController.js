@@ -126,7 +126,7 @@ export const createLiveClass = async (req, res) => {
     const lc = new LiveClass({ teacherId: req.user._id, courseId: course._id });
     applyFields(lc, req.body, { creating: true });
     await lc.save();
-    const when = new Date(lc.startAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    const when = new Date(lc.startAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' });
     const topicPart = lc.topic ? `${lc.topic} - ` : '';
     const smsMsg = `Edvora Live Class: ${topicPart}${lc.title} (${course.title}) on ${when}. Join inside your Student Portal.`;
     const sms = await notifyCourseStudentsBySms(course._id, smsMsg);
@@ -186,7 +186,8 @@ const studentCourseIds = async (studentId) => {
         name: { $in: subNames.map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) }
       }).select('_id').lean();
       if (matchedSubs.length) or.push({ subjectId: { $in: matchedSubs.map((s) => s._id) } });
-      subNames.forEach((n) => or.push({ title: new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }));
+      // Whole words only, so a short name like "IT" does not match "Literature"
+      subNames.forEach((n) => or.push({ title: new RegExp(`(^|[^a-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`, 'i') }));
     }
     if (or.length) {
       const extraCourses = await Course.find({ $or: or, status: { $ne: 'archived' } }).select('_id').lean();

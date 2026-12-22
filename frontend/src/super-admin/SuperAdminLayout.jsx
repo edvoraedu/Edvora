@@ -59,7 +59,7 @@ export default function SuperAdminLayout() {
           onCloseMobile={() => setMobileOpen(false)}
         />
       <div
-        className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${
+        className={`flex-1 min-w-0 flex flex-col transition-all duration-200 min-h-screen ${
           collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'
         }`}
       >

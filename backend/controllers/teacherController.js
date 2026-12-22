@@ -11,7 +11,7 @@ import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
 import Class from '../models/Class.js';
 import Payment from '../models/Payment.js';
-import { uploadToS3 } from '../services/s3Service.js';
+import { deleteImage, saveImage } from '../services/imageStorageService.js';
 
 const ALLOWED_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 
@@ -1310,9 +1310,11 @@ export const uploadMyTeacherProfileImage = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Teacher profile not found' });
     }
 
-    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const imageUrl = await saveImage(req.file);
+    const oldImage = teacher.profileImage;
     teacher.profileImage = imageUrl;
     await teacher.save();
+    await deleteImage(oldImage);
 
     res.status(200).json({
       success: true,
@@ -1323,7 +1325,7 @@ export const uploadMyTeacherProfileImage = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 500).json({ success: false, message: error.message });
   }
 };
 
@@ -1332,7 +1334,7 @@ export const uploadCourseCoverImage = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'Please select a cover image' });
     }
-    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const imageUrl = await saveImage(req.file);
     if (req.params.id) {
       const course = await Course.findOne({ _id: req.params.id, teacherId: req.user._id });
       if (!course) {
@@ -1344,7 +1346,7 @@ export const uploadCourseCoverImage = async (req, res) => {
     }
     res.status(200).json({ success: true, message: 'Cover photo uploaded', data: { thumbnail: imageUrl } });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 500).json({ success: false, message: error.message });
   }
 };
 

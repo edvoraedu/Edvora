@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Edit, KeyRound, X, CheckCircle2, Copy, MessageSquare, Wand2, Power, BookOpen, Users } from 'lucide-react';
+import { Plus, Search, Edit, KeyRound, X, CheckCircle2, Copy, MessageSquare, Wand2, Power, BookOpen, Users, Landmark } from 'lucide-react';
 import { staffApi } from '../../utils/videoApi';
 import API_CONFIG from '../../config/api';
+import TeacherBankAccountsModal from './TeacherBankAccountsModal';
 
 const GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 const DEFAULT_AL_STREAMS = ['Physical Science', 'Biological Science', 'Commerce', 'Arts', 'Technology', 'Common'];
@@ -472,6 +473,7 @@ export default function TeacherAccountsView() {
   const [error, setError] = useState('');
   const [formState, setFormState] = useState(null); // { initial, editing }
   const [credentials, setCredentials] = useState(null);
+  const [bankTeacher, setBankTeacher] = useState(null);
   const [busyId, setBusyId] = useState('');
   const [subjectCatalog, setSubjectCatalog] = useState([]);
   const [streamOptions, setStreamOptions] = useState(DEFAULT_AL_STREAMS);
@@ -681,6 +683,7 @@ export default function TeacherAccountsView() {
                   </td>
                   <td className="p-3 text-right whitespace-nowrap">
                     <button type="button" onClick={() => openEdit(t)} className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded" title="Edit"><Edit className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => setBankTeacher(t)} className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded inline-flex items-center gap-1" title="Bank accounts" aria-label={`Bank accounts (${t.bankAccountCount || 0})`}><Landmark className="w-3.5 h-3.5" />{t.bankAccountCount > 0 && <span className="text-[0.75rem] font-semibold">{t.bankAccountCount}</span>}</button>
                     <button type="button" disabled={busyId === t.id} onClick={() => resetPassword(t)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded disabled:opacity-40" title="New password"><KeyRound className="w-3.5 h-3.5" /></button>
                     <button type="button" disabled={busyId === t.id} onClick={() => toggleStatus(t)} className={`p-1.5 rounded disabled:opacity-40 ${t.status === 'active' ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50'}`} title={t.status === 'active' ? 'Block login' : 'Activate login'}><Power className="w-3.5 h-3.5" /></button>
                   </td>
@@ -698,6 +701,7 @@ export default function TeacherAccountsView() {
       </div>
 
       {formState && <TeacherForm initial={formState.initial} editing={formState.editing} subjectCatalog={subjectCatalog} streamOptions={streamOptions} onClose={() => setFormState(null)} onSaved={onSaved} />}
+      {bankTeacher && <TeacherBankAccountsModal teacher={bankTeacher} onClose={() => setBankTeacher(null)} onSaved={() => { setBankTeacher(null); load(); }} />}
       {credentials && <CredentialsModal result={credentials} smsConfigured={smsConfigured} onClose={() => setCredentials(null)} onSent={load} />}
     </div>
   );

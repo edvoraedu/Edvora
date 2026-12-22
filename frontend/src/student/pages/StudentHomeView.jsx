@@ -56,13 +56,14 @@ export default function StudentHomeView() {
           <div className="text-xl font-bold">{student.name || (si ? 'ශිෂ්‍යයා' : 'Student')}</div>
           <div className="mt-1 opacity-80">{si ? 'අද දිනයේත් හොඳින් ඉගෙන ගනිමු.' : 'Ready to continue learning today?'}</div>
         </div>
-        <div className="bg-white/15 rounded-xl px-4 py-3 flex items-center gap-3">
+        <Link to="/student/account/profile" className="bg-white/15 hover:bg-white/25 transition-colors rounded-xl px-4 py-3 flex items-center gap-3">
           <IdCard className="w-6 h-6" />
           <div>
             <div className="text-[0.75rem] opacity-80">{si ? 'ශිෂ්‍ය අංකය (Student ID)' : 'Student ID'}</div>
             <div className="font-mono font-bold text-base">{student.studentId || '-'}</div>
+            <div className="text-[0.75rem] underline underline-offset-2">{si ? 'මගේ හැඳුනුම්පත බලන්න' : 'View my ID card'}</div>
           </div>
-        </div>
+        </Link>
       </div>
 
       {liveNow.length > 0 && (

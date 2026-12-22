@@ -4,7 +4,7 @@ import GradeSubject from '../models/GradeSubject.js';
 import Subject from '../models/Subject.js';
 import Employee from '../models/Employee.js';
 import Course from '../models/Course.js';
-import { uploadToS3 } from '../services/s3Service.js';
+import { saveImage } from '../services/imageStorageService.js';
 
 // ============================================================================
 // Academic Management: grades, subjects per grade, and teacher allocation.
@@ -309,7 +309,7 @@ export const uploadGradeSubjectCover = async (req, res) => {
     const subject = await GradeSubject.findById(req.params.id);
     if (!subject) return fail(res, 404, 'Subject not found');
 
-    const imageUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const imageUrl = await saveImage(req.file);
     subject.thumbnail = imageUrl;
     await subject.save();
 
@@ -322,7 +322,7 @@ export const uploadGradeSubjectCover = async (req, res) => {
 
     res.json({ success: true, message: 'Cover photo updated', data: { thumbnail: imageUrl, subject } });
   } catch (error) {
-    fail(res, 500, error.message);
+    fail(res, error.status || 500, error.message);
   }
 };
 

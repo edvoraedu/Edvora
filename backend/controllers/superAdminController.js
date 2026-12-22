@@ -13,7 +13,6 @@ import Settings from '../models/Settings.js';
 import AuditLog from '../models/AuditLog.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 const MONTHS = [
@@ -320,7 +319,7 @@ export const updateAdminAccount = async (req, res) => {
     if (status && ['active', 'inactive'].includes(status)) admin.status = status;
     if (phone !== undefined) admin.phone = phone.trim();
     if (password && password.length >= 6) {
-      admin.password = await bcrypt.hash(password, 10);
+      admin.password = password; // hashed by the Admin pre-save hook
     }
 
     await admin.save();
@@ -651,8 +650,9 @@ export const approveEnrollment = async (req, res) => {
 export const listClassesForEnrollment = async (req, res) => {
   try {
     const courses = await Course.find({ status: { $ne: 'archived' } })
-      .select('title grade stream streams medium classType status subjectId enrolledStudents enrollmentLimit')
+      .select('title grade stream streams medium classType status subjectId teacherId batchYear enrolledStudents enrollmentLimit')
       .populate('subjectId', 'name')
+      .populate('teacherId', 'name')
       .sort({ grade: 1, title: 1 });
 
     res.status(200).json({
@@ -667,6 +667,8 @@ export const listClassesForEnrollment = async (req, res) => {
         classType: c.classType || '',
         status: c.status,
         subject: c.subjectId?.name || '',
+        teacher: c.teacherId?.name || '',
+        batchYear: c.batchYear || '',
         enrolledCount: (c.enrolledStudents || []).length,
         enrollmentLimit: c.enrollmentLimit || null
       }))

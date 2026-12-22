@@ -52,7 +52,7 @@ import {
 } from '../controllers/liveClassController.js';
 import { getMyAllocatedSubjects } from '../controllers/academicController.js';
 import { listAcademicYears } from '../controllers/adminInsightsController.js';
-import { uploadToS3 } from '../services/s3Service.js';
+import { saveImage } from '../services/imageStorageService.js';
 import { getTeacherMainTopicsList } from '../services/classNotificationService.js';
 import {
   getLessonBuilder,
@@ -120,7 +120,7 @@ router.post('/materials/upload', (req, res, next) => {
 }, async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'Please attach a file.' });
-    const url = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const url = await saveImage(req.file);
     res.status(201).json({
       success: true,
       data: {
@@ -132,7 +132,7 @@ router.post('/materials/upload', (req, res, next) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message || 'Upload failed' });
+    res.status(error.status || 500).json({ success: false, message: error.message || 'Upload failed' });
   }
 });
 

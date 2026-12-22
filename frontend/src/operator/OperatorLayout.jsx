@@ -199,7 +199,7 @@ export default function OperatorLayout() {
       )}
 
       {/* Main Column */}
-      <div className={`flex-1 flex flex-col transition-all duration-200 min-h-screen ${collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'}`}>
+      <div className={`flex-1 min-w-0 flex flex-col transition-all duration-200 min-h-screen ${collapsed ? 'md:pl-20' : 'md:pl-[16.25rem]'}`}>
         <header className="h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button

@@ -7,6 +7,7 @@ import '../models/Grade.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
 import AuditLog from '../models/AuditLog.js';
+import TeacherBankAccount from '../models/TeacherBankAccount.js';
 import { sendSMS, isSmsConfigured } from '../services/smsService.js';
 
 // ============================================================================
@@ -188,7 +189,8 @@ const shape = (t, stats = {}) => ({
   lastLoginAt: t.lastLoginAt || null,
   createdAt: t.createdAt,
   courseCount: stats.courseCount || 0,
-  studentCount: stats.studentCount || 0
+  studentCount: stats.studentCount || 0,
+  bankAccountCount: stats.bankAccountCount || 0
 });
 
 // @route GET /api/super-admin/teacher-accounts
@@ -230,6 +232,10 @@ export const listTeacherAccounts = async (req, res) => {
       if (k && stats.has(k)) stats.get(k).students.add(String(e.studentId));
     }
 
+    // Only the count goes to the list; a failure here must not hide the teachers
+    const bankDocs = await TeacherBankAccount.find({ teacherId: { $in: ids } }).lean().catch(() => []);
+    const bankCounts = new Map(bankDocs.map((d) => [String(d.teacherId), (d.accounts || []).length]));
+
     const counts = await Employee.aggregate([
       { $match: TEACHER_ROLE },
       { $group: { _id: '$status', n: { $sum: 1 } } }
@@ -241,7 +247,7 @@ export const listTeacherAccounts = async (req, res) => {
       success: true,
       data: teachers.map((t) => {
         const s = stats.get(String(t._id));
-        return shape(t, { courseCount: s?.courseCount, studentCount: s?.students.size });
+        return shape(t, { courseCount: s?.courseCount, studentCount: s?.students.size, bankAccountCount: bankCounts.get(String(t._id)) });
       }),
       statusCounts,
       smsConfigured: isSmsConfigured()

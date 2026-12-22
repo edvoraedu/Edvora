@@ -56,6 +56,7 @@ Add these in the app's environment variables screen (see `.env.example`):
 | `MONGO_URI` | only when `DB_DRIVER=mongo` |
 | `JWT_SECRET` | a long random string (32+ characters) |
 | `CORS_ORIGINS` | `https://edvora.lk,https://www.edvora.lk` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | from Cloudinary > Settings > API Keys; stores images and payment slips |
 | `AWS_*` | only if you use S3 for uploads |
 
 Do not set `PORT`; Hostinger provides it.
@@ -74,6 +75,6 @@ Turn on the free SSL certificate for `edvora.lk` in hPanel if it isn't on alread
 and point `www.edvora.lk` to the same site.
 
 ## Notes
-- Uploaded files are saved to `backend/uploads` when S3 is not configured. On Hostinger
-  that folder can be reset by a redeploy, so set up S3 for anything students upload.
+- Images and payment slips are saved in Cloudinary. Other teacher files (PDF, Word, ...) still go
+  to `backend/uploads` when S3 is not configured, and a Hostinger redeploy can clear that folder.
 - Local development still works as before: `npm run dev:backend` and `npm run dev:frontend`.

@@ -14,7 +14,7 @@ export default function PublicShell({ children }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">
             <img src={edvoraLogo} alt="Edvora" className="h-9 w-9 object-contain" />
-            <span className="text-xl font-extrabold text-slate-900">Edvora</span>
+            <span className="hidden sm:inline text-xl font-extrabold text-slate-900">Edvora</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
             <Link to="/" className="hover:text-blue-600">{t('nav.home', 'Home')}</Link>
@@ -24,7 +24,7 @@ export default function PublicShell({ children }) {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <LanguageToggle variant="light" />
-            <Link to="/student/login" className="px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 rounded-lg">{t('nav.signIn', 'Sign In')}</Link>
+            <Link to="/student/login" className="px-3 sm:px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 rounded-lg whitespace-nowrap">{t('nav.signIn', 'Sign In')}</Link>
             <Link to="/student/register" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">{t('nav.register', 'Register')}</Link>
           </div>
         </div>

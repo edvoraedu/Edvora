@@ -133,6 +133,7 @@ app.use('/api', (req, res) => {
 });
 
 // Locally stored uploads (used when S3 is not configured) + repo-level uploads/teachers
+app.use('/uploads/slips', (req, res) => res.sendStatus(404)); // payment slips are private
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 

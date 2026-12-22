@@ -6,6 +6,8 @@ import {
   listPaymentSlipsAdmin,
   approvePaymentSlipAdmin,
   rejectPaymentSlipAdmin,
+  viewMyPaymentSlip,
+  viewPaymentSlipAdmin,
 } from '../controllers/paymentSlipController.js';
 import {
   studentAuthSignup,
@@ -87,6 +89,7 @@ router.delete('/finance/expenses/:id', protect, deleteExpenseAdmin);
 
 // Admin Payment Slip Approvals (Registration Fee + Monthly Subject Fees)
 router.get('/finance/slips', protect, listPaymentSlipsAdmin);
+router.get('/finance/slips/:id/file', protect, viewPaymentSlipAdmin);
 router.put('/finance/slips/:id/approve', protect, approvePaymentSlipAdmin);
 router.put('/finance/slips/:id/reject', protect, rejectPaymentSlipAdmin);
 
@@ -103,6 +106,7 @@ router.post('/reset-id-card', protectStudent, resetStudentIdCard);
 
 // Student My Payments & Slip Upload
 router.get('/payments/my-status', protectStudent, getMyPaymentStatus);
+router.get('/payments/:id/slip', protectStudent, viewMyPaymentSlip);
 router.post('/payments/upload-slip', protectStudent, (req, res, next) => {
   slipUpload.single('slip')(req, res, (err) => {
     if (err) {

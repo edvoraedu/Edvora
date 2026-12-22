@@ -1,9 +1,6 @@
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
 import GradeSubject from '../models/GradeSubject.js';
@@ -18,6 +15,9 @@ import VideoSession from '../models/VideoSession.js';
 import { syncTeacherCommissions } from '../services/commissionService.js';
 import { recordStudentIdCardIncome } from '../services/idCardIncomeSync.js';
 import { getTeacherScope, getTeacherSubjectIds, getTeacherSubjectNames } from '../utils/teacherPermission.js';
+import { canonicalStream, resolveRegistrationSubjects } from '../utils/registrationSubjects.js';
+import { studentVerifyUrl } from '../utils/studentIdVerification.js';
+import { deleteImage, isCloudinaryConfigured, saveImage } from '../services/imageStorageService.js';
 
 const generateStudentToken = (id, sessionId = '') => jwt.sign(
   { id, userType: 'student', ...(sessionId ? { sid: sessionId } : {}) },
@@ -51,8 +51,6 @@ const getStudentClientIp = (req) => {
   return String(raw).split(',')[0].trim().slice(0, 80);
 };
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export const generateEdvoraStudentId = async () => {
   const existingStudents = await Student.find({
@@ -89,6 +87,9 @@ const getStudentProfileData = (student) => ({
   stream: student.stream || '',
   medium: student.medium || '',
   status: student.status || 'Active',
+  registrationStatus: student.registrationStatus || '',
+  approvedAt: student.approvedAt || null,
+  verifyUrl: student.registrationStatus === 'Active' ? studentVerifyUrl(student._id) : '',
   createdAt: student.createdAt || null,
   guardianName: student.guardianName || '',
   guardianRelationship: student.guardianRelationship || '',
@@ -125,6 +126,7 @@ const getStudentProfileData = (student) => ({
 export const getStudentProfile = async (req, res) => {
   try {
     const student = await Student.findById(req.student._id)
+      .select('+profileImage')
       .populate('subjects', 'name category price description duration image')
       .populate('subjectPrices.subjectId', 'name price');
 
@@ -151,7 +153,7 @@ export const getStudentProfile = async (req, res) => {
 
 export const updateStudentProfile = async (req, res) => {
   try {
-    const student = await Student.findById(req.student._id).select('+password');
+    const student = await Student.findById(req.student._id).select('+password +profileImage');
 
     if (!student) {
       return res.status(404).json({
@@ -237,16 +239,25 @@ export const updateStudentProfile = async (req, res) => {
   }
 };
 
+// @route   POST /api/students/me/profile-image
+// @body    { image }  a JPEG data URL, already cropped and shrunk by the browser
+// The column holds 64 KB, so anything bigger is refused.
+const MAX_PROFILE_IMAGE_CHARS = 60000;
+
 export const uploadStudentProfileImage = async (req, res) => {
   try {
-    if (!req.file) {
+    const image = typeof req.body?.image === 'string' ? req.body.image : '';
+    const base64 = image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/)?.[1] || '';
+    const bytes = Buffer.from(base64, 'base64');
+    const isJpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    if (!isJpeg || image.length > MAX_PROFILE_IMAGE_CHARS) {
       return res.status(400).json({
         success: false,
-        message: 'No image file provided'
+        message: 'This photo could not be used. Please choose another one.'
       });
     }
 
-    const student = await Student.findById(req.student._id);
+    const student = await Student.findById(req.student._id).select('+profileImage');
 
     if (!student) {
       return res.status(404).json({
@@ -255,26 +266,23 @@ export const uploadStudentProfileImage = async (req, res) => {
       });
     }
 
-    if (student.profileImage && student.profileImage.startsWith('/uploads/')) {
-      const oldPath = path.join(__dirname, '..', student.profileImage);
-      if (fs.existsSync(oldPath)) {
-        fs.unlinkSync(oldPath);
-      }
-    }
-
-    student.profileImage = `/uploads/${req.file.filename}`;
+    // The small JPEG itself goes in the database only when Cloudinary is not set up
+    const oldImage = student.profileImage;
+    student.profileImage = isCloudinaryConfigured()
+      ? await saveImage({ buffer: bytes, mimetype: 'image/jpeg' })
+      : image;
     await student.save();
+    await deleteImage(oldImage);
 
     res.status(200).json({
       success: true,
       message: 'Profile picture updated successfully',
       data: {
-        profileImage: student.profileImage,
         user: getStudentProfileData(student)
       }
     });
   } catch (error) {
-    res.status(500).json({
+    res.status(error.status || 500).json({
       success: false,
       message: error.message
     });
@@ -1274,6 +1282,19 @@ export const studentAuthSignup = async (req, res) => {
     let resolvedSubjectNames = Array.isArray(selectedSubjectNames)
       ? selectedSubjectNames.map((n) => String(n || '').trim()).filter(Boolean)
       : [];
+    // The registration form sends subject names only (no teacher). Keep just the subjects
+    // offered for this student's grade and stream.
+    if (resolvedSubjectNames.length > 0 && !rawSubjectIds.length && !rawTeacherIds.length && !rawClassIds.length) {
+      const resolved = await resolveRegistrationSubjects({ grade, stream, names: resolvedSubjectNames });
+      if (resolved.names.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please select subjects that belong to your grade and stream.'
+        });
+      }
+      resolvedSubjectNames = resolved.names;
+      resolvedSubjectIds = resolved.subjectIds;
+    }
     let resolvedTeacherNames = [];
     let resolvedSubjectPrices = [];
     let resolvedTotalPrice = 0;
@@ -1361,7 +1382,7 @@ export const studentAuthSignup = async (req, res) => {
       if (whatsappNumber?.trim()) student.whatsappNumber = whatsappNumber.trim();
       if (school?.trim()) student.school = school.trim();
       if (grade?.trim()) student.grade = grade.trim();
-      if (stream?.trim()) student.stream = stream.trim();
+      if (stream?.trim()) student.stream = canonicalStream(stream);
       if (medium?.trim()) student.medium = medium.trim();
       if (guardianName?.trim()) student.guardianName = guardianName.trim();
       if (guardianContact?.trim()) student.guardianTelephone = guardianContact.trim();
@@ -1473,7 +1494,7 @@ export const studentAuthSignup = async (req, res) => {
       whatsappNumber: whatsappNumber?.trim() || '',
       school: school?.trim() || '',
       grade: grade?.trim() || '',
-      stream: stream?.trim() || '',
+      stream: canonicalStream(stream),
       medium: medium?.trim() || '',
       guardianName: guardianName?.trim() || '',
       guardianTelephone: guardianContact?.trim() || '',

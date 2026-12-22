@@ -145,6 +145,7 @@ const SITE_OPERATOR_ALLOWLIST = [
   ['POST', '/api/super-admin/enrollments/manual'],
   // Payments
   ['GET', '/api/students/finance/slips'],
+  ['GET', `/api/students/finance/slips/${OBJECT_ID}/file`],
   ['PUT', `/api/students/finance/slips/${OBJECT_ID}/approve`],
   ['PUT', `/api/students/finance/slips/${OBJECT_ID}/reject`],
   ['GET', '/api/students/finance/payments'],
@@ -198,23 +199,10 @@ export const protect = async (req, res, next) => {
       }
 
       if (!user) {
-        // Fallback support for emergency / offline Super Admin accounts
-        if (decoded.id === '65f0123456789abcdef01234' || decoded.role === 'super_admin') {
-          user = {
-            _id: decoded.id || '65f0123456789abcdef01234',
-            name: 'Super Admin Executive',
-            email: 'edvoraeduofficial@gmail.com',
-            role: 'super_admin',
-            status: 'active',
-            type: 'admin'
-          };
-          userType = 'admin';
-        } else {
-          return res.status(401).json({
-            success: false,
-            message: 'Not authorized, user not found'
-          });
-        }
+        return res.status(401).json({
+          success: false,
+          message: 'Not authorized, user not found'
+        });
       }
 
       // Check if user is active

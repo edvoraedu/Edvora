@@ -1,7 +1,7 @@
 import Payment from '../models/Payment.js';
 import Student from '../models/Student.js';
 import Subject from '../models/Subject.js';
-import { uploadToS3 } from '../services/s3Service.js';
+import { readSlip, saveSlip } from '../services/imageStorageService.js';
 import {
   currentBillingMonth,
   monthNameFromKey,
@@ -90,7 +90,7 @@ export const uploadStudentPaymentSlip = async (req, res) => {
       }
     }
 
-    const slipUrl = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const slipUrl = await saveSlip(req.file);
     const receiptNumber = `SLIP-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
 
     const payment = await Payment.create({
@@ -124,8 +124,38 @@ export const uploadStudentPaymentSlip = async (req, res) => {
       data: payment,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.status || 500).json({ success: false, message: error.message });
   }
+};
+
+const sendSlip = async (res, query) => {
+  try {
+    const payment = await Payment.findOne(query).select('slipUrl').lean();
+    if (!payment?.slipUrl) {
+      return res.status(404).json({ success: false, message: 'Payment slip not found' });
+    }
+    const { buffer, contentType } = await readSlip(payment.slipUrl);
+    res.set({ 'Content-Type': contentType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.send(buffer);
+  } catch (error) {
+    if (!error.status) console.error('Slip view error:', error.message);
+    res.status(error.status || 500).json({ success: false, message: error.status ? error.message : 'The slip could not be opened.' });
+  }
+};
+
+// @desc    Student opens one of their own slips
+// @route   GET /api/students/payments/:id/slip
+// @access  Private (Student)
+export const viewMyPaymentSlip = (req, res) => sendSlip(res, { _id: req.params.id, studentId: req.student._id });
+
+// @desc    Admin or site operator opens a slip
+// @route   GET /api/students/finance/slips/:id/file
+// @access  Private (Admin)
+export const viewPaymentSlipAdmin = (req, res) => {
+  if (req.userType !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Access denied.' });
+  }
+  return sendSlip(res, { _id: req.params.id });
 };
 
 // ==================== SUPER ADMIN: PAYMENT SLIP APPROVAL QUEUE ====================

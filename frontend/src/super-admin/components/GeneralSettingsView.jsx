@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Coins, KeyRound, Save, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { staffApi } from '../../utils/videoApi';
 
 const GENERAL_KEY = 'edvora_general_settings';
 const CURRENCY_KEY = 'edvora_currency_settings';
@@ -36,6 +37,7 @@ export default function GeneralSettingsView() {
     confirmPassword: '',
   });
   const [showPw, setShowPw] = useState(false);
+  const [savingPw, setSavingPw] = useState(false);
 
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -66,7 +68,7 @@ export default function GeneralSettingsView() {
     showNotice('Currency settings saved successfully.');
   };
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     if (!pwForm.currentPassword || !pwForm.newPassword || !pwForm.confirmPassword) {
@@ -81,8 +83,19 @@ export default function GeneralSettingsView() {
       setErrorMsg('New password and confirmation do not match.');
       return;
     }
-    setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    showNotice('Super Admin password updated successfully.');
+    setSavingPw(true);
+    try {
+      await staffApi('/admin/auth/change-password', {
+        method: 'PUT',
+        body: { currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword },
+      });
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showNotice('Super Admin password updated successfully.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not update the password.');
+    } finally {
+      setSavingPw(false);
+    }
   };
 
   return (
@@ -276,9 +289,10 @@ export default function GeneralSettingsView() {
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+            disabled={savingPw}
+            className="disabled:opacity-60 px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
           >
-            <KeyRound className="w-3.5 h-3.5" /> Update Password
+            <KeyRound className="w-3.5 h-3.5" /> {savingPw ? 'Updating...' : 'Update Password'}
           </button>
         </div>
       </form>

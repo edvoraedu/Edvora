@@ -39,7 +39,7 @@ export default function TeacherProfilePage() {
   const bio = si
     ? (teacher?.bioSinhala || teacher?.bio || '')
     : (teacher?.bio || teacher?.bioSinhala || '');
-  const avatarImg = getImageUrl(teacher?.profileImage);
+  const avatarImg = getImageUrl(teacher?.profileImage, 600);
   const subjectNames = Array.isArray(teacher?.subjectNames)
     ? teacher.subjectNames
     : (teacher?.subjects || []).map((s) => s.name || s).filter(Boolean);
@@ -187,7 +187,7 @@ export default function TeacherProfilePage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {courses.map((c) => {
-                  const coverUrl = getImageUrl(c.thumbnail);
+                  const coverUrl = getImageUrl(c.thumbnail, 800);
                   return (
                     <div key={c._id} className="bg-white rounded-2xl border border-slate-200/80 hover:border-violet-300 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col group">
                       <div className="relative h-36 overflow-hidden">

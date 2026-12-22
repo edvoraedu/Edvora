@@ -68,6 +68,8 @@ import {
   removeTeacherFromSubject
 } from '../controllers/academicController.js';
 
+import { getTeacherBankAccounts, saveTeacherBankAccounts } from '../controllers/teacherBankAccountsController.js';
+
 const router = express.Router();
 
 const subjectCoverUpload = multer({
@@ -149,6 +151,8 @@ router.post('/teacher-accounts', requireFullAdmin, createTeacherAccount);
 router.put('/teacher-accounts/:id', requireFullAdmin, updateTeacherAccount);
 router.post('/teacher-accounts/:id/reset-password', requireFullAdmin, resetTeacherPassword);
 router.post('/teacher-accounts/:id/send-credentials', requireFullAdmin, sendTeacherCredentialsSms);
+router.get('/teacher-accounts/:id/bank-accounts', requireFullAdmin, getTeacherBankAccounts);
+router.put('/teacher-accounts/:id/bank-accounts', requireFullAdmin, saveTeacherBankAccounts);
 
 // Academic management: grades, subjects per grade, teacher allocation
 router.get('/academic/grades', requireFullAdmin, listGrades);

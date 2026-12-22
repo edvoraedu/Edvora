@@ -520,7 +520,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   {c.thumbnail && (
                     <div className="-mx-1 -mt-1 mb-1 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 h-36">
                       <img
-                        src={getImageUrl(c.thumbnail)}
+                        src={getImageUrl(c.thumbnail, 800)}
                         alt={c.title}
                         className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
@@ -859,7 +859,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   {form.thumbnail ? (
                     <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white h-32">
                       <img
-                        src={getImageUrl(form.thumbnail)}
+                        src={getImageUrl(form.thumbnail, 800)}
                         alt="Class preview"
                         className="h-full w-full object-cover"
                       />

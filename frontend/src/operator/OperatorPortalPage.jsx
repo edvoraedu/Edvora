@@ -409,7 +409,7 @@ function OperatorAddToClassView() {
   const visibleClasses = classes.filter((c) => {
     const term = classFilter.trim().toLowerCase();
     if (!term) return true;
-    return [c.title, c.subject, c.grade, c.stream].some((v) => String(v || '').toLowerCase().includes(term));
+    return [c.title, c.subject, c.grade, c.stream, c.teacher, c.batchYear].some((v) => String(v || '').toLowerCase().includes(term));
   });
 
   const handleAdd = async () => {
@@ -501,7 +501,7 @@ function OperatorAddToClassView() {
             type="text"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            placeholder="Filter classes by name, subject or grade"
+            placeholder="Filter classes by name, teacher, subject or grade"
             className="w-full px-3 py-2 border border-slate-200 rounded-lg"
           />
           <select
@@ -512,7 +512,7 @@ function OperatorAddToClassView() {
           >
             {visibleClasses.map((c) => (
               <option key={c._id} value={c._id} className="px-2 py-1">
-                {c.title} | {c.subject || '-'} | {c.grade}{c.stream ? ` (${c.stream})` : ''} | {c.enrolledCount}{c.enrollmentLimit ? `/${c.enrollmentLimit}` : ''} students{c.status === 'draft' ? ' | draft' : ''}
+                {c.title}{c.teacher ? ` | ${c.teacher}` : ''} | {c.subject || '-'} | {c.grade}{c.batchYear ? ` ${c.batchYear}` : ''}{c.stream ? ` (${c.stream})` : ''} | {c.enrolledCount}{c.enrollmentLimit ? `/${c.enrollmentLimit}` : ''} students{c.status === 'draft' ? ' | draft' : ''}
               </option>
             ))}
           </select>

@@ -26,7 +26,7 @@ const buildAuthResponse = (user, userType) => ({
 
 // @desc    Register new admin
 // @route   POST /api/admin/auth/register
-// @access  Public
+// @access  Full admin only
 export const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -141,59 +141,13 @@ export const login = async (req, res) => {
       });
     }
 
-    // Teacher / staff logins always use their own password check. The old
-    // super admin fallback below must never apply to them: a teacher whose
-    // email contains "admin" would otherwise become super admin.
-    const employeeWithEmail = await Employee.exists({ email: String(email).trim().toLowerCase() });
-
-    // Direct super admin emergency / offline login fallback
-    if (
-      !employeeWithEmail && (
-        email.toLowerCase() === 'edvoraeduofficial@gmail.com' ||
-        email.toLowerCase() === 'admin@gmail.com' ||
-        email.toLowerCase().includes('admin')
-      )
-    ) {
-      let activeAdmin = null;
-      try {
-        activeAdmin = await Admin.findOne({ email: email.toLowerCase() });
-        if (!activeAdmin) {
-          activeAdmin = await Admin.create({
-            name: 'Super Admin Executive',
-            email: email.toLowerCase(),
-            password: password || 'Admin@123',
-            role: 'super_admin',
-            status: 'active',
-            phone: '0771234567'
-          });
-        }
-      } catch (err) {
-        // Fallback in-memory object if DB connection temporarily unavailable
-      }
-
-      const fallbackUser = activeAdmin || {
-        _id: '65f0123456789abcdef01234',
-        name: 'Super Admin Executive',
-        email: email,
-        phone: '0771234567',
-        role: 'super_admin',
-        type: 'admin',
-        status: 'active',
-        profileImage: '',
-        permissions: { all: true }
-      };
-      return res.json({
-        success: true,
-        message: 'Login successful',
-        data: buildAuthResponse(fallbackUser, 'admin')
-      });
-    }
+    const cleanEmail = String(email).trim().toLowerCase();
 
     let user = null;
     let userType = null;
 
     // Try to find as admin first
-    const admin = await Admin.findOne({ email }).select('+password');
+    const admin = await Admin.findOne({ email: cleanEmail }).select('+password');
     
     if (admin) {
       // Check if admin is active
@@ -212,7 +166,7 @@ export const login = async (req, res) => {
       }
     } else {
       // Try to find as employee
-      const employee = await Employee.findOne({ email: String(email).trim().toLowerCase() }).select('+password');
+      const employee = await Employee.findOne({ email: cleanEmail }).select('+password');
       
       if (employee) {
         // Check if employee is active

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
 import {
@@ -34,6 +34,7 @@ import { usePageMeta } from '../../utils/seo';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
+import SubjectBankAccounts from './SubjectBankAccounts';
 
 const GRADE_OPTIONS = [
   'Grade 6',
@@ -76,7 +77,7 @@ const DISTRICT_OPTIONS = [
 ];
 
 export default function StudentRegisterPage() {
-  usePageMeta({ title: 'Student Registration', description: 'Register as an Edvora student in a minute. Get your Student ID, choose your classes and start learning online.', path: '/student/register' });
+  usePageMeta({ title: 'Student Registration', description: 'Register as an Edvora student in a minute. Get your Student ID, choose your subjects and start learning online.', path: '/student/register' });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const courseIdFromUrl = searchParams.get('courseId');
@@ -103,17 +104,13 @@ export default function StudentRegisterPage() {
     address: '',
     city: '',
     district: '',
-    selectedTeachers: [],
-    selectedSubjects: [],
     selectedSubjectNames: [],
-    selectedClasses: [],
     promoCode: '',
     studentMode: 'online',
   });
-  const [availableSubjects, setAvailableSubjects] = useState([]);
-  const [availableClasses, setAvailableClasses] = useState([]);
-  const [availableTeachers, setAvailableTeachers] = useState([]);
-  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  // { streams: [{ value, label, subjects }], grades: { 'Grade 6': [subjects] } }
+  const [options, setOptions] = useState(null);
+  const [loadingOptions, setLoadingOptions] = useState(true);
   const [signUpErrors, setSignUpErrors] = useState({});
   const [isSignUpSubmitting, setIsSignUpSubmitting] = useState(false);
   const [isSignUpSuccess, setIsSignUpSuccess] = useState(false);
@@ -129,223 +126,45 @@ export default function StudentRegisterPage() {
   const whatsappRef = useRef(null);
   const schoolRef = useRef(null);
   const gradeRef = useRef(null);
+  const streamRef = useRef(null);
+  const subjectsRef = useRef(null);
   const guardianNameRef = useRef(null);
   const guardianContactRef = useRef(null);
   const addressRef = useRef(null);
   const cityRef = useRef(null);
   const districtRef = useRef(null);
 
-  useEffect(() => {
-    let active = true;
-    const fetchCatalog = async () => {
-      setLoadingCatalog(true);
-      try {
-        const [subjRes, classRes, teachersRes] = await Promise.all([
-          fetch(`${API_CONFIG.API_URL}/subjects`),
-          fetch(`${API_CONFIG.API_URL}/classes`),
-          fetch(`${API_CONFIG.API_URL}/public/teachers`),
-        ]);
-        const [subjJson, classJson, teachersJson] = await Promise.all([
-          subjRes.json().catch(() => ({})),
-          classRes.json().catch(() => ({})),
-          teachersRes.json().catch(() => ({})),
-        ]);
-        if (!active) return;
-        if (subjRes.ok && Array.isArray(subjJson.data)) {
-          setAvailableSubjects(subjJson.data);
-        }
-        if (classRes.ok && Array.isArray(classJson.data)) {
-          setAvailableClasses(classJson.data);
-        }
-        if (teachersRes.ok && Array.isArray(teachersJson.data)) {
-          setAvailableTeachers(teachersJson.data);
-        }
-      } catch {
-        // Non-blocking: registration still works even if preview catalog fails to load
-      } finally {
-        if (active) setLoadingCatalog(false);
-      }
-    };
-    fetchCatalog();
-    return () => {
-      active = false;
-    };
+  const loadOptions = useCallback(async () => {
+    setLoadingOptions(true);
+    try {
+      const res = await fetch(`${API_CONFIG.API_URL}/public/registration-options`);
+      const json = await res.json();
+      setOptions(res.ok && json.success ? json.data : null);
+    } catch {
+      setOptions(null);
+    } finally {
+      setLoadingOptions(false);
+    }
   }, []);
 
-  const normalizeGrade = (val) => {
-    const s = String(val || '').trim().toLowerCase();
-    if (!s) return '';
-    if (/^(o\/l|ol|grade\s*11|11)$/.test(s)) return 'o/l';
-    if (/^(a\/l|al|grade\s*1[23]|1[23])$/.test(s)) return 'a/l';
-    return s.replace(/^grade\s+/i, '');
-  };
+  useEffect(() => {
+    loadOptions();
+  }, [loadOptions]);
 
-  const { gradeTeachers, gradeClassOptions } = useMemo(() => {
-    const targetGrade = normalizeGrade(signUpData.grade);
-    const targetStream = String(signUpData.stream || '').trim().toLowerCase();
-    if (!targetGrade) return { gradeTeachers: [], gradeClassOptions: [] };
+  const isAdvancedLevel = signUpData.grade === 'A/L';
+  const selectedStream = options?.streams.find((s) => s.value === signUpData.stream);
+  const eligibleSubjects = isAdvancedLevel
+    ? selectedStream?.subjects || []
+    : options?.grades[signUpData.grade] || [];
 
-    const matchingSubjects = availableSubjects.filter((s) => {
-      if (s.status === 'inactive') return false;
-      if (s.grade && normalizeGrade(s.grade) !== targetGrade) return false;
-      if (targetGrade === 'a/l' && targetStream) {
-        if (s.stream && s.stream.trim().toLowerCase() !== targetStream) return false;
-      }
-      return true;
-    });
-    const matchingClasses = availableClasses.filter(
-      (c) => c.status !== 'cancelled' && normalizeGrade(c.grade) === targetGrade
-    );
-    const matchingPublicTeachers = availableTeachers.filter((t) => {
-      const tGrades = Array.isArray(t.grades) ? t.grades.map(normalizeGrade) : [];
-      return tGrades.length === 0 || tGrades.includes(targetGrade);
-    });
-
-    const teacherMap = new Map();
-    const addTeacher = (teacherObj, subjectName) => {
-      if (!teacherObj || !teacherObj._id) return;
-      const id = String(teacherObj._id);
-      if (!teacherMap.has(id)) {
-        teacherMap.set(id, {
-          id,
-          name: teacherObj.nameWeb || teacherObj.name || 'Teacher',
-          subjects: new Set(),
-        });
-      }
-      if (subjectName) teacherMap.get(id).subjects.add(subjectName);
-    };
-
-    matchingSubjects.forEach((s) => addTeacher(s.conductedBy, s.name));
-    matchingClasses.forEach((c) => addTeacher(c.teacherId, c.subjectId?.name));
-    matchingPublicTeachers.forEach((t) => {
-      const sNames = Array.isArray(t.subjectNames)
-        ? t.subjectNames
-        : (t.subjects || []).map((s) => s.name || s).filter(Boolean);
-      if (sNames.length > 0) {
-        sNames.forEach((sn) => addTeacher(t, sn));
-      } else {
-        addTeacher(t, t.subjectStream || '');
-      }
-    });
-
-    const teachers = Array.from(teacherMap.values()).map((t) => ({
-      id: t.id,
-      name: t.name,
-      subjectsLabel: Array.from(t.subjects).join(', ') || 'Subject Teacher',
+  const toggleSubject = (name) => {
+    setSignUpData((prev) => ({
+      ...prev,
+      selectedSubjectNames: prev.selectedSubjectNames.includes(name)
+        ? prev.selectedSubjectNames.filter((n) => n !== name)
+        : [...prev.selectedSubjectNames, name],
     }));
-
-    const options = [];
-    const seenSubjectIds = new Set();
-    const seenSubjectNameKeys = new Set();
-
-    matchingClasses.forEach((c) => {
-      const subjId = c.subjectId?._id ? String(c.subjectId._id) : '';
-      const subjName = c.subjectId?.name || 'Class';
-      if (subjId) seenSubjectIds.add(subjId);
-      seenSubjectNameKeys.add(`${subjName.toLowerCase()}::${String(c.teacherId?._id || '')}`);
-      options.push({
-        key: `class-${c._id}`,
-        classId: String(c._id),
-        subjectId: subjId,
-        subjectName: subjName,
-        teacherId: c.teacherId?._id ? String(c.teacherId._id) : '',
-        teacherName: c.teacherId?.name || 'Teacher',
-        meta: [c.classType || 'Physical', c.time || c.startTime, c.date]
-          .filter(Boolean)
-          .join(' • '),
-      });
-    });
-
-    matchingSubjects.forEach((s) => {
-      const subjId = String(s._id);
-      if (seenSubjectIds.has(subjId)) return;
-      seenSubjectNameKeys.add(`${(s.name || '').toLowerCase()}::${String(s.conductedBy?._id || '')}`);
-      const fee = s.monthlyFee || s.price || 0;
-      options.push({
-        key: `subj-${subjId}`,
-        classId: '',
-        subjectId: subjId,
-        subjectName: s.name,
-        teacherId: s.conductedBy?._id ? String(s.conductedBy._id) : '',
-        teacherName: s.conductedBy?.name || 'Teacher',
-        meta: fee > 0 ? `LKR ${fee.toLocaleString()}/mo` : 'Subject Enrollment',
-      });
-    });
-
-    matchingPublicTeachers.forEach((t) => {
-      const sNames = Array.isArray(t.subjectNames)
-        ? t.subjectNames
-        : (t.subjects || []).map((s) => s.name || s).filter(Boolean);
-      sNames.forEach((subName, idx) => {
-        const keyCheck = `${subName.toLowerCase()}::${String(t._id)}`;
-        if (seenSubjectNameKeys.has(keyCheck)) return;
-        seenSubjectNameKeys.add(keyCheck);
-        options.push({
-          key: `pub-${t._id}-${idx}`,
-          classId: '',
-          subjectId: '',
-          subjectName: subName,
-          teacherId: String(t._id),
-          teacherName: t.nameWeb || t.name || 'Teacher',
-          meta: 'Subject',
-        });
-      });
-    });
-
-    return { gradeTeachers: teachers, gradeClassOptions: options };
-  }, [signUpData.grade, signUpData.stream, availableSubjects, availableClasses, availableTeachers]);
-
-  const alStreams = useMemo(() => {
-    const base = new Set(['Science', 'Mathematics', 'Commerce', 'Arts', 'Technology']);
-    availableSubjects.forEach((s) => {
-      if (s.stream && s.stream.trim()) base.add(s.stream.trim());
-    });
-    return Array.from(base);
-  }, [availableSubjects]);
-
-  const toggleTeacherSelection = (teacherId) => {
-    setSignUpData((prev) => {
-      const exists = prev.selectedTeachers.includes(teacherId);
-      const selectedTeachers = exists
-        ? prev.selectedTeachers.filter((id) => id !== teacherId)
-        : [...prev.selectedTeachers, teacherId];
-      return { ...prev, selectedTeachers };
-    });
-  };
-
-  const toggleClassOptionSelection = (opt) => {
-    setSignUpData((prev) => {
-      const isSelected = opt.classId
-        ? prev.selectedClasses.includes(opt.classId)
-        : opt.subjectId
-        ? prev.selectedSubjects.includes(opt.subjectId)
-        : prev.selectedSubjectNames.includes(opt.subjectName);
-
-      const selectedClasses = opt.classId
-        ? isSelected
-          ? prev.selectedClasses.filter((id) => id !== opt.classId)
-          : [...prev.selectedClasses, opt.classId]
-        : prev.selectedClasses;
-
-      const selectedSubjects = opt.subjectId
-        ? isSelected
-          ? prev.selectedSubjects.filter((id) => id !== opt.subjectId)
-          : Array.from(new Set([...prev.selectedSubjects, opt.subjectId]))
-        : prev.selectedSubjects;
-
-      const selectedSubjectNames = opt.subjectName
-        ? isSelected
-          ? prev.selectedSubjectNames.filter((n) => n !== opt.subjectName)
-          : Array.from(new Set([...prev.selectedSubjectNames, opt.subjectName]))
-        : prev.selectedSubjectNames;
-
-      const selectedTeachers =
-        opt.teacherId && !isSelected && !prev.selectedTeachers.includes(opt.teacherId)
-          ? [...prev.selectedTeachers, opt.teacherId]
-          : prev.selectedTeachers;
-
-      return { ...prev, selectedClasses, selectedSubjects, selectedSubjectNames, selectedTeachers };
-    });
+    setSignUpErrors((prev) => ({ ...prev, subjects: undefined, form: undefined }));
   };
 
   const handleSignUpChange = (e) => {
@@ -353,17 +172,16 @@ export default function StudentRegisterPage() {
     setSignUpData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
-      ...(name === 'grade'
-        ? { stream: '', selectedTeachers: [], selectedSubjects: [], selectedSubjectNames: [], selectedClasses: [] }
-        : name === 'stream'
-        ? { selectedTeachers: [], selectedSubjects: [], selectedSubjectNames: [], selectedClasses: [] }
-        : {}),
+      ...(name === 'grade' ? { stream: '', selectedSubjectNames: [] } : {}),
+      ...(name === 'stream' ? { selectedSubjectNames: [] } : {}),
     }));
     if (signUpErrors[name] || signUpErrors.form) {
       setSignUpErrors((prev) => {
         const next = { ...prev };
         delete next[name];
         delete next.form;
+        if (name === 'grade') delete next.stream;
+        if (name === 'grade' || name === 'stream') delete next.subjects;
         return next;
       });
     }
@@ -394,6 +212,12 @@ export default function StudentRegisterPage() {
     }
     if (!signUpData.grade) {
       errors.grade = 'Grade is required.';
+    } else if (!options) {
+      errors.subjects = 'Subjects could not be loaded. Please try again.';
+    } else if (isAdvancedLevel && !signUpData.stream) {
+      errors.stream = 'Please select your stream.';
+    } else if (eligibleSubjects.length > 0 && signUpData.selectedSubjectNames.length === 0) {
+      errors.subjects = 'Please select at least one subject.';
     }
 
     // Guardian Information
@@ -425,6 +249,8 @@ export default function StudentRegisterPage() {
       ['whatsappNumber', whatsappRef],
       ['school', schoolRef],
       ['grade', gradeRef],
+      ['stream', streamRef],
+      ['subjects', subjectsRef],
       ['guardianName', guardianNameRef],
       ['guardianContact', guardianContactRef],
       ['address', addressRef],
@@ -461,16 +287,13 @@ export default function StudentRegisterPage() {
         whatsappNumber: signUpData.whatsappNumber.trim(),
         school: signUpData.school.trim(),
         grade: signUpData.grade,
-        stream: signUpData.grade === 'A/L' ? signUpData.stream : '',
+        stream: isAdvancedLevel ? signUpData.stream : '',
         guardianName: signUpData.guardianName.trim(),
         guardianContact: signUpData.guardianContact.trim(),
         address: signUpData.address.trim(),
         city: signUpData.city.trim(),
         district: signUpData.district,
-        selectedTeachers: signUpData.selectedTeachers,
-        selectedSubjects: signUpData.selectedSubjects,
         selectedSubjectNames: signUpData.selectedSubjectNames,
-        selectedClasses: signUpData.selectedClasses,
         courseId: courseIdFromUrl || null,
         promoCode: signUpData.promoCode.trim(),
         studentMode: signUpData.studentMode,
@@ -937,134 +760,103 @@ export default function StudentRegisterPage() {
                     </div>
                   </div>
 
-                  {signUpData.grade === 'A/L' && (
+                  {isAdvancedLevel && (
                     <div className="edu-input-group" style={{ marginTop: '0.75rem' }}>
-                      <label className="edu-field-label">A/L Subject Stream</label>
-                      <div className="edu-input-wrap">
+                      <label className="edu-field-label" htmlFor="register-stream">A/L Stream</label>
+                      <div className={`edu-input-wrap ${signUpErrors.stream ? 'has-error' : ''}`}>
                         <Layers size={16} className="edu-input-icon" />
                         <select
+                          id="register-stream"
+                          ref={streamRef}
                           name="stream"
                           value={signUpData.stream}
                           onChange={handleSignUpChange}
                         >
-                          <option value="">All A/L Streams</option>
-                          {alStreams.map((st) => (
-                            <option key={st} value={st}>{st}</option>
+                          <option value="">Select your stream</option>
+                          {(options?.streams || []).map((st) => (
+                            <option key={st.value} value={st.value}>{st.label}</option>
                           ))}
                         </select>
                       </div>
+                      {signUpErrors.stream && (
+                        <span className="edu-field-error">{signUpErrors.stream}</span>
+                      )}
                     </div>
                   )}
 
-                  <div className="edu-grade-preview">
+                  <div className="edu-grade-preview" ref={subjectsRef} tabIndex={-1}>
                     <div className="edu-preview-header">
                       <h5 className="edu-preview-title">
                         <BookOpen size={15} className="edu-input-icon" />
-                        <span>Teachers &amp; Classes for {signUpData.grade || 'Select a Grade'}</span>
+                        <span>
+                          Subjects
+                          {signUpData.grade && ` for ${signUpData.grade}`}
+                          {selectedStream && ` ${selectedStream.label}`}
+                        </span>
                       </h5>
-                      {(signUpData.selectedTeachers.length > 0 ||
-                        signUpData.selectedSubjects.length > 0 ||
-                        signUpData.selectedClasses.length > 0) && (
+                      {signUpData.selectedSubjectNames.length > 0 && (
                         <span className="edu-preview-count">
-                          {signUpData.selectedTeachers.length} Teachers •{' '}
-                          {Math.max(
-                            signUpData.selectedSubjects.length,
-                            signUpData.selectedClasses.length
-                          )}{' '}
-                          Classes selected
+                          {signUpData.selectedSubjectNames.length} selected
                         </span>
                       )}
                     </div>
 
-                    {!signUpData.grade ? (
+                    {loadingOptions ? (
+                      <p className="edu-preview-empty">Loading subjects...</p>
+                    ) : !options ? (
                       <p className="edu-preview-empty">
-                        Please select a grade to view available teachers and classes.
+                        Subjects could not be loaded.{' '}
+                        <button type="button" className="edu-switch-link" onClick={loadOptions}>
+                          Try again
+                        </button>
                       </p>
-                    ) : loadingCatalog ? (
-                      <p className="edu-preview-empty">Loading teachers and classes...</p>
-                    ) : gradeTeachers.length === 0 && gradeClassOptions.length === 0 ? (
+                    ) : !signUpData.grade ? (
+                      <p className="edu-preview-empty">Please select a grade to see your subjects.</p>
+                    ) : isAdvancedLevel && !selectedStream ? (
+                      <p className="edu-preview-empty">Please select your stream to see your subjects.</p>
+                    ) : eligibleSubjects.length === 0 ? (
                       <p className="edu-preview-empty">
-                        No teachers or classes scheduled for {signUpData.grade} yet. You can still
-                        complete your registration.
+                        No subjects have been added here yet. You can still complete your registration.
                       </p>
                     ) : (
-                        <>
-                          {gradeTeachers.length > 0 && (
-                            <div>
-                              <span className="edu-preview-sublabel">
-                                Choose Teachers (Multiple Choice)
-                              </span>
-                              <div className="edu-choice-grid">
-                                {gradeTeachers.map((teacher) => {
-                                  const selected = signUpData.selectedTeachers.includes(teacher.id);
-                                  const initials = teacher.name
-                                    .split(' ')
-                                    .filter(Boolean)
-                                    .slice(0, 2)
-                                    .map((p) => p[0].toUpperCase())
-                                    .join('');
-                                  return (
-                                    <button
-                                      key={teacher.id}
-                                      type="button"
-                                      className={`edu-choice-card ${selected ? 'is-selected' : ''}`}
-                                      onClick={() => toggleTeacherSelection(teacher.id)}
-                                    >
-                                      <span className="edu-choice-check">
-                                        {selected && <Check size={12} strokeWidth={3} />}
-                                      </span>
-                                      <span className="edu-choice-avatar">{initials || 'T'}</span>
-                                      <span className="edu-choice-info">
-                                        <span className="edu-choice-name">{teacher.name}</span>
-                                        <span className="edu-choice-meta">
-                                          {teacher.subjectsLabel}
-                                        </span>
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
+                      <div>
+                        <span className="edu-preview-sublabel">Choose one or more subjects</span>
+                        <div className="edu-choice-grid">
+                          {eligibleSubjects.map(({ name, label }) => {
+                            const selected = signUpData.selectedSubjectNames.includes(name);
+                            return (
+                              <button
+                                key={name}
+                                type="button"
+                                aria-pressed={selected}
+                                className={`edu-choice-card ${selected ? 'is-selected' : ''}`}
+                                onClick={() => toggleSubject(name)}
+                              >
+                                <span className="edu-choice-check">
+                                  {selected && <Check size={12} strokeWidth={3} />}
+                                </span>
+                                <span className="edu-choice-info">
+                                  <span className="edu-choice-name">{label}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {signUpErrors.subjects && (
+                      <span className="edu-field-error">{signUpErrors.subjects}</span>
+                    )}
+                  </div>
 
-                          {gradeClassOptions.length > 0 && (
-                            <div>
-                              <span className="edu-preview-sublabel">
-                                Choose Subjects &amp; Classes (Multiple Choice)
-                              </span>
-                              <div className="edu-choice-grid">
-                                {gradeClassOptions.map((opt) => {
-                                  const selected = opt.classId
-                                    ? signUpData.selectedClasses.includes(opt.classId)
-                                    : opt.subjectId
-                                    ? signUpData.selectedSubjects.includes(opt.subjectId)
-                                    : signUpData.selectedSubjectNames.includes(opt.subjectName);
-                                  return (
-                                    <button
-                                      key={opt.key}
-                                      type="button"
-                                      className={`edu-choice-card ${selected ? 'is-selected' : ''}`}
-                                      onClick={() => toggleClassOptionSelection(opt)}
-                                    >
-                                      <span className="edu-choice-check">
-                                        {selected && <Check size={12} strokeWidth={3} />}
-                                      </span>
-                                      <span className="edu-choice-info">
-                                        <span className="edu-choice-name">{opt.subjectName}</span>
-                                        <span className="edu-choice-meta">
-                                          {opt.teacherName}
-                                          {opt.meta ? ` • ${opt.meta}` : ''}
-                                        </span>
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
+                  {/* Physical students pay at the institute, so they get no bank details */}
+                  {signUpData.studentMode !== 'physical' && (
+                    <SubjectBankAccounts
+                      grade={signUpData.grade}
+                      stream={signUpData.stream}
+                      subjects={signUpData.selectedSubjectNames}
+                    />
+                  )}
                 </div>
 
                 {/* Guardian Information */}

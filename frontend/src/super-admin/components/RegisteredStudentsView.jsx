@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, Search, CheckCircle2, XCircle, MessageSquare, Copy, KeyRound, Tag, Eye, Pencil, X, ExternalLink } from 'lucide-react';
 import { staffApi, formatDateTime } from '../../utils/videoApi';
-import { getImageUrl } from '../../utils/imageUtils';
+import SlipLink from '../../components/SlipLink';
 
 // Super admin: every registered student, searchable by name / Student ID / email /
 // phone, filterable by status, promo code and teacher. Approve creates login
@@ -624,14 +624,13 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                             <td className="px-3 py-2 font-semibold">Rs. {Number(p.amount || 0).toLocaleString()}</td>
                             <td className="px-3 py-2">
                               {p.slipUrl ? (
-                                <a
-                                  href={getImageUrl(p.slipUrl)}
-                                  target="_blank"
-                                  rel="noreferrer"
+                                <SlipLink
+                                  staff
+                                  paymentId={p._id}
                                   className="inline-flex items-center gap-1 text-violet-700 hover:underline font-semibold"
                                 >
                                   View <ExternalLink className="w-3 h-3" />
-                                </a>
+                                </SlipLink>
                               ) : '—'}
                             </td>
                             <td className="px-3 py-2">

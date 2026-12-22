@@ -5,7 +5,6 @@ import { protect } from '../middleware/authMiddleware.js';
 const router = express.Router();
 
 // Public routes
-router.post('/register', register);
 router.post('/login', login);
 router.post('/oauth', oauthLogin);
 
@@ -21,5 +20,9 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 router.post('/register-teacher', protect, requireAdmin, registerTeacher);
+
+// Admin accounts can only be created by a signed-in admin (was public before).
+// Site operators are already blocked from this path by protect.
+router.post('/register', protect, requireAdmin, register);
 
 export default router;

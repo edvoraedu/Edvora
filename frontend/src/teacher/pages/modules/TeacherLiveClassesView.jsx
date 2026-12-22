@@ -131,9 +131,8 @@ export default function TeacherLiveClassesView({ defaultCourseId = '' } = {}) {
         setNotice('Live class updated.');
       } else {
         const res = await staffApi('/teacher/live-classes', { method: 'POST', body });
-        const smsNote = res?.sms?.sent
-          ? ` SMS sent to ${res.sms.sent} student(s).`
-          : (res?.sms?.targeted ? ` (${res.sms.targeted} student(s) targeted for SMS.)` : '');
+        const smsNote = (res?.sms?.sent ? ` SMS sent to ${res.sms.sent} student(s).` : '')
+          + (res?.sms?.failed ? ` SMS failed for ${res.sms.failed} student(s).` : '');
         setNotice(`Live class scheduled! Students of this course will see it in their portal.${smsNote}`);
       }
       setFormOpen(false);

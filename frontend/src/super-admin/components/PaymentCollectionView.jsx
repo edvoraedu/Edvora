@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
-import { getImageUrl } from '../../utils/imageUtils';
+import SlipLink from '../../components/SlipLink';
 import edvoraLogo from '../../images/logo.jpg';
 
 const MONTHS = [
@@ -417,14 +417,13 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
                     <td className="p-3 font-bold whitespace-nowrap">LKR {Number(slip.totalAmount || 0).toLocaleString()}</td>
                     <td className="p-3">
                       {slip.slipUrl ? (
-                        <a
-                          href={getImageUrl(slip.slipUrl)}
-                          target="_blank"
-                          rel="noreferrer"
+                        <SlipLink
+                          staff
+                          paymentId={slip._id}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold"
                         >
                           <ExternalLink className="w-3 h-3" /> View Slip
-                        </a>
+                        </SlipLink>
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}

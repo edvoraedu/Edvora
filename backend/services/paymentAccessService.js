@@ -1,6 +1,7 @@
 import Payment from '../models/Payment.js';
 import Settings from '../models/Settings.js';
 import Subject from '../models/Subject.js';
+import { getMonthlyFeesByName } from '../utils/registrationSubjects.js';
 
 export const currentBillingMonth = (now = new Date()) => {
   const y = now.getFullYear();
@@ -91,23 +92,27 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
     });
   });
 
-  String(student.subject || '')
+  // Subjects picked at registration whose teacher is not decided yet are stored by name only
+  const nameOnly = String(student.subject || '')
     .split(',')
     .map((x) => x.trim())
-    .filter(Boolean)
-    .forEach((n) => {
-      const key = n.toLowerCase();
-      if (!subjectMap.has(key)) {
-        subjectMap.set(key, {
-          subjectId: '',
-          name: n,
-          grade: student.grade || '',
-          stream: student.stream || '',
-          teacherName: student.teacherName || '',
-          monthlyFee: 0,
-        });
-      }
-    });
+    .filter((n) => n && !subjectMap.has(n.toLowerCase()));
+  const feesByName = nameOnly.length > 0 && student.grade
+    ? await getMonthlyFeesByName(student.grade)
+    : new Map();
+  nameOnly.forEach((n) => {
+    const key = n.toLowerCase();
+    if (!subjectMap.has(key)) {
+      subjectMap.set(key, {
+        subjectId: '',
+        name: n,
+        grade: student.grade || '',
+        stream: student.stream || '',
+        teacherName: subjectDocs.length ? '' : (student.teacherName || ''),
+        monthlyFee: feesByName.get(key) || 0,
+      });
+    }
+  });
 
   const subjectStatuses = {};
   const subjectList = Array.from(subjectMap.values()).map((sub) => {

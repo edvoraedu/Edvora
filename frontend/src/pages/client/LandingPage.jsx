@@ -88,6 +88,34 @@ const getCourseStreams = (course) => {
   return normaliseStreams(Array.isArray(course?.streams) && course.streams.length > 0 ? course.streams : [course?.stream]);
 };
 const OTHER_STREAM = 'Other';
+
+// Same spelling rules as backend/utils/registrationSubjects.js
+const subjectKey = (v) => String(v || '').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+
+// Length of the longest spelling of the subject found as whole words in a class title
+// ("SFT 2028 Theory", "2029 Engineering Technology"), 0 when there is none
+const titleMatchLength = (title, subject) => {
+  const words = String(title || '').split(/[^\p{L}\p{M}\p{N}&]+/u).filter(Boolean);
+  let best = 0;
+  for (let i = 0; i < words.length; i += 1) {
+    for (let j = i + 1; j <= words.length; j += 1) {
+      const key = subjectKey(words.slice(i, j).join(''));
+      if (key.length > best && subject.keys.includes(key)) best = key.length;
+    }
+  }
+  return best;
+};
+
+// Many classes have no subject set, only a title. The longest match wins, so
+// "Bio System Technology" is not taken for Biology ("Bio").
+const courseHasSubject = (course, subject, fixedStreams) => {
+  if (course?.subjectId?.name) return subject.keys.includes(subjectKey(course.subjectId.name));
+  const own = getCourseStreams(course);
+  const inOwnStream = own.length === 0 || fixedStreams.some((st) => own.includes(st.value.toLowerCase())
+    && st.subjects.some((s) => s.label === subject.label));
+  const length = inOwnStream ? titleMatchLength(course?.title, subject) : 0;
+  return length > 0 && fixedStreams.every((st) => st.subjects.every((s) => titleMatchLength(course.title, s) <= length));
+};
 import { usePageMeta } from '../../utils/seo';
 
 // Subject stream accents
@@ -349,9 +377,9 @@ function TeacherCard({ teacher }) {
         <div className="relative w-16 h-16 flex-shrink-0 rounded-2xl p-[2px]" style={{ background: `linear-gradient(135deg, ${stream.accent}, #7c3aed)` }}>
           <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
             {getImageUrl(teacher.profileImage) ? (
-              <img src={getImageUrl(teacher.profileImage)} alt={name} className="w-full h-full object-cover object-top" />
+              <img src={getImageUrl(teacher.profileImage, 200)} alt={name} className="w-full h-full object-cover object-top" />
             ) : teacher.classLogo ? (
-              <img src={getImageUrl(teacher.classLogo)} alt={`${name} class logo`} className="w-full h-full object-cover" />
+              <img src={getImageUrl(teacher.classLogo, 200)} alt={`${name} class logo`} className="w-full h-full object-cover" />
             ) : (
               <div
                 className="w-full h-full flex items-center justify-center font-extrabold text-base tracking-tight"
@@ -414,7 +442,7 @@ function TeacherCard({ teacher }) {
 
 function CourseCard({ course, onEnroll, index, lang = 'en' }) {
   const stream = getStreamColor(course.subjectId?.name || course.title);
-  const teacherPhoto = getImageUrl(course.teacherId?.profileImage || course.teacherId?.classLogo || '');
+  const teacherPhoto = getImageUrl(course.teacherId?.profileImage || course.teacherId?.classLogo || '', 100);
   const teacherDisplay = course.teacherId?.nameWeb || course.teacherId?.name || (lang === 'si' ? 'Edvora ගුරුවරයා' : 'Edvora Teacher');
   const subjectLabel = course.subjectId?.name || course.title;
   const alYearDigits = extractYearDigits(course.batchYear);
@@ -429,7 +457,8 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
         {course.thumbnail ? (
           <>
             <img
-              src={getImageUrl(course.thumbnail)}
+              src={getImageUrl(course.thumbnail, 800)}
+              loading="lazy"
               alt={course.title}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -528,6 +557,8 @@ export default function LandingPage() {
   const [courses, setCourses] = useState([]);
   const [allCourses, setAllCourses] = useState([]);
   const [filters, setFilters] = useState(null);
+  // Streams with a set subject list (Biology, Maths, Technology), as on the registration form
+  const [fixedStreams, setFixedStreams] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   // A/L is selected by default so the courses section opens on the A/L streams
   const DEFAULT_GRADE = 'A/L';
@@ -567,10 +598,12 @@ export default function LandingPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [teachersRes, coursesRes, filtersRes] = await Promise.all([
+      const [teachersRes, coursesRes, filtersRes, optionsRes] = await Promise.all([
         fetch(`${API_CONFIG.API_URL}/public/teachers`).then((r) => r.json()),
         fetch(`${API_CONFIG.API_URL}/public/courses`).then((r) => r.json()),
         fetch(`${API_CONFIG.API_URL}/public/filters`).then((r) => r.json()),
+        // Without it the streams fall back to the subjects of their published classes
+        fetch(`${API_CONFIG.API_URL}/public/registration-options`).then((r) => r.json()).catch(() => ({})),
       ]);
 
       if (teachersRes.success) setTeachers(teachersRes.data);
@@ -579,6 +612,7 @@ export default function LandingPage() {
         setAllCourses(coursesRes.data);
       }
       if (filtersRes.success) setFilters(filtersRes.data);
+      if (optionsRes.success) setFixedStreams(optionsRes.data.streams.filter((s) => s.fixed));
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -596,6 +630,14 @@ export default function LandingPage() {
   };
 
 
+  const isCourseOfSubject = (course, subject) => courseHasSubject(course, subject, fixedStreams);
+  const fixedSubjectsOf = (streamKey) => fixedStreams.find((s) => s.value.toLowerCase() === streamKey)?.subjects || [];
+  // A subject picked inside a fixed stream is filtered here, not by the API, because its
+  // classes may use another spelling (Combined Maths / Combined Mathematics)
+  const selectedFixedSubject = selectedGrade === 'A/L' && selectedAlStream
+    ? fixedSubjectsOf(selectedAlStream.toLowerCase()).find((s) => s.label === selectedSubject)
+    : undefined;
+
   const applyFilters = async () => {
     try {
       const params = new URLSearchParams();
@@ -605,7 +647,7 @@ export default function LandingPage() {
       if (selectedGrade === 'A/L' && selectedAlYear) params.append('batchYear', selectedAlYear);
       if (selectedGrade === 'A/L' && selectedAlCategory) params.append('classCategory', selectedAlCategory);
       if (selectedMedium) params.append('medium', selectedMedium);
-      if (selectedSubject) params.append('subject', selectedSubject);
+      if (selectedSubject && !selectedFixedSubject) params.append('subject', selectedSubject);
       if (selectedTeacher) params.append('teacher', selectedTeacher);
 
       const response = await fetch(`${API_CONFIG.API_URL}/public/courses?${params}`);
@@ -693,13 +735,22 @@ export default function LandingPage() {
     return { alTimelineYears: years, alYearCounts: counts, alTotalCount: total };
   })();
 
+  // The streams set on the subject, plus every fixed stream that lists the subject
+  // (Physics belongs to both Biology and Maths)
+  const streamsOfCourse = (course) => Array.from(new Set([
+    ...getCourseStreams(course),
+    ...fixedStreams
+      .filter((st) => st.subjects.some((sub) => isCourseOfSubject(course, sub)))
+      .map((st) => st.value.toLowerCase()),
+  ]));
+
   // Count published A/L courses per stream (for selected year or All A/L)
   const alStreamCounts = (() => {
     const counts = {};
     for (const c of allCourses) {
       if (!isAlGrade(c.grade)) continue;
       if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
-      const uniqueStreams = getCourseStreams(c);
+      const uniqueStreams = streamsOfCourse(c);
       if (uniqueStreams.length === 0) counts[OTHER_STREAM.toLowerCase()] = (counts[OTHER_STREAM.toLowerCase()] || 0) + 1;
       for (const st of uniqueStreams) {
         counts[st] = (counts[st] || 0) + 1;
@@ -709,14 +760,15 @@ export default function LandingPage() {
   })();
 
   const courseInStream = (course, streamKey) => {
-    const list = getCourseStreams(course);
+    const list = streamsOfCourse(course);
     return streamKey === OTHER_STREAM.toLowerCase() ? list.length === 0 : list.includes(streamKey);
   };
 
   // Courses to show in the grid (A/L stream filtering happens here, so courses
   // without a stream set still land in the right stream)
   const displayCourses = selectedGrade === 'A/L' && selectedAlStream
-    ? courses.filter((c) => courseInStream(c, selectedAlStream.toLowerCase()))
+    ? courses.filter((c) => courseInStream(c, selectedAlStream.toLowerCase())
+      && (!selectedFixedSubject || isCourseOfSubject(c, selectedFixedSubject)))
     : courses;
 
   // Default view groups courses: O/L classes, then A/L main streams only
@@ -728,9 +780,13 @@ export default function LandingPage() {
       const inStream = allCourses.filter((c) => isAlGrade(c.grade)
         && (!selectedAlYear || extractYearDigits(c.batchYear) === selectedAlYear)
         && courseInStream(c, key));
-      const subjects = Array.from(new Set(inStream.map((c) => String(c.subjectId?.name || c.title || '').trim()).filter(Boolean)));
+      const fixed = fixedSubjectsOf(key).map((s) => s.label);
+      const names = Array.from(new Set(inStream.map((c) => String(c.subjectId?.name || c.title || '').trim()).filter(Boolean)));
+      const subjectsText = fixed.length > 0
+        ? fixed.join(', ')
+        : names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
       const teacherCount = new Set(inStream.map((c) => String(c.teacherId?._id || c.teacherId || '')).filter(Boolean)).size;
-      return { ...st, count: inStream.length, subjects, teacherCount };
+      return { ...st, count: inStream.length, subjectsText, teacherCount };
     })
     .filter((st) => st.value !== OTHER_STREAM || st.count > 0);
   const olCoursesForBrowse = allCourses.filter((c) => isOlGrade(c.grade));
@@ -742,10 +798,21 @@ export default function LandingPage() {
     document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Compute subjects from course titles for the selected A/L stream (for selected year or All A/L) + live counts
+  // Subjects of the selected A/L stream + live counts (for selected year or All A/L): the fixed
+  // list in its own order, or the course titles for streams without one
   const alStreamSubjects = (() => {
     if (selectedGrade !== 'A/L' || !selectedAlStream) return [];
     const targetStream = selectedAlStream.toLowerCase();
+    const fixed = fixedSubjectsOf(targetStream);
+    if (fixed.length > 0) {
+      const alCourses = allCourses.filter((c) => isAlGrade(c.grade)
+        && (!selectedAlYear || extractYearDigits(c.batchYear) === selectedAlYear));
+      return fixed.map((sub) => ({
+        _id: sub.label,
+        name: sub.label,
+        count: alCourses.filter((c) => isCourseOfSubject(c, sub)).length,
+      }));
+    }
     const byKey = new Map();
 
     for (const c of allCourses) {
@@ -1839,9 +1906,7 @@ export default function LandingPage() {
                           {st.value === OTHER_STREAM || st.value === 'Common' ? st.label : `${st.label} Stream`}
                         </h4>
                         <p className="mt-1 text-sm text-slate-500 min-h-[2.5rem]">
-                          {st.subjects.length > 0
-                            ? `${st.subjects.slice(0, 4).join(', ')}${st.subjects.length > 4 ? ` and ${st.subjects.length - 4} more` : ''}`
-                            : 'Classes coming soon'}
+                          {st.subjectsText || 'Classes coming soon'}
                         </p>
                         <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
                           <span className="text-slate-500">
@@ -1862,7 +1927,9 @@ export default function LandingPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm flex items-center justify-center">
                 <BookOpen className="w-8 h-8 text-blue-500" />
               </div>
-              <p className="mt-5 font-bold text-slate-800 text-lg">No courses match your search</p>
+              <p className="mt-5 font-bold text-slate-800 text-lg">
+                {selectedFixedSubject ? `${selectedFixedSubject.label} classes coming soon` : 'No courses match your search'}
+              </p>
               <p className="mt-2 text-slate-500 text-sm">Try a different grade, subject or teacher.</p>
               {hasActiveFilters && (
                 <button type="button" onClick={clearFilters} className="mt-5 font-semibold text-violet-700 hover:text-violet-900">

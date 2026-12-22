@@ -4,15 +4,20 @@ import API_CONFIG from '../config/api';
  * Get the correct image URL for display
  * Handles both relative paths (/uploads/...) and absolute URLs
  * @param {string} imagePath - The image path from the database
+ * @param {number} width - Largest width needed in pixels; Cloudinary images are sent at that size
  * @returns {string} - The full URL to the image
  */
-export const getImageUrl = (imagePath) => {
+export const getImageUrl = (imagePath, width = 1200) => {
   if (!imagePath) {
     return null;
   }
 
-  // If it's already a full URL (http:// or https://), return as is
-  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+  if (imagePath.startsWith('https://res.cloudinary.com/')) {
+    return imagePath.replace('/c_limit,w_1200/', `/c_limit,w_${width}/`);
+  }
+
+  // If it's already a full URL (http://, https:// or data:image), return as is
+  if (imagePath.startsWith('data:image/') || imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
     return imagePath;
   }
 

@@ -3,11 +3,9 @@ import CourseEnrollment from '../models/CourseEnrollment.js';
 import Lesson from '../models/Lesson.js';
 import LiveClass from '../models/LiveClass.js';
 import Student from '../models/Student.js';
-import Subject from '../models/Subject.js';
-import { sendSMS, isSmsConfigured } from './smsService.js';
+import { sendBulkSMS, isSmsConfigured } from './smsService.js';
 
 const ALLOWED_ENROLLMENT = ['approved', 'active', 'Approved', 'Active'];
-const escapeRegex = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Clean & sanitize an uploaded materials array coming from client requests.
@@ -47,13 +45,13 @@ export const getTeacherMainTopicsList = async (teacherId) => {
 };
 
 /**
- * Find all students enrolled in a course (via CourseEnrollment OR matching Subject selection)
- * and send them an SMS notification. Safe/non-throwing — never blocks the teacher's action.
+ * Send an SMS to the approved students who were added to this class. Students who only
+ * picked the same subject, or who are still pending, do not get it. Safe/non-throwing — never blocks the teacher's action.
  */
 export const notifyCourseStudentsBySms = async (courseId, message) => {
   if (!courseId || !message) return { targeted: 0, sent: 0, failed: 0, configured: isSmsConfigured() };
   try {
-    const course = await Course.findById(courseId).select('title subjectId').lean();
+    const course = await Course.findById(courseId).select('title').lean();
     if (!course) return { targeted: 0, sent: 0, failed: 0, configured: isSmsConfigured() };
 
     const enrollments = await CourseEnrollment.find({
@@ -61,22 +59,10 @@ export const notifyCourseStudentsBySms = async (courseId, message) => {
       status: { $in: ALLOWED_ENROLLMENT },
     }).select('studentId').lean();
 
-    const orClauses = [{ _id: { $in: enrollments.map((e) => e.studentId) } }];
-    if (course.subjectId) {
-      orClauses.push({ subjects: course.subjectId });
-      orClauses.push({ 'enrolledSubjects.subjectId': course.subjectId });
-    }
-    const subDoc = course.subjectId
-      ? await Subject.findById(course.subjectId).select('name').lean().catch(() => null)
-      : null;
-    const subName = String(subDoc?.name || '').trim()
-      || String(course.title || '').replace(/^(grade\s*\d+|o\/l|a\/l)\s+/i, '').trim();
-    if (subName) {
-      orClauses.push({ subject: new RegExp(`(^|,\\s*)${escapeRegex(subName)}(\\s*,|$)`, 'i') });
-      orClauses.push({ 'enrolledSubjects.subjectName': new RegExp(`^${escapeRegex(subName)}$`, 'i') });
-    }
-
-    const students = await Student.find({ $or: orClauses })
+    const students = await Student.find({
+      _id: { $in: enrollments.map((e) => e.studentId) },
+      registrationStatus: 'Active',
+    })
       .select('mobile whatsappNumber name')
       .lean();
 
@@ -90,20 +76,9 @@ export const notifyCourseStudentsBySms = async (courseId, message) => {
       return { targeted: phones.length, sent: 0, failed: 0, configured: isSmsConfigured() };
     }
 
-    let sent = 0;
-    let failed = 0;
-    // Send sequentially in background-safe manner (capped to avoid runaway loops)
-    for (const phone of phones.slice(0, 200)) {
-      try {
-        const res = await sendSMS(phone, message);
-        if (res?.success) sent += 1;
-        else failed += 1;
-      } catch {
-        failed += 1;
-      }
-    }
-    console.log(`[SMS Notify] course="${course.title}" targeted=${phones.length} sent=${sent} failed=${failed}`);
-    return { targeted: phones.length, sent, failed, configured: true };
+    const { targeted, sent, failed } = await sendBulkSMS(phones, message);
+    console.log(`[SMS Notify] course="${course.title}" targeted=${targeted} sent=${sent} failed=${failed}`);
+    return { targeted, sent, failed, configured: true };
   } catch (err) {
     console.error('[SMS Notify] error:', err.message);
     return { targeted: 0, sent: 0, failed: 0, configured: isSmsConfigured(), error: err.message };

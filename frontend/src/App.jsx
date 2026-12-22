@@ -51,6 +51,7 @@ const StudentDashboardPage = lazyRetry(() => import('./student/pages/StudentDash
 const StudentHomeView = lazyRetry(() => import('./student/pages/StudentHomeView'));
 const TeachersDirectoryPage = lazyRetry(() => import('./pages/client/TeachersDirectoryPage'));
 const TeacherProfilePage = lazyRetry(() => import('./pages/client/TeacherProfilePage'));
+const VerifyStudentPage = lazyRetry(() => import('./pages/client/VerifyStudentPage'));
 
 // Student dashboard: the overview is the Sinhala home on real data
 function StudentDashboardRoute() {
@@ -167,6 +168,7 @@ const App = () => {
                   <Route path="/student/register" element={<StudentRegisterPage />} />
                   <Route path="/teachers" element={<TeachersDirectoryPage />} />
                   <Route path="/teachers/:id" element={<TeacherProfilePage />} />
+                  <Route path="/verify/:code" element={<VerifyStudentPage />} />
                   <Route path="/login" element={<Navigate to="/" replace />} />
                   <Route path="/register" element={<Navigate to="/student/register" replace />} />
 

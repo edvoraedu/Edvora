@@ -16,7 +16,7 @@ import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
 
 const GRADE_OPTIONS = Array.from({ length: 13 }, (_, i) => `Grade ${i + 1}`);
-const STREAM_OPTIONS = ['Science', 'Mathematics', 'Commerce', 'Arts', 'Technology', 'Common / O/L', 'Other'];
+const STREAM_OPTIONS = ['Biological Science', 'Physical Science', 'Science', 'Mathematics', 'Commerce', 'Arts', 'Technology', 'Common / O/L', 'Other'];
 const MEDIUM_OPTIONS = ['Sinhala', 'English', 'Tamil'];
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 const DISTRICT_OPTIONS = [

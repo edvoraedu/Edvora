@@ -5,6 +5,10 @@ import Course from '../models/Course.js';
 import Subject from '../models/Subject.js';
 import GradeSubject from '../models/GradeSubject.js'; // registers the model for nested populate
 import Settings from '../models/Settings.js';
+import Student from '../models/Student.js';
+import TeacherBankAccount from '../models/TeacherBankAccount.js';
+import { getRegistrationOptions, getTeachersOfSubjects } from '../utils/registrationSubjects.js';
+import { readVerifyCode } from '../utils/studentIdVerification.js';
 
 const router = express.Router();
 
@@ -401,6 +405,83 @@ export const getPublicFilters = async (req, res) => {
   }
 };
 
+// @desc    Streams and subjects a student can pick on the registration form (no teachers)
+// @route   GET /api/public/registration-options
+// @access  Public
+export const getPublicRegistrationOptions = async (req, res) => {
+  try {
+    res.status(200).json({ success: true, data: await getRegistrationOptions(STANDARD_GRADES) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Bank accounts of the teachers of the subjects picked on the registration form
+// @route   GET /api/public/registration-bank-accounts?grade=&stream=&subject=&subject=
+// @access  Public. Answers only for the chosen grade, stream and subjects.
+export const getRegistrationBankAccounts = async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const names = [req.query.subject].flat().filter((n) => typeof n === 'string' && n.trim()).slice(0, 20);
+    const subjectsByTeacher = names.length
+      ? await getTeachersOfSubjects({ grade: req.query.grade, stream: req.query.stream, names })
+      : new Map();
+    const ids = [...subjectsByTeacher.keys()];
+    if (!ids.length) return res.status(200).json({ success: true, data: [] });
+
+    const [teachers, bankDocs] = await Promise.all([
+      Employee.find({ _id: { $in: ids }, status: 'active' }).select('name').lean(),
+      TeacherBankAccount.find({ teacherId: { $in: ids } }).lean()
+    ]);
+    const nameById = new Map(teachers.map((t) => [String(t._id), t.name]));
+    const accountsById = new Map(bankDocs.map((d) => [String(d.teacherId), d.accounts || []]));
+
+    res.status(200).json({
+      success: true,
+      data: ids
+        .filter((id) => nameById.has(id) && accountsById.get(id)?.length)
+        .map((id) => ({
+          teacher: nameById.get(id),
+          subjects: subjectsByTeacher.get(id),
+          accounts: accountsById.get(id).map(({ bankName, branchName, accountName, accountNumber }) =>
+            ({ bankName, branchName: branchName || '', accountName, accountNumber }))
+        }))
+    });
+  } catch (error) {
+    console.error('Registration bank accounts error:', error.message);
+    res.status(500).json({ success: false, message: 'Bank details could not be loaded.' });
+  }
+};
+
+// @desc    Check the QR code on a virtual student ID. Shows only what is needed to
+//          match the card: no phone, address, birthday, school or photo.
+// @route   GET /api/public/verify-student/:code
+// @access  Public
+export const verifyStudentCard = async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const id = readVerifyCode(req.params.code);
+    const student = id
+      ? await Student.findById(id).select('name studentId grade stream registrationStatus')
+      : null;
+    if (!student) {
+      return res.status(404).json({ success: false, code: 'NOT_GENUINE', message: 'This code was not issued by Edvora.' });
+    }
+    res.status(200).json({
+      success: true,
+      data: {
+        active: student.registrationStatus === 'Active',
+        name: student.name,
+        studentId: student.studentId,
+        grade: student.grade || '',
+        stream: student.stream || ''
+      }
+    });
+  } catch {
+    res.status(500).json({ success: false, message: 'Could not check this ID right now.' });
+  }
+};
+
 // Set up routes
 router.get('/settings', getPublicSettings);
 router.get('/teachers', getPublicTeachers);
@@ -408,5 +489,8 @@ router.get('/teachers/:id', getPublicTeacher);
 router.get('/courses', getPublicCourses);
 router.get('/courses/:id', getPublicCourse);
 router.get('/filters', getPublicFilters);
+router.get('/registration-options', getPublicRegistrationOptions);
+router.get('/registration-bank-accounts', getRegistrationBankAccounts);
+router.get('/verify-student/:code', verifyStudentCard);
 
 export default router;

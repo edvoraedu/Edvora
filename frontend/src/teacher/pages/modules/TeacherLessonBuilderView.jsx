@@ -290,7 +290,8 @@ export default function TeacherLessonBuilderView({ defaultCourseId = '' } = {}) 
       const res = editingId
         ? await staffApi(`/teacher/lesson-builder/${editingId}`, { method: 'PUT', body })
         : await staffApi('/teacher/lesson-builder', { method: 'POST', body });
-      const smsNote = res?.sms?.sent ? ` SMS sent to ${res.sms.sent} student(s).` : '';
+      const smsNote = (res?.sms?.sent ? ` SMS sent to ${res.sms.sent} student(s).` : '')
+        + (res?.sms?.failed ? ` SMS failed for ${res.sms.failed} student(s).` : '');
       setNotice({ type: 'ok', text: `${res.message || 'Saved'}${smsNote}` });
       setEditingId(res.data._id);
       setEditingOrder(res.data.order || null);
