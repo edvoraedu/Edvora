@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, IdCard } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useSettings } from '../context/SettingsContext';
 import edvoraBadge from '../images/logo-badge.png';
 import { getImageUrl } from '../utils/imageUtils';
 import { CARD_HEIGHT, CARD_WIDTH, drawVirtualStudentId } from '../utils/virtualStudentId';
@@ -9,6 +10,7 @@ import { CARD_HEIGHT, CARD_WIDTH, drawVirtualStudentId } from '../utils/virtualS
 // only appears once the registration is approved (registrationStatus Active).
 export default function VirtualStudentIdCard({ student }) {
   const { lang } = useLanguage();
+  const { instituteLogo } = useSettings();
   const si = lang === 'si';
   const canvasRef = useRef(null);
   const [error, setError] = useState('');
@@ -21,7 +23,8 @@ export default function VirtualStudentIdCard({ student }) {
     const buffer = document.createElement('canvas');
     drawVirtualStudentId(buffer, student, {
       photoUrl: getImageUrl(student.profileImage) || '',
-      logoUrl: edvoraBadge,
+      logoUrl: getImageUrl(instituteLogo, 300) || '',
+      defaultLogoUrl: edvoraBadge,
     })
       .then(() => {
         const canvas = canvasRef.current;
@@ -32,7 +35,7 @@ export default function VirtualStudentIdCard({ student }) {
       })
       .catch(() => { if (current) setError(si ? 'හැඳුනුම්පත පෙන්වීමට නොහැකි විය.' : 'Could not show the ID card.'); });
     return () => { current = false; };
-  }, [approved, student, si]);
+  }, [approved, student, si, instituteLogo]);
 
   if (!approved) return null;
 

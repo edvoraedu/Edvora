@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Header.css';
-import logo from '../images/logo.jpg';
+import BrandLogo from './BrandLogo';
 
 const Header = ({ onSearch }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,7 +34,7 @@ const Header = ({ onSearch }) => {
     <header className="header">
       <div className="header-container">
         <div className="logo" onClick={handleLogoClick}>
-          <img src={logo} alt="Edvora Institute Logo" className="logo-image" />
+          <BrandLogo alt="Edvora Institute Logo" className="logo-image" />
           <span className="logo-text">EDVORA INSTITUTE</span>
         </div>
 

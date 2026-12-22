@@ -69,8 +69,11 @@ const drawQr = (ctx, text, x, y, size) => {
   }
 };
 
-export const drawVirtualStudentId = async (canvas, student, { photoUrl = '', logoUrl = '' } = {}) => {
-  const [logo, photo] = await Promise.all([loadImage(logoUrl), loadImage(photoUrl)]);
+export const drawVirtualStudentId = async (canvas, student, { photoUrl = '', logoUrl = '', defaultLogoUrl = '' } = {}) => {
+  const [logo, photo] = await Promise.all([
+    loadImage(logoUrl).then((img) => img || loadImage(defaultLogoUrl)),
+    loadImage(photoUrl),
+  ]);
 
   canvas.width = CARD_WIDTH * SCALE;
   canvas.height = CARD_HEIGHT * SCALE;
@@ -107,7 +110,13 @@ export const drawVirtualStudentId = async (canvas, student, { photoUrl = '', log
   ctx.fillRect(0, 0, CARD_WIDTH, 136);
   ctx.fillStyle = GOLD;
   ctx.fillRect(0, 136, CARD_WIDTH, 5);
-  if (logo) ctx.drawImage(logo, 48, 16, 104, 104);
+  if (logo) {
+    // Fitted inside the square, because an uploaded logo can be any shape
+    const fit = Math.min(104 / logo.width, 104 / logo.height);
+    const lw = logo.width * fit;
+    const lh = logo.height * fit;
+    ctx.drawImage(logo, 48 + (104 - lw) / 2, 16 + (104 - lh) / 2, lw, lh);
+  }
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `800 46px ${FONT}`;
   ctx.fillText('EDVORA', 174, 74);

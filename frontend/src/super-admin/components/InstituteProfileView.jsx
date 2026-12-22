@@ -1,6 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Building2, CheckCircle2 } from 'lucide-react';
-import edvoraLogo from '../../images/logo.jpg';
+import { Upload, CheckCircle2 } from 'lucide-react';
+import API_CONFIG from '../../config/api';
+import BrandLogo from '../../components/BrandLogo';
+import { useSettings } from '../../context/SettingsContext';
+import { staffApi } from '../../utils/videoApi';
 
 const DEFAULT_PROFILE = {
   instituteName: 'EDVORA Institute of Higher Studies',
@@ -11,7 +14,6 @@ const DEFAULT_PROFILE = {
   email: 'info@edvora.lk',
   description:
     'A premier learning institute offering structured physical and online classes for secondary and advanced level students.',
-  logoUrl: edvoraLogo,
 };
 
 const STORAGE_KEY = 'edvora_institute_profile';
@@ -28,6 +30,10 @@ export default function InstituteProfileView() {
 
   const [form, setForm] = useState(savedProfile);
   const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [logoFile, setLogoFile] = useState(null); // { file, preview }, uploaded on Save
+  const [saving, setSaving] = useState(false);
+  const { instituteLogo, setInstituteLogoLocal } = useSettings();
   const fileInputRef = useRef(null);
 
   const handleChange = (field) => (e) => {
@@ -37,22 +43,71 @@ export default function InstituteProfileView() {
 
   const handleLogoUpload = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // so the same file can be picked again
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      setForm((prev) => ({ ...prev, logoUrl: String(reader.result || '') }));
+      setLogoFile({ file, preview: String(reader.result || '') });
       setStatusMsg('');
+      setErrorMsg('');
     };
     reader.readAsDataURL(file);
   };
 
   const handleCancel = () => {
     setForm(savedProfile);
+    setLogoFile(null);
     setStatusMsg('');
+    setErrorMsg('');
   };
 
-  const handleSave = (e) => {
+  const uploadLogo = async (file) => {
+    const fd = new FormData();
+    fd.append('image', file);
+    const token = localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+    const res = await fetch(`${API_CONFIG.API_URL}/super-admin/settings/logo`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.message || 'Logo upload failed.');
+    return data.data.instituteLogo;
+  };
+
+  const handleUseDefaultLogo = async () => {
+    if (!window.confirm('Remove the uploaded logo and use the default Edvora logo everywhere?')) return;
+    setSaving(true);
+    setStatusMsg('');
+    setErrorMsg('');
+    try {
+      await staffApi('/super-admin/settings/logo', { method: 'DELETE' });
+      setInstituteLogoLocal('');
+      setLogoFile(null);
+      setStatusMsg('The default logo is now used everywhere.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not remove the logo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
+    setStatusMsg('');
+    setErrorMsg('');
+    if (logoFile) {
+      setSaving(true);
+      try {
+        setInstituteLogoLocal(await uploadLogo(logoFile.file));
+        setLogoFile(null);
+      } catch (err) {
+        setErrorMsg(err.message || 'Logo upload failed.');
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     setSavedProfile(form);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
@@ -70,6 +125,11 @@ export default function InstituteProfileView() {
           <span>{statusMsg}</span>
         </div>
       )}
+      {errorMsg && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
 
       <form
         onSubmit={handleSave}
@@ -83,14 +143,10 @@ export default function InstituteProfileView() {
                 Logo
               </span>
               <div className="w-28 h-28 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shadow-sm">
-                {form.logoUrl ? (
-                  <img
-                    src={form.logoUrl}
-                    alt="Institute Logo"
-                    className="w-full h-full object-contain p-1"
-                  />
+                {logoFile ? (
+                  <img src={logoFile.preview} alt="New logo" className="w-full h-full object-contain p-1" />
                 ) : (
-                  <Building2 className="w-10 h-10 text-indigo-400" />
+                  <BrandLogo alt="Institute Logo" className="w-full h-full object-contain p-1" />
                 )}
               </div>
               <input
@@ -108,6 +164,19 @@ export default function InstituteProfileView() {
                 <Upload className="w-3.5 h-3.5 text-indigo-600" />
                 Upload
               </button>
+              {instituteLogo && !logoFile && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleUseDefaultLogo}
+                  className="text-[0.75rem] font-semibold text-slate-500 hover:text-rose-600 disabled:opacity-60"
+                >
+                  Use default logo
+                </button>
+              )}
+              <p className="text-[0.6875rem] text-slate-500 text-center">
+                {logoFile ? 'Press Save Changes to use this logo.' : 'Used on every page and the browser tab icon. Max 5 MB.'}
+              </p>
             </div>
           </div>
 
@@ -219,9 +288,10 @@ export default function InstituteProfileView() {
           </button>
           <button
             type="submit"
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm"
+            disabled={saving}
+            className="disabled:opacity-60 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm"
           >
-            Save Changes
+            {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </form>

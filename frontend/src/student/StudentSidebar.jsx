@@ -3,7 +3,7 @@ import ZoraCredit from '../components/common/ZoraCredit';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, BookOpenCheck, X } from 'lucide-react';
 import { STUDENT_NAV } from './navConfig';
-import edvoraLogo from '../images/logo.jpg';
+import BrandLogo from '../components/BrandLogo';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile }) {
@@ -39,8 +39,7 @@ export default function StudentSidebar({ collapsed, mobileOpen, onCloseMobile })
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-[#352052] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src={edvoraLogo}
+            <BrandLogo
               alt="Edvora Logo"
               className="w-9 h-9 rounded-xl object-cover ring-2 ring-[#6D28D9]/50 shadow-md shadow-[#6D28D9]/40 shrink-0"
             />

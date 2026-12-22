@@ -14,7 +14,7 @@ import {
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
 import SlipLink from '../../components/SlipLink';
-import edvoraLogo from '../../images/logo.jpg';
+import BrandLogo from '../../components/BrandLogo';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -651,7 +651,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
               <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
               <div className="flex items-center justify-between relative">
                 <div className="flex items-center gap-2">
-                  <img src={edvoraLogo} alt="Edvora" className="w-6 h-6 rounded-md object-cover ring-1 ring-white/30" />
+                  <BrandLogo alt="Edvora" className="w-6 h-6 rounded-md object-cover ring-1 ring-white/30" />
                   <span className="font-extrabold tracking-widest uppercase text-[0.6875rem] text-purple-100">EDVORA · CLASS CARD</span>
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[0.6875rem] tracking-wide shadow-sm">
@@ -677,7 +677,7 @@ export default function PaymentCollectionView({ slipsOnly = false }) {
             {/* Modern 80mm Thermal Receipt Preview */}
             <div className="mx-auto w-full max-w-[20rem] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 text-[0.75rem] text-slate-700">
               <div className="text-center space-y-1">
-                <img src={edvoraLogo} alt="Edvora" className="w-8 h-8 rounded-lg object-cover mx-auto border border-slate-200" />
+                <BrandLogo alt="Edvora" className="w-8 h-8 rounded-lg object-cover mx-auto border border-slate-200" />
                 <div className="font-black tracking-widest text-slate-900 text-xs">EDVORA LMS</div>
                 <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-400">Official Thermal Receipt</div>
               </div>

@@ -13,7 +13,7 @@ import {
   X,
   UserPlus,
 } from 'lucide-react';
-import edvoraLogo from '../images/logo.jpg';
+import BrandLogo from '../components/BrandLogo';
 import { staffApi } from '../utils/videoApi';
 import '../super-admin/superAdminTheme.css';
 import { usePageMeta } from '../utils/seo';
@@ -97,7 +97,7 @@ export default function OperatorLayout() {
     <>
       <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <img src={edvoraLogo} alt="EDVORA" className="w-9 h-9 rounded-xl object-cover shrink-0 ring-1 ring-white/20" />
+          <BrandLogo alt="EDVORA" className="w-9 h-9 rounded-xl object-cover shrink-0 ring-1 ring-white/20" />
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
               <div className="font-extrabold text-sm tracking-tight text-white truncate">EDVORA</div>

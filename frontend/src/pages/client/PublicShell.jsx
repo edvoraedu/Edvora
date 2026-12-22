@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import ZoraCredit from '../../components/common/ZoraCredit';
 import edvoraLogo from '../../images/logo-badge.png';
+import BrandLogo from '../../components/BrandLogo';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -13,7 +14,7 @@ export default function PublicShell({ children }) {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">
-            <img src={edvoraLogo} alt="Edvora" className="h-9 w-9 object-contain" />
+            <BrandLogo defaultSrc={edvoraLogo} alt="Edvora" className="h-9 w-9 object-contain" />
             <span className="hidden sm:inline text-xl font-extrabold text-slate-900">Edvora</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">

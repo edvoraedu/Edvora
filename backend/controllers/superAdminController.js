@@ -10,6 +10,7 @@ import ExtraIncome from '../models/ExtraIncome.js';
 import LeaveRequest from '../models/LeaveRequest.js';
 import Advance from '../models/Advance.js';
 import Settings from '../models/Settings.js';
+import { deleteImage, saveImage } from '../services/imageStorageService.js';
 import AuditLog from '../models/AuditLog.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
@@ -496,6 +497,39 @@ export const updateInstitutePolicies = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+const changeInstituteLogo = async (req, res, getLogo) => {
+  try {
+    const logo = await getLogo();
+    const settings = (await Settings.findOne()) || new Settings();
+    const oldLogo = settings.instituteLogo;
+    settings.instituteLogo = logo;
+    await settings.save();
+    await deleteImage(oldLogo);
+    await logAudit(req, {
+      action: logo ? 'Changed institute logo' : 'Removed institute logo',
+      category: 'settings',
+      targetType: 'Settings',
+      targetId: settings._id
+    });
+    res.status(200).json({ success: true, message: 'Logo updated.', data: { instituteLogo: logo } });
+  } catch (error) {
+    res.status(error.status || 500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Upload the logo shown on every page and as the browser tab icon
+// @route   POST /api/super-admin/settings/logo
+// @access  Private (Full admin)
+export const uploadInstituteLogo = (req, res) => {
+  if (!req.file) return res.status(400).json({ success: false, message: 'Please select a logo image' });
+  return changeInstituteLogo(req, res, () => saveImage(req.file));
+};
+
+// @desc    Go back to the default logo
+// @route   DELETE /api/super-admin/settings/logo
+// @access  Private (Full admin)
+export const removeInstituteLogo = (req, res) => changeInstituteLogo(req, res, async () => '');
 
 // ==================== ENROLLMENT MANAGEMENT ====================
 

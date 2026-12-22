@@ -10,6 +10,8 @@ import {
   actionExpenseApproval,
   actionAdvanceApproval,
   updateInstitutePolicies,
+  uploadInstituteLogo,
+  removeInstituteLogo,
   getPendingEnrollments,
   approveEnrollment,
   rejectEnrollment,
@@ -117,6 +119,13 @@ router.put('/approvals/expenses/:id', requireFullAdmin, actionExpenseApproval);
 router.put('/approvals/advances/:id', requireFullAdmin, actionAdvanceApproval);
 
 router.put('/settings', requireFullAdmin, updateInstitutePolicies);
+router.post('/settings/logo', requireFullAdmin, (req, res, next) => {
+  subjectCoverUpload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ success: false, message: err.message || 'Logo upload failed' });
+    next();
+  });
+}, uploadInstituteLogo);
+router.delete('/settings/logo', requireFullAdmin, removeInstituteLogo);
 
 // Enrollment Management
 router.get('/enrollments/pending', getPendingEnrollments);

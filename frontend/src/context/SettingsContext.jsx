@@ -61,7 +61,7 @@ export const SettingsProvider = ({ children }) => {
           applyThemeConfig(theme);
         }
 
-        const resolvedLogoUrl = logo ? getImageUrl(logo) : defaultLogo;
+        const resolvedLogoUrl = logo ? getImageUrl(logo, 300) : defaultLogo;
 
         try {
           localStorage.setItem('instituteName', name);
@@ -117,7 +117,16 @@ export const SettingsProvider = ({ children }) => {
     };
   }, [fetchSettings]);
 
-  const logoUrl = instituteLogo ? getImageUrl(instituteLogo) : defaultLogo;
+  const logoUrl = instituteLogo ? getImageUrl(instituteLogo, 300) : defaultLogo;
+
+  // Browser tab icon. The server answers /logo.png with the uploaded logo, or the default one.
+  useEffect(() => {
+    const version = encodeURIComponent((instituteLogo || '').split('/').pop());
+    const href = version ? `${API_CONFIG.BASE_URL}/logo.png?v=${version}` : '/logo.png';
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+    });
+  }, [instituteLogo]);
 
   const setInstituteNameLocal = (name) => {
     setInstituteName(name);
@@ -130,7 +139,7 @@ export const SettingsProvider = ({ children }) => {
     setInstituteLogo(logo);
     try {
       localStorage.setItem('instituteLogo', logo);
-      const resolved = logo ? getImageUrl(logo) : defaultLogo;
+      const resolved = logo ? getImageUrl(logo, 300) : defaultLogo;
       localStorage.setItem('instituteLogoUrl', resolved);
       cacheLogoAsDataUrl(resolved);
     } catch (e) {}

@@ -34,6 +34,7 @@ import {
   Cpu,
 } from 'lucide-react';
 import edvoraLogo from '../../images/logo-badge.png';
+import BrandLogo from '../../components/BrandLogo';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useLanguage } from '../../context/LanguageContext';
 import footerBg from '../../../footerbg.avif';
@@ -857,7 +858,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-[4.5rem]">
             <Link to="/" className="flex items-center gap-3 group">
-              <img src={edvoraLogo} alt="Edvora" className="h-11 w-11 object-contain transition-transform duration-300 group-hover:scale-105" />
+              <BrandLogo defaultSrc={edvoraLogo} alt="Edvora" className="h-11 w-11 object-contain transition-transform duration-300 group-hover:scale-105" />
               <span className="text-xl font-extrabold tracking-tight text-white">
                 Edvora
               </span>
@@ -2031,7 +2032,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-12">
             <div>
               <div className="flex items-center gap-3 mb-5">
-                <img src={edvoraLogo} alt="Edvora" className="h-12 w-12 object-contain" />
+                <BrandLogo defaultSrc={edvoraLogo} alt="Edvora" className="h-12 w-12 object-contain" />
                 <span className="text-2xl font-extrabold tracking-tight">Edvora</span>
               </div>
               <p className="text-slate-400 leading-relaxed max-w-sm">

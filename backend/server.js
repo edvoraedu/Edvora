@@ -137,6 +137,24 @@ app.use('/uploads/slips', (req, res) => res.sendStatus(404)); // payment slips a
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
+// Browser tab icon, home-screen icon and link previews: the uploaded logo as a square,
+// or the default file in the frontend when none is uploaded.
+app.get(['/logo.png', '/favicon.ico'], async (req, res, next) => {
+  let logo = '';
+  try {
+    const Settings = (await import('./models/Settings.js')).default;
+    logo = (await Settings.findOne().select('instituteLogo').lean())?.instituteLogo || '';
+  } catch (error) {
+    console.error('Logo lookup failed:', error.message);
+  }
+  // A logo kept in the uploads folder is lost at a redeploy: use the default one then
+  if (logo.startsWith('/uploads/') && !fs.existsSync(path.join(__dirname, logo))) logo = '';
+  res.set('Cache-Control', 'no-cache');
+  if (logo) return res.redirect(logo.replace('/c_limit,w_1200/f_auto,q_auto/', '/c_pad,b_transparent,w_256,h_256/f_png/'));
+  if (req.path === '/favicon.ico') return res.redirect('/logo.png');
+  return next();
+});
+
 // Serve the built React frontend (frontend/dist) from the same domain
 const frontendDist = process.env.FRONTEND_DIST
   ? path.resolve(process.env.FRONTEND_DIST)

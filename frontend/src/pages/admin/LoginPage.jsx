@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import './LoginPage.css';
-import edvoraLogo from '../../images/logo.jpg';
+import BrandLogo from '../../components/BrandLogo';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
@@ -219,7 +219,7 @@ const LoginPage = () => {
         <aside className="admin-hero-panel">
           <div className="admin-brand-row">
             <div className="admin-brand-icon overflow-hidden">
-              <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
+              <BrandLogo alt="Edvora Logo" className="w-full h-full object-cover" />
             </div>
             <div>
               <h1 className="admin-brand-name">EDVORA</h1>
@@ -264,7 +264,7 @@ const LoginPage = () => {
             </div>
             <div className="admin-card-header">
               <div className="admin-card-logo overflow-hidden">
-                <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
+                <BrandLogo alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2>{isOperatorLogin ? (si ? 'අඩවි ක්‍රියාකරු පිවිසුම' : 'Site Operator Sign In') : (si ? 'පරිපාලක / ගුරු පිවිසුම' : 'Admin Sign In')}</h2>
               <p>{si ? 'ඔබගේ පරිපාලක හෝ ගුරු ගිණුමෙන් පිවිසෙන්න' : 'Sign in with your administrator account'}</p>

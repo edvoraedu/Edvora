@@ -22,7 +22,7 @@ import {
   User,
 } from 'lucide-react';
 import './StudentAuthPage.css';
-import edvoraLogo from '../../images/logo.jpg';
+import BrandLogo from '../../components/BrandLogo';
 import { usePageMeta } from '../../utils/seo';
 import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
@@ -537,7 +537,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
         <section className="edu-hero-section">
           <div className="edu-brand-header">
             <div className="edu-brand-icon-wrap overflow-hidden">
-              <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
+              <BrandLogo alt="Edvora Logo" className="w-full h-full object-cover" />
             </div>
             <div>
               <h1 className="edu-brand-title">EDVORA</h1>
@@ -613,7 +613,7 @@ export default function StudentAuthPage({ initialMode = 'signin' }) {
             </div>
             <div className="edu-card-brand">
               <div className="edu-card-logo overflow-hidden">
-                <img src={edvoraLogo} alt="Edvora Logo" className="w-full h-full object-cover" />
+                <BrandLogo alt="Edvora Logo" className="w-full h-full object-cover" />
               </div>
               <h2 className="edu-card-brand-name">EDVORA</h2>
               <p className="edu-card-brand-tag">{si ? 'සීමාවන්ගෙන් ඔබ්බට ඉගෙන ගන්න' : 'Learning Beyond Limits'}</p>
