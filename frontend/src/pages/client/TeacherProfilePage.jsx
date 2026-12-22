@@ -5,6 +5,7 @@ import API_CONFIG from '../../config/api';
 import PublicShell from './PublicShell';
 import { usePageMeta } from '../../utils/seo';
 import { getImageUrl } from '../../utils/imageUtils';
+import SafeImage from '../../components/SafeImage';
 import { useLanguage } from '../../context/LanguageContext';
 
 // Public teacher profile: left profile card, right course cards grouped by
@@ -92,11 +93,13 @@ export default function TeacherProfilePage() {
           <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-6 items-start">
             <aside className="bg-white rounded-2xl border border-slate-200/80 shadow-md p-5 space-y-4">
               <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-violet-500 to-indigo-600 aspect-[4/3] lg:aspect-square flex items-center justify-center shadow-inner">
-                {avatarImg ? (
-                  <img src={avatarImg} alt={name} className="w-full h-full object-cover object-top" />
-                ) : (
-                  <span className="text-4xl font-extrabold text-white tracking-tight">{initials}</span>
-                )}
+                <SafeImage
+                  src={teacher.profileImage}
+                  width={600}
+                  alt={name}
+                  className="w-full h-full object-cover object-top"
+                  fallback={<span className="text-4xl font-extrabold text-white tracking-tight">{initials}</span>}
+                />
               </div>
               <div className="space-y-2 border-b border-slate-100 pb-4">
                 <h1 className="font-extrabold text-lg text-slate-900 leading-snug flex items-center gap-1.5">
@@ -187,22 +190,24 @@ export default function TeacherProfilePage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {courses.map((c) => {
-                  const coverUrl = getImageUrl(c.thumbnail, 800);
                   return (
                     <div key={c._id} className="bg-white rounded-2xl border border-slate-200/80 hover:border-violet-300 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col group">
                       <div className="relative h-36 overflow-hidden">
-                        {coverUrl ? (
-                          <>
-                            <img src={coverUrl} alt={c.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
-                          </>
-                        ) : (
+                        <SafeImage
+                          src={c.thumbnail}
+                          width={800}
+                          alt={c.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          fallback={(
                           <div className="w-full h-full bg-gradient-to-br from-violet-600 via-indigo-700 to-slate-900 p-4 flex flex-col justify-end relative">
                             <BookOpen className="absolute right-4 bottom-4 w-14 h-14 text-white/15 -rotate-12" />
                             <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">{c.grade || 'Edvora'}</span>
                             <p className="text-white font-extrabold text-base leading-snug line-clamp-1">{c.subjectId?.name || c.title}</p>
                           </div>
-                        )}
+                          )}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                        </SafeImage>
                         <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
                           {c.grade && <span className="px-2.5 py-0.5 rounded-full bg-white/95 text-slate-900 text-[11px] font-bold shadow-sm">{c.grade}</span>}
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/95 text-white text-[11px] font-bold shadow-sm">

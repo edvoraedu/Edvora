@@ -4,7 +4,7 @@ import { TEACHER_STUDENTS } from '../../teacherData';
 import noDataNotice from './noDataNotice';
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
-import { getImageUrl } from '../../../utils/imageUtils';
+import SafeImage from '../../../components/SafeImage';
 
 const TEACHER_GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 
@@ -1555,7 +1555,6 @@ function TeacherProfileEditor() {
     return <div className="bg-white p-6 rounded-xl border border-slate-200 text-xs text-slate-500">Loading profile...</div>;
   }
 
-  const avatarUrl = getImageUrl(form.profileImage);
 
   return (
     <form onSubmit={handleSave} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6 max-w-3xl text-xs">
@@ -1591,11 +1590,13 @@ function TeacherProfileEditor() {
       {/* Profile Photo Upload */}
       <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-xl bg-slate-50 border border-slate-200">
         <div className="w-24 h-24 rounded-2xl overflow-hidden bg-violet-100 flex items-center justify-center shrink-0 ring-2 ring-white shadow-sm">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt={form.name || 'Teacher'} className="w-full h-full object-cover" />
-          ) : (
-            <User className="w-10 h-10 text-violet-500" />
-          )}
+          <SafeImage
+            src={form.profileImage}
+            width={200}
+            alt={form.name || 'Teacher'}
+            className="w-full h-full object-cover"
+            fallback={<User className="w-10 h-10 text-violet-500" />}
+          />
         </div>
         <div className="space-y-2 text-center sm:text-left">
           <div className="font-bold text-slate-900 text-sm">Profile Picture</div>
@@ -1614,7 +1615,7 @@ function TeacherProfileEditor() {
             className="px-3.5 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <Camera className="w-3.5 h-3.5" />
-            {uploading ? 'Uploading...' : avatarUrl ? 'Change Photo' : 'Upload Photo'}
+            {uploading ? 'Uploading...' : form.profileImage ? 'Change Photo' : 'Upload Photo'}
           </button>
         </div>
       </div>

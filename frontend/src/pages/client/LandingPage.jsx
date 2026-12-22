@@ -37,7 +37,7 @@ import edvoraLogo from '../../images/logo-badge.png';
 import LanguageToggle from '../../components/LanguageToggle';
 import { useLanguage } from '../../context/LanguageContext';
 import footerBg from '../../../footerbg.avif';
-import { getImageUrl } from '../../utils/imageUtils';
+import SafeImage from '../../components/SafeImage';
 
 const STANDARD_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 const OL_GRADES = ['6', '7', '8', '9', '10', '11'];
@@ -376,18 +376,20 @@ function TeacherCard({ teacher }) {
       <div className="flex items-center gap-3.5">
         <div className="relative w-16 h-16 flex-shrink-0 rounded-2xl p-[2px]" style={{ background: `linear-gradient(135deg, ${stream.accent}, #7c3aed)` }}>
           <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
-            {getImageUrl(teacher.profileImage) ? (
-              <img src={getImageUrl(teacher.profileImage, 200)} alt={name} className="w-full h-full object-cover object-top" />
-            ) : teacher.classLogo ? (
-              <img src={getImageUrl(teacher.classLogo, 200)} alt={`${name} class logo`} className="w-full h-full object-cover" />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center font-extrabold text-base tracking-tight"
-                style={{ background: `linear-gradient(135deg, ${stream.soft} 0%, #ffffff 100%)`, color: stream.accent }}
-              >
-                {initials}
-              </div>
-            )}
+            <SafeImage
+              src={teacher.profileImage || teacher.classLogo}
+              width={200}
+              alt={name}
+              className="w-full h-full object-cover object-top"
+              fallback={(
+                <div
+                  className="w-full h-full flex items-center justify-center font-extrabold text-base tracking-tight"
+                  style={{ background: `linear-gradient(135deg, ${stream.soft} 0%, #ffffff 100%)`, color: stream.accent }}
+                >
+                  {initials}
+                </div>
+              )}
+            />
           </div>
         </div>
         <div className="min-w-0 flex-1">
@@ -442,7 +444,7 @@ function TeacherCard({ teacher }) {
 
 function CourseCard({ course, onEnroll, index, lang = 'en' }) {
   const stream = getStreamColor(course.subjectId?.name || course.title);
-  const teacherPhoto = getImageUrl(course.teacherId?.profileImage || course.teacherId?.classLogo || '', 100);
+  const teacherPhoto = course.teacherId?.profileImage || course.teacherId?.classLogo || '';
   const teacherDisplay = course.teacherId?.nameWeb || course.teacherId?.name || (lang === 'si' ? 'Edvora ගුරුවරයා' : 'Edvora Teacher');
   const subjectLabel = course.subjectId?.name || course.title;
   const alYearDigits = extractYearDigits(course.batchYear);
@@ -454,17 +456,13 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
       style={{ transitionDelay: `${Math.min(index, 5) * 60}ms` }}
     >
       <div className="relative h-40 overflow-hidden">
-        {course.thumbnail ? (
-          <>
-            <img
-              src={getImageUrl(course.thumbnail, 800)}
-              loading="lazy"
-              alt={course.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent" />
-          </>
-        ) : (
+        <SafeImage
+          src={course.thumbnail}
+          width={800}
+          loading="lazy"
+          alt={course.title}
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          fallback={(
           <div
             className="w-full h-full relative flex flex-col justify-end p-4 overflow-hidden"
             style={{
@@ -485,7 +483,10 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
               </p>
             </div>
           </div>
-        )}
+          )}
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-900/10 to-transparent" />
+        </SafeImage>
         <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap z-10">
           {gradeBadge && (
             <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-white/95 text-slate-900 shadow-sm backdrop-blur-xs">
@@ -510,13 +511,17 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
         <p className="text-xs text-slate-500 mb-4 line-clamp-2 leading-relaxed">{course.description}</p>
         <div className="mt-auto">
           <div className="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-100">
-            {teacherPhoto ? (
-              <img src={teacherPhoto} alt={teacherDisplay} className="w-8 h-8 rounded-full object-cover object-top ring-2 ring-violet-100 shadow-xs shrink-0" />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center ring-2 ring-violet-100 shrink-0 text-xs font-bold text-violet-600">
-                {teacherDisplay.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <SafeImage
+              src={teacherPhoto}
+              width={100}
+              alt={teacherDisplay}
+              className="w-8 h-8 rounded-full object-cover object-top ring-2 ring-violet-100 shadow-xs shrink-0"
+              fallback={(
+                <div className="w-8 h-8 rounded-full bg-violet-50 flex items-center justify-center ring-2 ring-violet-100 shrink-0 text-xs font-bold text-violet-600">
+                  {teacherDisplay.charAt(0).toUpperCase()}
+                </div>
+              )}
+            />
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">{lang === 'si' ? 'ගුරුවරයා' : 'Teacher'}</p>
               <p className="text-xs font-semibold text-slate-800 truncate">{teacherDisplay}</p>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, ArrowLeft, Video, Users, Radio, BookOpen, Lock, Search } from 'lucide-react';
 import { staffApi, formatDateTime, formatDuration } from '../../utils/videoApi';
+import SafeImage from '../../components/SafeImage';
 
 // Super admin: full, read-only view of every teacher's classes, videos,
 // students and live classes. Nothing here writes data a teacher can see,
@@ -59,9 +60,12 @@ function TeacherDetail({ teacherId, onBack }) {
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-blue-600 font-semibold"><ArrowLeft className="w-4 h-4" /> All teachers</button>
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
-        {teacher.profileImage
-          ? <img src={teacher.profileImage} alt="" className="w-16 h-16 rounded-xl object-cover" />
-          : <div className="w-16 h-16 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xl">{(teacher.name || '?').charAt(0)}</div>}
+        <SafeImage
+          src={teacher.profileImage}
+          width={200}
+          className="w-16 h-16 rounded-xl object-cover"
+          fallback={<div className="w-16 h-16 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xl">{(teacher.name || '?').charAt(0)}</div>}
+        />
         <div className="flex-1 min-w-[12.5rem]">
           <div className="text-base font-bold text-slate-900">{teacher.name} {teacher.nameSinhala && <span className="text-slate-500 font-normal">({teacher.nameSinhala})</span>}</div>
           <div className="text-slate-500">{[teacher.email, teacher.phone, teacher.subjectStream].filter(Boolean).join(' · ')}</div>
@@ -188,9 +192,12 @@ export default function TeacherInsightsView() {
             {shown.map((t) => (
               <button key={t._id} type="button" onClick={() => setSelected(t._id)} className="text-left bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-400 transition">
                 <div className="flex items-center gap-3 mb-3">
-                  {t.profileImage
-                    ? <img src={t.profileImage} alt="" className="w-11 h-11 rounded-lg object-cover" />
-                    : <div className="w-11 h-11 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(t.name || '?').charAt(0)}</div>}
+                  <SafeImage
+                    src={t.profileImage}
+                    width={200}
+                    className="w-11 h-11 rounded-lg object-cover"
+                    fallback={<div className="w-11 h-11 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(t.name || '?').charAt(0)}</div>}
+                  />
                   <div>
                     <div className="font-bold text-slate-900">{t.name}</div>
                     <div className="text-slate-500">{t.subjectStream || t.email}</div>

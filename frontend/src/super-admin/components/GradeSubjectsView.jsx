@@ -2,12 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Edit, Check, X, UserPlus, Layers, BookOpen, Users, RefreshCw, Image as ImageIcon, Upload } from 'lucide-react';
 import { staffApi } from '../../utils/videoApi';
 import API_CONFIG from '../../config/api';
-
-const resolveCoverUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-  return `${API_CONFIG.BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+import SafeImage from '../../components/SafeImage';
 
 // Academic Management > Grades & Subjects
 // 1) add a grade, 2) add subjects under it, 3) assign teachers to each subject.
@@ -108,9 +103,13 @@ function SubjectCard({ subject, teachers, streams, onAssign, onRemoveTeacher, on
     : h('div', { className: 'flex items-start justify-between gap-3' },
       h('div', { className: 'flex items-start gap-3 min-w-0' },
         h('label', { title: 'Upload subject cover photo', className: 'relative w-16 h-12 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 cursor-pointer group' },
-          subject.thumbnail
-            ? h('img', { src: resolveCoverUrl(subject.thumbnail), alt: subject.name, className: 'w-full h-full object-cover' })
-            : h('div', { className: 'w-full h-full flex flex-col items-center justify-center text-slate-400' }, h(ImageIcon, { className: 'w-4 h-4' }), h('span', { className: 'text-[0.6875rem] font-semibold mt-0.5' }, 'Cover')),
+          h(SafeImage, {
+            src: subject.thumbnail,
+            width: 200,
+            alt: subject.name,
+            className: 'w-full h-full object-cover',
+            fallback: h('div', { className: 'w-full h-full flex flex-col items-center justify-center text-slate-400' }, h(ImageIcon, { className: 'w-4 h-4' }), h('span', { className: 'text-[0.6875rem] font-semibold mt-0.5' }, 'Cover')),
+          }),
           h('div', { className: 'absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white' },
             h(Upload, { className: `w-3.5 h-3.5 ${uploadingCover ? 'animate-pulse' : ''}` })),
           h('input', { type: 'file', accept: 'image/*', className: 'hidden', disabled: busy || uploadingCover, onChange: handleCoverPick })),

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import API_CONFIG from '../../../config/api';
 import { studentApi } from '../../../utils/videoApi';
-import { getImageUrl } from '../../../utils/imageUtils';
+import SafeImage from '../../../components/SafeImage';
 import SlipLink from '../../../components/SlipLink';
 import { useLanguage } from '../../../context/LanguageContext';
 import VirtualStudentIdCard from '../../VirtualStudentIdCard';
@@ -1312,17 +1312,17 @@ export function StudentAccountView() {
         <div className="px-6 pb-6 pt-0 relative flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 -mt-12 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-md border border-slate-100 flex-shrink-0 overflow-hidden">
-              {profile.profileImage ? (
-                <img
-                  src={getImageUrl(profile.profileImage, 345)}
-                  alt={displayName}
-                  className="w-full h-full rounded-xl object-cover"
-                />
-              ) : (
-                <div className="w-full h-full rounded-xl bg-violet-100 flex items-center justify-center text-3xl font-extrabold text-violet-700">
-                  {initials}
-                </div>
-              )}
+              <SafeImage
+                src={profile.profileImage}
+                width={345}
+                alt={displayName}
+                className="w-full h-full rounded-xl object-cover"
+                fallback={(
+                  <div className="w-full h-full rounded-xl bg-violet-100 flex items-center justify-center text-3xl font-extrabold text-violet-700">
+                    {initials}
+                  </div>
+                )}
+              />
             </div>
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-slate-900">

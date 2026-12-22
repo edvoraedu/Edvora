@@ -25,6 +25,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
+import SafeImage from '../../components/SafeImage';
 import { useTeacherContext } from '../../context/TeacherContext';
 import {
   TEACHER_CLASSES,
@@ -475,13 +476,17 @@ export default function TeacherDashboardPage() {
           ) : (
             teacherState.courses.map((course) => (
               <div key={course._id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-                {course.thumbnail ? (
-                  <img src={course.thumbnail} alt={course.title} className="w-full h-32 object-cover" />
-                ) : (
-                  <div className="w-full h-32 bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center">
-                    <GraduationCap className="w-12 h-12 text-violet-300" />
-                  </div>
-                )}
+                <SafeImage
+                  src={course.thumbnail}
+                  width={800}
+                  alt={course.title}
+                  className="w-full h-32 object-cover"
+                  fallback={(
+                    <div className="w-full h-32 bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center">
+                      <GraduationCap className="w-12 h-12 text-violet-300" />
+                    </div>
+                  )}
+                />
                 <div className="p-4 space-y-3">
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm">{course.title}</h3>
@@ -656,15 +661,13 @@ export default function TeacherDashboardPage() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Subject Cover Photo</label>
                   <div className="flex items-center gap-3">
                     <div className="w-24 h-16 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
-                      {courseForm.thumbnail ? (
-                        <img
-                          src={courseForm.thumbnail.startsWith('http') || courseForm.thumbnail.startsWith('data:') ? courseForm.thumbnail : `${API_CONFIG.BASE_URL}${courseForm.thumbnail.startsWith('/') ? '' : '/'}${courseForm.thumbnail}`}
-                          alt="Course cover"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="w-5 h-5 text-slate-400" />
-                      )}
+                      <SafeImage
+                        src={courseForm.thumbnail}
+                        width={200}
+                        alt="Course cover"
+                        className="w-full h-full object-cover"
+                        fallback={<ImageIcon className="w-5 h-5 text-slate-400" />}
+                      />
                     </div>
                     <div className="flex-1 space-y-2">
                       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-100 text-xs font-semibold cursor-pointer border border-violet-200">

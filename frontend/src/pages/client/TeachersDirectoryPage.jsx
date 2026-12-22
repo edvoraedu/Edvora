@@ -4,7 +4,7 @@ import { Search, User, BookOpen, ArrowLeft, GraduationCap } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import PublicShell from './PublicShell';
 import { usePageMeta } from '../../utils/seo';
-import { getImageUrl } from '../../utils/imageUtils';
+import SafeImage from '../../components/SafeImage';
 import { useLanguage } from '../../context/LanguageContext';
 
 const GRADE_FILTERS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
@@ -155,15 +155,19 @@ export default function TeachersDirectoryPage() {
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {shown.map((t) => {
-            const img = getImageUrl(t.profileImage, 600);
             const subjectNames = Array.isArray(t.subjectNames) ? t.subjectNames : (t.subjects || []).map((s) => s.name || s).filter(Boolean);
             const grades = Array.isArray(t.grades) ? t.grades : [];
             return (
               <Link key={t._id} to={`/teachers/${t._id}`} className="group bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-lg hover:border-violet-300 transition flex flex-col">
                 <div className="aspect-square bg-gradient-to-br from-violet-50 to-slate-100 flex items-center justify-center overflow-hidden">
-                  {img
-                    ? <img src={img} alt={t.nameWeb || t.name} loading="lazy" className="w-full h-full object-cover object-top group-hover:scale-105 transition" />
-                    : <User className="w-16 h-16 text-violet-300" />}
+                  <SafeImage
+                    src={t.profileImage}
+                    width={600}
+                    alt={t.nameWeb || t.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition"
+                    fallback={<User className="w-16 h-16 text-violet-300" />}
+                  />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <div className="font-bold text-slate-900 text-base leading-snug">{t.nameWeb || t.name}</div>

@@ -4,6 +4,7 @@ import API_CONFIG from '../../../config/api';
 import { studentApi } from '../../../utils/videoApi';
 import { getImageUrl } from '../../../utils/imageUtils';
 import { useLanguage } from '../../../context/LanguageContext';
+import SafeImage from '../../../components/SafeImage';
 
 // Student: live Zoom classes of the teachers the student is enrolled with.
 // The Zoom link is never sent to the browser in the list: "Join" asks the
@@ -93,9 +94,12 @@ export default function StudentLiveClassesView() {
         </div>
         {lc.teacher && (
           <div className="flex items-center gap-2">
-            {lc.teacher.profileImage
-              ? <img src={lc.teacher.profileImage} alt="" className="w-8 h-8 rounded-full object-cover" />
-              : <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(lc.teacher.name || '?').charAt(0)}</div>}
+            <SafeImage
+              src={lc.teacher.profileImage}
+              width={200}
+              className="w-8 h-8 rounded-full object-cover"
+              fallback={<div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(lc.teacher.name || '?').charAt(0)}</div>}
+            />
             <span className="font-semibold text-slate-700">{lc.teacher.nameSinhala || lc.teacher.name}</span>
           </div>
         )}

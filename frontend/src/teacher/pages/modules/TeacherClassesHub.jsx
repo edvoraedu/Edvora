@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
-import { getImageUrl } from '../../../utils/imageUtils';
+import SafeImage from '../../../components/SafeImage';
 import TeacherLessonBuilderView from './TeacherLessonBuilderView';
 import { TeacherLessonVideosView, TeacherVideoMonitoringView } from './TeacherVideoViews';
 import TeacherLiveClassesView from './TeacherLiveClassesView';
@@ -519,8 +519,9 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                 <div className="space-y-3">
                   {c.thumbnail && (
                     <div className="-mx-1 -mt-1 mb-1 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 h-36">
-                      <img
-                        src={getImageUrl(c.thumbnail, 800)}
+                      <SafeImage
+                        src={c.thumbnail}
+                        width={800}
                         alt={c.title}
                         className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                       />
@@ -858,8 +859,10 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 space-y-2.5">
                   {form.thumbnail ? (
                     <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-white h-32">
-                      <img
-                        src={getImageUrl(form.thumbnail, 800)}
+                      <SafeImage
+                        src={form.thumbnail}
+                        width={800}
+                        fallback={<div className="h-full flex items-center justify-center text-slate-500">This image is no longer available. Please upload it again.</div>}
                         alt="Class preview"
                         className="h-full w-full object-cover"
                       />

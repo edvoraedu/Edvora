@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { PlayCircle, Radio, BookOpen, Users, ArrowRight, IdCard, Lock, CalendarClock } from 'lucide-react';
 import { studentApi } from '../../utils/videoApi';
 import { useLanguage } from '../../context/LanguageContext';
+import SafeImage from '../../components/SafeImage';
 
 // Student home: real data only. Shows the student's ID, their
 // teachers, live classes and videos to continue.
@@ -140,9 +141,12 @@ export default function StudentHomeView() {
           </div>
           {teachers.length ? teachers.map((t) => (
             <Link key={t._id} to={`/teachers/${t._id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50">
-              {t.profileImage
-                ? <img src={t.profileImage} alt="" className="w-11 h-11 rounded-full object-cover" />
-                : <div className="w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(t.name || '?').charAt(0)}</div>}
+              <SafeImage
+                src={t.profileImage}
+                width={200}
+                className="w-11 h-11 rounded-full object-cover"
+                fallback={<div className="w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{(t.name || '?').charAt(0)}</div>}
+              />
               <div className="min-w-0">
                 <div className="font-semibold text-slate-900">{t.nameSinhala || t.name}</div>
                 <div className="text-slate-500 truncate">{t.courses.join(', ')}</div>
