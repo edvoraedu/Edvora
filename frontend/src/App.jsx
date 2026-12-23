@@ -347,6 +347,7 @@ const App = () => {
 
                     <Route path="payments" element={<Navigate to="/student/payments/fees" replace />} />
                     <Route path="payments/:subtab" element={<StudentModulePage moduleId="payments" />} />
+                    <Route path="payment-details" element={<StudentModulePage moduleId="payment-details" />} />
 
                     <Route path="notifications" element={<Navigate to="/student/notifications/announcements" replace />} />
                     <Route path="notifications/:subtab" element={<StudentModulePage moduleId="notifications" />} />

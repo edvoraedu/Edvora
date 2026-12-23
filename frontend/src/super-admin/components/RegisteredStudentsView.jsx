@@ -406,6 +406,7 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                           Offline (Physical)
                         </span>
                       ) : (
+                        <>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
                             s.paymentStatus === 'Paid'
@@ -417,6 +418,8 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                         >
                           {s.paymentStatus || 'Pending'}
                         </span>
+                        {s.registrationFeeWaived && <div className="text-[0.6875rem] text-emerald-600 mt-1">Free registration</div>}
+                        </>
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDateTime(s.registrationDate)}</td>

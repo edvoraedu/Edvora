@@ -1076,7 +1076,7 @@ export const getTeacherStudents = async (req, res) => {
 // @access  Private (Teacher)
 export const getTeacherPendingEnrollments = async (req, res) => {
   try {
-    const teacherId = req.teacher._id;
+    const teacherId = req.user._id;
     const courses = await Course.find({ teacherId }).select('_id title grade').lean();
     const courseIds = courses.map((c) => c._id);
     if (courseIds.length === 0) {
@@ -1128,7 +1128,7 @@ export const getTeacherPendingEnrollments = async (req, res) => {
 // @access  Private (Teacher)
 export const approveTeacherEnrollment = async (req, res) => {
   try {
-    const teacherId = req.teacher._id;
+    const teacherId = req.user._id;
     const enrollment = await CourseEnrollment.findById(req.params.enrollmentId).populate('courseId', 'teacherId title');
     if (!enrollment || !enrollment.courseId) {
       return res.status(404).json({ success: false, message: 'Enrollment request not found' });
@@ -1158,7 +1158,7 @@ export const approveTeacherEnrollment = async (req, res) => {
 // @access  Private (Teacher)
 export const rejectTeacherEnrollment = async (req, res) => {
   try {
-    const teacherId = req.teacher._id;
+    const teacherId = req.user._id;
     const enrollment = await CourseEnrollment.findById(req.params.enrollmentId).populate('courseId', 'teacherId title');
     if (!enrollment || !enrollment.courseId) {
       return res.status(404).json({ success: false, message: 'Enrollment request not found' });

@@ -32,7 +32,8 @@ export const getRegistrationFeeAmount = async () => {
 /**
  * Evaluates a student's one-time registration fee and monthly subject fee cycle (1st-10th).
  * Rules:
- *  - One-time Registration Fee must be Approved for full LMS / video access.
+ *  - One-time Registration Fee must be Approved for full LMS / video access, unless the fee is
+ *    switched off in Super Admin settings or the student joined while it was off.
  *  - Each month between day 1 and day 10 is the payment window (grace period).
  *  - After day 10, if a subject has no Approved payment for currentBillingMonth (YYYY-MM),
  *    videos inside that subject are locked until a payment slip is uploaded & approved.
@@ -46,8 +47,9 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   const isPhysicalStudent = student?.studentMode === 'physical';
   const studentMode = isPhysicalStudent ? 'physical' : 'online';
 
-  const [registrationFeeAmount, payments] = await Promise.all([
+  const [registrationFeeAmount, registrationFeeOn, payments] = await Promise.all([
     getRegistrationFeeAmount(),
+    Settings.isRegistrationFeeOn(),
     Payment.find({ studentId: student._id }).sort({ createdAt: -1 }).lean()
   ]);
 
@@ -57,7 +59,8 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   const regApproved = regPayments.some(
     (p) => (p.approvalStatus === 'Approved' || (!p.approvalStatus && p.paymentStatus === 'Paid'))
   );
-  const regPending = !regApproved && regPayments.some((p) => p.approvalStatus === 'Pending');
+  const registrationFree = !isPhysicalStudent && !regApproved && (!registrationFeeOn || Boolean(student.registrationFeeWaived));
+  const regPending = !regApproved && !registrationFree && regPayments.some((p) => p.approvalStatus === 'Pending');
   const latestRegPayment = regPayments[0] || null;
 
   // Build list of student's selected subjects
@@ -154,7 +157,8 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   return {
     studentMode,
     financialsManagedOffline: isPhysicalStudent,
-    registrationPaid: isPhysicalStudent || regApproved,
+    registrationPaid: isPhysicalStudent || regApproved || registrationFree,
+    registrationFree,
     registrationPending: isPhysicalStudent ? false : regPending,
     registrationFeeAmount,
     latestRegistrationPayment: latestRegPayment,

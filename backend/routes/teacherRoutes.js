@@ -50,6 +50,7 @@ import {
   updateLiveClass,
   deleteLiveClass
 } from '../controllers/liveClassController.js';
+import { getTeacherBankAccounts, saveTeacherBankAccounts } from '../controllers/teacherBankAccountsController.js';
 import { getMyAllocatedSubjects } from '../controllers/academicController.js';
 import { listAcademicYears } from '../controllers/adminInsightsController.js';
 import { saveImage } from '../services/imageStorageService.js';
@@ -139,6 +140,8 @@ router.post('/materials/upload', (req, res, next) => {
 // ==================== PROFILE ====================
 router.get('/profile', getMyTeacherProfile);
 router.put('/profile', updateMyTeacherProfile);
+router.get('/bank-accounts', getTeacherBankAccounts);
+router.put('/bank-accounts', saveTeacherBankAccounts);
 router.post('/profile/image', (req, res, next) => {
   profileImageUpload.single('image')(req, res, (err) => {
     if (err) {

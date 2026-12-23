@@ -3,6 +3,7 @@ import { Plus, Search, Edit, KeyRound, X, CheckCircle2, Copy, MessageSquare, Wan
 import { staffApi } from '../../utils/videoApi';
 import API_CONFIG from '../../config/api';
 import TeacherBankAccountsModal from './TeacherBankAccountsModal';
+import TeacherBankPasteAllModal from './TeacherBankPasteAllModal';
 
 const GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 const DEFAULT_AL_STREAMS = ['Physical Science', 'Biological Science', 'Commerce', 'Arts', 'Technology', 'Common'];
@@ -474,6 +475,7 @@ export default function TeacherAccountsView() {
   const [formState, setFormState] = useState(null); // { initial, editing }
   const [credentials, setCredentials] = useState(null);
   const [bankTeacher, setBankTeacher] = useState(null);
+  const [bankPasteAll, setBankPasteAll] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [subjectCatalog, setSubjectCatalog] = useState([]);
   const [streamOptions, setStreamOptions] = useState(DEFAULT_AL_STREAMS);
@@ -608,9 +610,14 @@ export default function TeacherAccountsView() {
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">User Management › Teacher Management</h1>
           <p className="text-xs text-slate-500">Register teachers and create their logins. Each teacher gets the full teacher portal for their own courses, students, videos and live classes.</p>
         </div>
-        <button type="button" onClick={openAdd} className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm w-fit">
-          <Plus className="w-3.5 h-3.5" /> Register teacher
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setBankPasteAll(true)} className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 w-fit">
+            <Landmark className="w-3.5 h-3.5" /> Paste all bank accounts
+          </button>
+          <button type="button" onClick={openAdd} className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm w-fit">
+            <Plus className="w-3.5 h-3.5" /> Register teacher
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3 text-xs">
@@ -701,6 +708,7 @@ export default function TeacherAccountsView() {
       </div>
 
       {formState && <TeacherForm initial={formState.initial} editing={formState.editing} subjectCatalog={subjectCatalog} streamOptions={streamOptions} onClose={() => setFormState(null)} onSaved={onSaved} />}
+      {bankPasteAll && <TeacherBankPasteAllModal onClose={() => setBankPasteAll(false)} onSaved={() => { setBankPasteAll(false); load(); }} />}
       {bankTeacher && <TeacherBankAccountsModal teacher={bankTeacher} onClose={() => setBankTeacher(null)} onSaved={() => { setBankTeacher(null); load(); }} />}
       {credentials && <CredentialsModal result={credentials} smsConfigured={smsConfigured} onClose={() => setCredentials(null)} onSent={load} />}
     </div>

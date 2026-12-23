@@ -934,7 +934,7 @@ export function StudentsView({ subtab }) {
     try {
       await staffApi(`/teacher/enrollments/${enrollmentId}/reject`, {
         method: 'PUT',
-        body: JSON.stringify({ reason: 'Not verified for physical class' })
+        body: { reason: 'Not verified for physical class' }
       });
       setPendingEnrollments((prev) => prev.filter((e) => e._id !== enrollmentId));
     } catch (err) {

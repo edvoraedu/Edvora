@@ -24,6 +24,12 @@ const settingsSchema = new mongoose.Schema({
   timestamps: true
 });
 
+// Super Admin can switch the registration fee off as a promotion. It is on unless switched off.
+settingsSchema.statics.isRegistrationFeeOn = async function () {
+  const settings = await this.findOne().select('themeConfig').lean();
+  return settings?.themeConfig?.registrationFeeEnabled !== false;
+};
+
 const Settings = mongoose.model('Settings', settingsSchema);
 
 export default Settings;

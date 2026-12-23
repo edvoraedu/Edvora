@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   GraduationCap,
   CreditCard,
+  Landmark,
   Bell,
   UserCircle,
 } from 'lucide-react';
@@ -32,6 +33,15 @@ export const STUDENT_NAV = [
     basePath: '/student/payments',
     tabs: [
       { id: 'fees', title: 'My Payments', path: '/student/payments/fees' },
+    ],
+  },
+  {
+    id: 'payment-details',
+    title: 'Payment Details',
+    icon: Landmark,
+    basePath: '/student/payment-details',
+    tabs: [
+      { id: 'payment-details', title: 'Payment Details', path: '/student/payment-details' },
     ],
   },
   {

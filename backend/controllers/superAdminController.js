@@ -461,7 +461,7 @@ export const actionAdvanceApproval = async (req, res) => {
 
 export const updateInstitutePolicies = async (req, res) => {
   try {
-    const { instituteName, contactEmail, contactPhone, address, admissionFee, idCardFee, deliveryFee, latePaymentNote } = req.body;
+    const { instituteName, contactEmail, contactPhone, address, admissionFee, idCardFee, deliveryFee, latePaymentNote, registrationFeeEnabled } = req.body;
     let settings = await Settings.findOne();
     if (!settings) {
       settings = new Settings();
@@ -479,7 +479,10 @@ export const updateInstitutePolicies = async (req, res) => {
       admissionFee: Number(admissionFee ?? settings.themeConfig?.admissionFee ?? 0),
       idCardFee: Number(idCardFee ?? settings.themeConfig?.idCardFee ?? 500),
       deliveryFee: Number(deliveryFee ?? settings.themeConfig?.deliveryFee ?? 150),
-      latePaymentNote: latePaymentNote ?? settings.themeConfig?.latePaymentNote ?? ''
+      latePaymentNote: latePaymentNote ?? settings.themeConfig?.latePaymentNote ?? '',
+      registrationFeeEnabled: typeof registrationFeeEnabled === 'boolean'
+        ? registrationFeeEnabled
+        : settings.themeConfig?.registrationFeeEnabled !== false
     };
 
     await settings.save();
@@ -489,7 +492,7 @@ export const updateInstitutePolicies = async (req, res) => {
       category: 'settings',
       targetType: 'Settings',
       targetId: settings._id,
-      details: `Institute: ${settings.instituteName}`
+      details: `Institute: ${settings.instituteName}${typeof registrationFeeEnabled === 'boolean' ? `, registration fee ${registrationFeeEnabled ? 'on' : 'off'}` : ''}`
     });
 
     res.status(200).json({ success: true, message: 'Institute settings updated.', data: settings });
@@ -546,7 +549,7 @@ export const getPendingEnrollments = async (req, res) => {
     const query = { status: { $regex: new RegExp(`^${escaped}$`, 'i') } };
 
     const enrollments = await CourseEnrollment.find(query)
-      .populate('studentId', 'name firstName lastName studentId email grade mobile whatsappNumber registrationStatus')
+      .populate('studentId', 'name firstName lastName studentId email grade mobile whatsappNumber registrationStatus studentMode')
       .populate({
         path: 'courseId',
         select: 'title grade subjectId',
@@ -598,7 +601,8 @@ export const approveEnrollment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'The student or course for this enrollment no longer exists' });
     }
 
-    const student = await Student.findById(enrollment.studentId._id);
+    // Without the password here, an existing student would be given a new one and lose their login
+    const student = await Student.findById(enrollment.studentId._id).select('+password');
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }

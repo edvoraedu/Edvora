@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Settings, Coins, KeyRound, Save, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Settings, Coins, BadgePercent, KeyRound, Save, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { staffApi } from '../../utils/videoApi';
+import { useSettings } from '../../context/SettingsContext';
 
 const GENERAL_KEY = 'edvora_general_settings';
 const CURRENCY_KEY = 'edvora_currency_settings';
@@ -39,6 +40,12 @@ export default function GeneralSettingsView() {
   const [showPw, setShowPw] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
 
+  const { themeConfig, loading: loadingSettings, refreshSettings } = useSettings();
+  const [feeDraft, setFeeDraft] = useState({}); // unsaved changes only
+  const [savingFee, setSavingFee] = useState(false);
+  const feeOn = feeDraft.on ?? themeConfig?.registrationFeeEnabled !== false;
+  const feeAmount = feeDraft.amount ?? String(Number(themeConfig?.admissionFee) || 1000);
+
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -66,6 +73,25 @@ export default function GeneralSettingsView() {
       // ignore
     }
     showNotice('Currency settings saved successfully.');
+  };
+
+  const handleSaveFee = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSavingFee(true);
+    try {
+      await staffApi('/super-admin/settings', {
+        method: 'PUT',
+        body: { registrationFeeEnabled: feeOn, admissionFee: Number(feeAmount) },
+      });
+      await refreshSettings();
+      setFeeDraft({});
+      showNotice(feeOn ? 'Registration fee is on.' : 'Registration is now free.');
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not save the registration fee.');
+    } finally {
+      setSavingFee(false);
+    }
   };
 
   const handlePasswordChange = async (e) => {
@@ -114,6 +140,62 @@ export default function GeneralSettingsView() {
           <span>{errorMsg}</span>
         </div>
       )}
+
+      {/* Registration Fee Card */}
+      <form onSubmit={handleSaveFee} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <BadgePercent className="w-4 h-4 text-violet-600" />
+          <h2 className="text-sm font-semibold text-slate-800">Registration Fee</h2>
+        </div>
+
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold text-slate-800">
+              {feeOn ? 'On: Online students pay a registration fee' : 'Off: registration is free'}
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Switch off to give free registration as a promotion. Students who join while it is off are not asked for
+              the fee after you switch it back on. Monthly class fees do not change.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={feeOn}
+            aria-label="Registration fee"
+            disabled={loadingSettings || savingFee}
+            onClick={() => setFeeDraft((p) => ({ ...p, on: !feeOn }))}
+            className={`relative w-11 h-6 rounded-full shrink-0 transition-colors disabled:opacity-60 ${feeOn ? 'bg-violet-600' : 'bg-slate-300'}`}
+          >
+            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${feeOn ? 'translate-x-5' : ''}`} />
+          </button>
+        </div>
+
+        {feeOn && (
+          <div className="max-w-xs">
+            <label htmlFor="registration-fee-amount" className="block text-xs font-semibold text-slate-700 mb-1">Fee amount (LKR)</label>
+            <input
+              id="registration-fee-amount"
+              type="number"
+              min="1"
+              required
+              value={feeAmount}
+              onChange={(e) => setFeeDraft((p) => ({ ...p, amount: e.target.value }))}
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={loadingSettings || savingFee}
+            className="disabled:opacity-60 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+          >
+            <Save className="w-3.5 h-3.5" /> {savingFee ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </form>
 
       {/* General Settings Card */}
       <form onSubmit={handleSaveGeneral} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">

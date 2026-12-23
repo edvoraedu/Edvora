@@ -63,6 +63,9 @@ export const uploadStudentPaymentSlip = async (req, res) => {
     } = req.body || {};
 
     const allowedType = paymentType === 'Registration Fee' ? 'Registration Fee' : 'Monthly Fee';
+    if (allowedType === 'Registration Fee' && (await getStudentPaymentAccess(student)).registrationFree) {
+      return res.status(400).json({ success: false, message: 'Your registration is free, so there is no registration fee to pay.' });
+    }
     const numericAmount = Number(amount) || 0;
     if (numericAmount <= 0) {
       return res.status(400).json({ success: false, message: 'Please enter a valid payment amount.' });

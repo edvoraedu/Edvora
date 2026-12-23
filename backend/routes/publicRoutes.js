@@ -6,7 +6,7 @@ import Subject from '../models/Subject.js';
 import GradeSubject from '../models/GradeSubject.js'; // registers the model for nested populate
 import Settings from '../models/Settings.js';
 import Student from '../models/Student.js';
-import TeacherBankAccount from '../models/TeacherBankAccount.js';
+import { listBankAccounts } from '../services/teacherBankAccountService.js';
 import { getRegistrationOptions, getTeachersOfSubjects } from '../utils/registrationSubjects.js';
 import { readVerifyCode } from '../utils/studentIdVerification.js';
 
@@ -427,27 +427,7 @@ export const getRegistrationBankAccounts = async (req, res) => {
     const subjectsByTeacher = names.length
       ? await getTeachersOfSubjects({ grade: req.query.grade, stream: req.query.stream, names, classIds })
       : new Map();
-    const ids = [...subjectsByTeacher.keys()];
-    if (!ids.length) return res.status(200).json({ success: true, data: [] });
-
-    const [teachers, bankDocs] = await Promise.all([
-      Employee.find({ _id: { $in: ids }, status: 'active' }).select('name').lean(),
-      TeacherBankAccount.find({ teacherId: { $in: ids } }).lean()
-    ]);
-    const nameById = new Map(teachers.map((t) => [String(t._id), t.name]));
-    const accountsById = new Map(bankDocs.map((d) => [String(d.teacherId), d.accounts || []]));
-
-    res.status(200).json({
-      success: true,
-      data: ids
-        .filter((id) => nameById.has(id) && accountsById.get(id)?.length)
-        .map((id) => ({
-          teacher: nameById.get(id),
-          subjects: subjectsByTeacher.get(id),
-          accounts: accountsById.get(id).map(({ bankName, branchName, accountName, accountNumber }) =>
-            ({ bankName, branchName: branchName || '', accountName, accountNumber }))
-        }))
-    });
+    res.status(200).json({ success: true, data: await listBankAccounts(subjectsByTeacher) });
   } catch (error) {
     console.error('Registration bank accounts error:', error.message);
     res.status(500).json({ success: false, message: 'Bank details could not be loaded.' });

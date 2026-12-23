@@ -372,7 +372,7 @@ export function StudentPaymentsView({ subtab }) {
                 <div className="text-[0.6875rem] uppercase tracking-wider text-purple-200 font-semibold">Registration</div>
                 <div className="mt-0.5 text-sm font-black flex items-center gap-1">
                   {regPaid ? (
-                    <span className="text-emerald-300 inline-flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Paid</span>
+                    <span className="text-emerald-300 inline-flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> {data?.registrationFree ? 'Free' : 'Paid'}</span>
                   ) : regPending ? (
                     <span className="text-amber-300">Pending</span>
                   ) : (

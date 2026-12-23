@@ -35,6 +35,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
 import SubjectBankAccounts from './SubjectBankAccounts';
+import { useSettings } from '../../context/SettingsContext';
 
 const GRADE_OPTIONS = [
   'Grade 6',
@@ -104,6 +105,7 @@ export default function StudentRegisterPage() {
   const courseIdFromUrl = searchParams.get('courseId');
   const { lang } = useLanguage();
   const si = lang === 'si';
+  const { themeConfig } = useSettings();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -613,6 +615,12 @@ export default function StudentRegisterPage() {
                       </p>
                     </button>
                   </div>
+
+                  {signUpData.studentMode !== 'physical' && themeConfig?.registrationFeeEnabled === false && (
+                    <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                      Registration is free right now. You only pay your monthly class fees.
+                    </div>
+                  )}
 
                   {signUpData.studentMode === 'physical' && (
                     <div className="mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 leading-relaxed">

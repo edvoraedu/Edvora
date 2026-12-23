@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2, Camera, User, CheckCircle2, GraduationCap, Globe } from 'lucide-react';
+import { Lock, Send, AlertTriangle, X, Eye, Search, Plus, Pencil, Trash2, Camera, User, CheckCircle2, GraduationCap, Globe, Landmark } from 'lucide-react';
 import { TEACHER_STUDENTS } from '../../teacherData';
 import noDataNotice from './noDataNotice';
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
 import SafeImage from '../../../components/SafeImage';
+import BankAccountsForm from '../../../components/BankAccountsForm';
 
 const TEACHER_GRADE_OPTIONS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 
@@ -1820,11 +1821,27 @@ function TeacherProfileEditor() {
   );
 }
 
+function MyBankAccounts() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4 max-w-3xl">
+      <div>
+        <h2 className="text-sm font-bold text-slate-900">My Bank Accounts</h2>
+        <p className="text-xs text-slate-500">Add as many accounts as you need. Your students see them under Payment Details, and anyone who picks your subject on the public registration form sees them too.</p>
+      </div>
+      <BankAccountsForm path="/teacher/bank-accounts" onChange={() => setSaved(false)} onSaved={() => setSaved(true)} />
+      {saved && <p role="status" className="text-xs font-semibold text-emerald-700">Bank accounts saved.</p>}
+    </div>
+  );
+}
+
+const ACCOUNT_TABS = ['profile', 'bank', 'password'];
+
 export function AccountView({ subtab }) {
-  const [activeTab, setActiveTab] = useState(subtab === 'password' ? 'password' : 'profile');
+  const [activeTab, setActiveTab] = useState(ACCOUNT_TABS.includes(subtab) ? subtab : 'profile');
 
   useEffect(() => {
-    if (subtab === 'password' || subtab === 'profile') {
+    if (ACCOUNT_TABS.includes(subtab)) {
       setActiveTab(subtab);
     }
   }, [subtab]);
@@ -1846,6 +1863,18 @@ export function AccountView({ subtab }) {
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('bank')}
+          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+            activeTab === 'bank'
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+        >
+          <Landmark className="h-3.5 w-3.5" />
+          <span>Bank Accounts</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('password')}
           className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
             activeTab === 'password'
@@ -1858,7 +1887,9 @@ export function AccountView({ subtab }) {
         </button>
       </div>
 
-      {activeTab === 'password' ? <ChangePasswordForm /> : <TeacherProfileEditor />}
+      {activeTab === 'password' && <ChangePasswordForm />}
+      {activeTab === 'bank' && <MyBankAccounts />}
+      {activeTab === 'profile' && <TeacherProfileEditor />}
     </div>
   );
 }

@@ -196,8 +196,13 @@ function OperatorCourseApprovalsView() {
     setError('');
     setNotice('');
     try {
-      await staffApi(`/super-admin/enrollments/${item._id}/approve`, { method: 'PUT', body: {} });
-      setNotice(`Approved ${item.studentId?.name || 'student'} for ${item.courseId?.title || 'course'}.`);
+      const res = await staffApi(`/super-admin/enrollments/${item._id}/approve`, { method: 'PUT', body: {} });
+      // Only a student who had no login yet gets a new password
+      const login = res.data?.credentials;
+      const loginNote = login?.password && !login.password.startsWith('TEMP-')
+        ? ` New login: ${login.studentId}, password ${login.password}`
+        : '';
+      setNotice(`Approved ${item.studentId?.name || 'student'} for ${item.courseId?.title || 'course'}.${loginNote}`);
       await load();
     } catch (e) {
       setError(e.message || 'Approval failed.');
@@ -481,7 +486,7 @@ function OperatorAddToClassView() {
                 >
                   <div className="font-semibold text-slate-900">{s.name}</div>
                   <div className="text-[0.75rem] text-slate-500">
-                    {s.studentId || 'No ID yet'} · {s.mobile || s.email || '-'} · {s.registrationStatus}
+                    {s.studentId || 'No ID yet'} · {s.mobile || s.email || '-'} · {s.studentMode === 'physical' ? 'Physical' : 'Online'} · {s.registrationStatus}
                   </div>
                 </button>
               ))}
@@ -490,7 +495,7 @@ function OperatorAddToClassView() {
           {student && (
             <div className="p-3 rounded-lg bg-violet-50 border border-violet-200">
               <div className="font-bold text-violet-900">{student.name}</div>
-              <div className="text-[0.75rem] text-violet-700">{student.studentId || 'No ID yet'} · {student.registrationStatus}</div>
+              <div className="text-[0.75rem] text-violet-700">{student.studentId || 'No ID yet'} · {student.studentMode === 'physical' ? 'Physical' : 'Online'} · {student.registrationStatus}</div>
             </div>
           )}
         </div>

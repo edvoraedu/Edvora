@@ -1,10 +1,12 @@
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { Landmark } from 'lucide-react';
 import { STUDENT_NAV } from '../navConfig';
 import { useLanguage } from '../../context/LanguageContext';
 import { CoursesCatalogView, LearningView, OnlineView, MaterialsView } from './modules/LearningAndOnlineViews';
 import { StudentAssignmentsView, StudentExamsView } from './modules/AssignmentsAndExamsViews';
 import { StudentResultsView, StudentAttendanceView, StudentTimetableView } from './modules/ResultsAttendanceTimetableViews';
+import PaymentDetailsView from './modules/PaymentDetailsView';
 import {
   StudentPaymentsView,
   StudentNotificationsView,
@@ -23,6 +25,7 @@ const VIEW_MAP = {
   attendance: StudentAttendanceView,
   timetable: StudentTimetableView,
   payments: StudentPaymentsView,
+  'payment-details': PaymentDetailsView,
   notifications: StudentNotificationsView,
   help: StudentHelpView,
   account: StudentAccountView,
@@ -56,6 +59,13 @@ export default function StudentModulePage({ moduleId }) {
             : 'Student Learning Portal: access your subjects, videos, live classes, materials, and payments.'}
         </p>
       </div>
+
+      {moduleId === 'payments' && (
+        <Link to="/student/payment-details" className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline">
+          <Landmark className="w-4 h-4" />
+          {si ? 'ගුරුවරුන්ගේ බැංකු විස්තර බලන්න' : "See your teachers' bank details"}
+        </Link>
+      )}
 
       {ViewComponent ? <ViewComponent subtab={activeSubtab} /> : null}
     </div>

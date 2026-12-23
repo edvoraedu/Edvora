@@ -53,6 +53,7 @@ import {
   enrollInCourse,
   getStudentScheduledClasses,
 } from '../controllers/studentController.js';
+import { getMyTeacherBankAccounts } from '../controllers/studentBankAccountsController.js';
 import { protect, protectStudent, protectStudentOptional } from '../middleware/authMiddleware.js';
 import { getStudentLiveClasses, joinLiveClass } from '../controllers/liveClassController.js';
 
@@ -106,6 +107,7 @@ router.post('/reset-id-card', protectStudent, resetStudentIdCard);
 
 // Student My Payments & Slip Upload
 router.get('/payments/my-status', protectStudent, getMyPaymentStatus);
+router.get('/payments/bank-accounts', protectStudent, getMyTeacherBankAccounts);
 router.get('/payments/:id/slip', protectStudent, viewMyPaymentSlip);
 router.post('/payments/upload-slip', protectStudent, (req, res, next) => {
   slipUpload.single('slip')(req, res, (err) => {

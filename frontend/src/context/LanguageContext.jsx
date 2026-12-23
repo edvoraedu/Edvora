@@ -65,6 +65,7 @@ const TRANSLATIONS = {
   'student.nav.timetable.weekly': { en: 'Weekly Timetable', si: 'සතිපතා කාලසටහන' },
   'student.nav.timetable.upcoming': { en: 'Upcoming Classes', si: 'ඉදිරි පන්ති' },
   'student.nav.timetable.exams': { en: 'Exam Schedule', si: 'විභාග කාලසටහන' },
+  'student.nav.payment-details': { en: 'Payment Details', si: 'ගෙවීම් විස්තර' },
   'student.nav.payments': { en: 'My Payments', si: 'මගේ ගෙවීම්' },
   'student.nav.payments.fees': { en: 'My Fee Details', si: 'මගේ ගාස්තු විස්තර' },
   'student.nav.payments.pay': { en: 'Upload Slip', si: 'රිසිට්පත උඩුගත කරන්න' },

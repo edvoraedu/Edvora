@@ -12,6 +12,17 @@ import {
 } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 import { authenticatedFetch } from '../../utils/apiHelper';
+import { useSettings } from '../../context/SettingsContext';
+
+const ModeBadge = ({ mode }) => (
+  <span
+    className={`inline-block px-2.5 py-0.5 rounded-full border font-semibold text-[0.75rem] ${
+      mode === 'physical' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
+    }`}
+  >
+    {mode === 'physical' ? 'Physical' : 'Online'}
+  </span>
+);
 
 const generateRandomPassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -44,12 +55,15 @@ const formatWhatsAppUrl = (phone, message = '') => {
 };
 
 export default function UserInvitationsView() {
+  const { themeConfig } = useSettings();
+  const defaultFee = String(Number(themeConfig?.admissionFee) || 1000);
+  const isFree = (student) => themeConfig?.registrationFeeEnabled === false || Boolean(student?.registrationFeeWaived);
   const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [viewStudent, setViewStudent] = useState(null);
   const [acceptTarget, setAcceptTarget] = useState(null);
   const [generatedPassword, setGeneratedPassword] = useState('');
-  const [admissionFee, setAdmissionFee] = useState('1000');
+  const [admissionFee, setAdmissionFee] = useState(defaultFee);
   const [admissionPaid, setAdmissionPaid] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [copied, setCopied] = useState(false);
@@ -82,8 +96,9 @@ export default function UserInvitationsView() {
   const openAcceptModal = (student) => {
     setAcceptTarget(student);
     setGeneratedPassword(generateRandomPassword());
-    setAdmissionFee('1000');
-    setAdmissionPaid(true);
+    setAdmissionFee(defaultFee);
+    // Nothing to collect here from Physical students (paid at the institute) or during free registration
+    setAdmissionPaid(student.studentMode !== 'physical' && !isFree(student));
     setPaymentMethod('Cash');
     setCopied(false);
     setErrorMsg('');
@@ -201,6 +216,7 @@ export default function UserInvitationsView() {
               <tr>
                 <th className="p-3.5">Student ID</th>
                 <th className="p-3.5">Student</th>
+                <th className="p-3.5">Mode</th>
                 <th className="p-3.5">Sent</th>
                 <th className="p-3.5">Status</th>
                 <th className="p-3.5 text-right">Actions</th>
@@ -218,6 +234,7 @@ export default function UserInvitationsView() {
                         {s.grade || '—'} · {s.school || '—'}
                       </div>
                     </td>
+                    <td className="p-3.5"><ModeBadge mode={s.studentMode} /></td>
                     <td className="p-3.5 text-slate-500">{timeAgo(s.createdAt)}</td>
                     <td className="p-3.5">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold text-[0.75rem]">
@@ -266,7 +283,7 @@ export default function UserInvitationsView() {
               })}
               {!loading && invitations.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-400">
+                  <td colSpan={6} className="p-8 text-center text-slate-400">
                     No pending student sign-up invitations right now.
                   </td>
                 </tr>
@@ -290,6 +307,7 @@ export default function UserInvitationsView() {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
+              <div><strong>Mode:</strong> <ModeBadge mode={viewStudent.studentMode} /></div>
               <div><strong>Grade:</strong> {viewStudent.grade || '—'}</div>
               <div><strong>Medium:</strong> {viewStudent.medium || '—'}</div>
               <div><strong>School:</strong> {viewStudent.school || '—'}</div>
@@ -340,6 +358,10 @@ export default function UserInvitationsView() {
                 <span className="text-slate-500">Student ID:</span>
                 <span className="font-mono font-bold text-indigo-700">{acceptTarget.studentId}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Study mode:</span>
+                <ModeBadge mode={acceptTarget.studentMode} />
+              </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Generated Password</label>
                 <div className="flex gap-1.5">
@@ -372,6 +394,13 @@ export default function UserInvitationsView() {
             {/* Admission Fee & Finance Record */}
             <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
               <div className="font-bold text-emerald-900">Admission Fee &amp; Finance Sync</div>
+              {(acceptTarget.studentMode === 'physical' || isFree(acceptTarget)) && (
+                <p className="text-slate-600">
+                  {acceptTarget.studentMode === 'physical'
+                    ? 'Physical student: fees are paid at the institute.'
+                    : 'Registration is free for this student.'}
+                </p>
+              )}
               <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"

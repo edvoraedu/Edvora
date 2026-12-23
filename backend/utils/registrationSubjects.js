@@ -169,6 +169,12 @@ export const subjectNameOfClass = (course, studentSubjects) => {
   return scored[0]?.length > 0 ? scored[0].name : own;
 };
 
+// The same key for every accepted spelling of a subject ("SFT", "Science for Technology")
+export const subjectKey = (name) => {
+  const k = keyOf(name);
+  return FIXED_SUBJECT_KEYS.find((group) => group.includes(k))?.[0] || k;
+};
+
 const uniqueByName = (items) => {
   const seen = new Map();
   items.forEach((s) => { if (!seen.has(s.key)) seen.set(s.key, { name: s.name, label: s.name }); });

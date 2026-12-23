@@ -4,12 +4,13 @@ import TeacherBankAccount from '../models/TeacherBankAccount.js';
 import AuditLog from '../models/AuditLog.js';
 
 // ============================================================================
-// Super admin: bank accounts of each teacher. Students see them on the
-// registration form for the subjects they pick (publicRoutes.js). Account numbers
-// are never written to the audit log or the server log.
+// Bank accounts of each teacher, edited by the super admin (any teacher) or by the
+// teacher (own accounts only). Students see them on the registration form
+// (publicRoutes.js) and on Payment Details in the student portal. Account numbers are
+// never written to the audit log or the server log.
 // ============================================================================
 
-const MAX_ACCOUNTS = 10;
+const MAX_ACCOUNTS = 50;
 const TEACHER_ROLE = { role: { $regex: /^(teacher|lecturer|tutor)$/i } };
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const text = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
@@ -49,17 +50,19 @@ const cleanAccounts = (raw) => {
   return { accounts };
 };
 
+// The teacher portal routes have no :id, so a teacher can only reach their own accounts
 const findTeacher = async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(String(req.params.id || ''))) {
+  const id = String(req.params.id || req.user?._id || '');
+  if (!mongoose.Types.ObjectId.isValid(id)) {
     fail(res, 400, 'Invalid teacher');
     return null;
   }
-  const teacher = await Employee.findOne({ _id: req.params.id, ...TEACHER_ROLE }).select('name');
+  const teacher = await Employee.findOne({ _id: id, ...TEACHER_ROLE }).select('name');
   if (!teacher) fail(res, 404, 'Teacher not found');
   return teacher;
 };
 
-// @route GET /api/super-admin/teacher-accounts/:id/bank-accounts
+// @route GET /api/super-admin/teacher-accounts/:id/bank-accounts, GET /api/teacher/bank-accounts
 export const getTeacherBankAccounts = async (req, res) => {
   try {
     const teacher = await findTeacher(req, res);
@@ -72,7 +75,7 @@ export const getTeacherBankAccounts = async (req, res) => {
   }
 };
 
-// @route PUT /api/super-admin/teacher-accounts/:id/bank-accounts
+// @route PUT /api/super-admin/teacher-accounts/:id/bank-accounts, PUT /api/teacher/bank-accounts
 // Replaces the teacher's whole list with the one sent.
 export const saveTeacherBankAccounts = async (req, res) => {
   try {

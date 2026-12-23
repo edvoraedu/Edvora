@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import Settings from './Settings.js';
 
 const studentSchema = new mongoose.Schema({
   name: {
@@ -163,6 +164,11 @@ const studentSchema = new mongoose.Schema({
     type: String,
     enum: ['Active', 'Inactive', 'Pending'],
     default: 'Pending'
+  },
+  // Signed up or approved while registration was free, so never asked for the fee later
+  registrationFeeWaived: {
+    type: Boolean,
+    default: false
   },
   studentMode: {
     type: String,
@@ -442,6 +448,12 @@ studentSchema.index({ promoCode: 1 });
 studentSchema.index({ registrationStatus: 1, createdAt: -1 });
 
 // Hash password before saving if modified
+studentSchema.pre('save', async function() {
+  if (this.registrationFeeWaived || this.registrationStatus === 'Inactive') return;
+  if (!this.isNew && !this.isModified('registrationStatus')) return;
+  if (!(await Settings.isRegistrationFeeOn())) this.registrationFeeWaived = true;
+});
+
 studentSchema.pre('save', async function(next) {
   if (!this.isModified('password') || !this.password) return next();
   // Prevent double hashing if the password is already a bcrypt hash

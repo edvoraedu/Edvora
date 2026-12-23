@@ -83,6 +83,7 @@ const studentRow = (s, enrollMap) => ({
   paymentStatus: s.paymentStatus || 'Pending',
   registrationStatus: s.registrationStatus,
   studentMode: s.studentMode || 'online',
+  registrationFeeWaived: Boolean(s.registrationFeeWaived),
   teacherName: s.teacherName || '',
   subject: s.subject || '',
   registrationDate: s.registrationDate || s.createdAt,
@@ -813,7 +814,7 @@ export const lookupStudents = async (req, res) => {
     if (term.length < 2) return res.json({ success: true, data: [] });
     const rx = new RegExp(escapeRegex(term), 'i');
     const students = await Student.find({ $or: [{ name: rx }, { studentId: rx }, { mobile: rx }, { email: rx }] })
-      .select('name studentId mobile email registrationStatus').limit(20);
+      .select('name studentId mobile email registrationStatus studentMode').limit(20);
     res.json({ success: true, data: students });
   } catch (error) {
     fail(res, 500, error.message);
