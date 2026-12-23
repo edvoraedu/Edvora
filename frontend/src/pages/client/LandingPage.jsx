@@ -11,6 +11,7 @@ import {
   User,
   MapPin,
   ArrowRight,
+  ArrowLeft,
   Mail,
   Phone,
   ShieldCheck,
@@ -40,7 +41,6 @@ import { useLanguage } from '../../context/LanguageContext';
 import footerBg from '../../../footerbg.avif';
 import SafeImage from '../../components/SafeImage';
 
-const STANDARD_GRADES = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
 const OL_GRADES = ['6', '7', '8', '9', '10', '11'];
 const COURSE_MEDIUMS = ['Sinhala', 'English', 'Tamil'];
 const CURRENT_YEAR = new Date().getFullYear();
@@ -365,84 +365,6 @@ function SectionHeading({ title, highlight, text, dark = false }) {
   );
 }
 
-function TeacherCard({ teacher }) {
-  const stream = getStreamColor(teacher.subjectStream);
-  const name = teacher.nameWeb || teacher.name;
-  const initials = (name || 'T').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-  return (
-    <div
-      className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-violet-200 transition-all duration-300 w-full h-full flex flex-col"
-      style={{ '--ring': stream.ring }}
-    >
-      <div className="flex items-center gap-3.5">
-        <div className="relative w-16 h-16 flex-shrink-0 rounded-2xl p-[2px]" style={{ background: `linear-gradient(135deg, ${stream.accent}, #7c3aed)` }}>
-          <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
-            <SafeImage
-              src={teacher.profileImage || teacher.classLogo}
-              width={200}
-              alt={name}
-              className="w-full h-full object-cover object-top"
-              fallback={(
-                <div
-                  className="w-full h-full flex items-center justify-center font-extrabold text-base tracking-tight"
-                  style={{ background: `linear-gradient(135deg, ${stream.soft} 0%, #ffffff 100%)`, color: stream.accent }}
-                >
-                  {initials}
-                </div>
-              )}
-            />
-          </div>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-slate-900 text-[15px] leading-snug truncate flex items-center gap-1.5">
-            <span className="truncate">{name}</span>
-            <BadgeCheck className="w-4 h-4 flex-shrink-0 text-violet-600" />
-          </h3>
-          {teacher.subjectStream && (
-            <span
-              className="inline-block mt-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full"
-              style={{ backgroundColor: stream.soft, color: stream.accent }}
-            >
-              {teacher.subjectStream}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <p className="mt-3.5 text-xs text-slate-600 leading-relaxed line-clamp-2 min-h-[2.25rem]">
-        {teacher.qualifications || teacher.bio || ''}
-      </p>
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {((Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0) || (teacher.subjects && teacher.subjects.length > 0)) &&
-          (Array.isArray(teacher.subjectNames) && teacher.subjectNames.length > 0
-            ? teacher.subjectNames
-            : teacher.subjects.map((s) => s.name || s)
-          ).slice(0, 3).map((subName) => (
-            <span key={subName} className="px-2.5 py-0.5 bg-violet-50 rounded-md text-[11px] font-semibold text-violet-700 border border-violet-100">
-              {subName}
-            </span>
-          ))}
-        {Array.isArray(teacher.grades) && teacher.grades.slice(0, 3).map((g) => (
-          <span key={g} className="px-2 py-0.5 bg-slate-100 rounded-md text-[11px] font-semibold text-slate-600">
-            {g}
-          </span>
-        ))}
-      </div>
-
-      <Link
-        to={`/teachers/${teacher._id}`}
-        className="mt-auto pt-4"
-      >
-        <span className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-violet-600 text-slate-700 hover:text-white border border-slate-200/80 hover:border-violet-600 text-xs font-semibold transition-all duration-200">
-          View Profile &amp; Courses
-          <ArrowRight className="w-3.5 h-3.5" />
-        </span>
-      </Link>
-    </div>
-  );
-}
-
 function CourseCard({ course, onEnroll, index, lang = 'en' }) {
   const stream = getStreamColor(course.subjectId?.name || course.title);
   const teacherPhoto = course.teacherId?.profileImage || course.teacherId?.classLogo || '';
@@ -559,12 +481,13 @@ function CourseSkeleton() {
 export default function LandingPage() {
   usePageMeta({ path: '/' });
   const navigate = useNavigate();
-  const [teachers, setTeachers] = useState([]);
   const [courses, setCourses] = useState([]);
   const [allCourses, setAllCourses] = useState([]);
   const [filters, setFilters] = useState(null);
   // Streams with a set subject list (Biology, Maths, Technology), as on the registration form
   const [fixedStreams, setFixedStreams] = useState([]);
+  // Class id -> subject name, for classes that have only a title (streams without a set list)
+  const [subjectByClass, setSubjectByClass] = useState(() => new Map());
   const [searchTerm, setSearchTerm] = useState('');
   // A/L is selected by default so the courses section opens on the A/L streams
   const DEFAULT_GRADE = 'A/L';
@@ -576,9 +499,6 @@ export default function LandingPage() {
   const [selectedMedium, setSelectedMedium] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedTeacher, setSelectedTeacher] = useState('');
-  const [teacherSearch, setTeacherSearch] = useState('');
-  const [teacherSubject, setTeacherSubject] = useState('');
-  const [teacherGrade, setTeacherGrade] = useState('');
   const [loading, setLoading] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -604,21 +524,24 @@ export default function LandingPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [teachersRes, coursesRes, filtersRes, optionsRes] = await Promise.all([
-        fetch(`${API_CONFIG.API_URL}/public/teachers`).then((r) => r.json()),
+      const [coursesRes, filtersRes, optionsRes] = await Promise.all([
         fetch(`${API_CONFIG.API_URL}/public/courses`).then((r) => r.json()),
         fetch(`${API_CONFIG.API_URL}/public/filters`).then((r) => r.json()),
         // Without it the streams fall back to the subjects of their published classes
         fetch(`${API_CONFIG.API_URL}/public/registration-options`).then((r) => r.json()).catch(() => ({})),
       ]);
 
-      if (teachersRes.success) setTeachers(teachersRes.data);
       if (coursesRes.success) {
         setCourses(coursesRes.data);
         setAllCourses(coursesRes.data);
       }
       if (filtersRes.success) setFilters(filtersRes.data);
-      if (optionsRes.success) setFixedStreams(optionsRes.data.streams.filter((s) => s.fixed));
+      if (optionsRes.success) {
+        const { streams } = optionsRes.data;
+        setFixedStreams(streams.filter((s) => s.fixed));
+        setSubjectByClass(new Map(streams.filter((s) => !s.fixed)
+          .flatMap((s) => s.subjects.flatMap((sub) => (sub.classes || []).map((c) => [c.id, sub.label])))));
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -638,8 +561,8 @@ export default function LandingPage() {
 
   const isCourseOfSubject = (course, subject) => courseHasSubject(course, subject, fixedStreams);
   const fixedSubjectsOf = (streamKey) => fixedStreams.find((s) => s.value.toLowerCase() === streamKey)?.subjects || [];
-  // A subject picked inside a fixed stream is filtered here, not by the API, because its
-  // classes may use another spelling (Combined Maths / Combined Mathematics)
+  const subjectNameOf = (course) => String(course.subjectId?.name || subjectByClass.get(String(course._id)) || course.title || '').trim();
+  const inAlStream = selectedGrade === 'A/L' && Boolean(selectedAlStream);
   const selectedFixedSubject = selectedGrade === 'A/L' && selectedAlStream
     ? fixedSubjectsOf(selectedAlStream.toLowerCase()).find((s) => s.label === selectedSubject)
     : undefined;
@@ -653,7 +576,9 @@ export default function LandingPage() {
       if (selectedGrade === 'A/L' && selectedAlYear) params.append('batchYear', selectedAlYear);
       if (selectedGrade === 'A/L' && selectedAlCategory) params.append('classCategory', selectedAlCategory);
       if (selectedMedium) params.append('medium', selectedMedium);
-      if (selectedSubject && !selectedFixedSubject) params.append('subject', selectedSubject);
+      // Inside an A/L stream the subject is filtered here, not by the API, because classes
+      // may use another spelling (Combined Maths / Combined Mathematics) or only a title
+      if (selectedSubject && !inAlStream) params.append('subject', selectedSubject);
       if (selectedTeacher) params.append('teacher', selectedTeacher);
 
       const response = await fetch(`${API_CONFIG.API_URL}/public/courses?${params}`);
@@ -669,7 +594,7 @@ export default function LandingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm, selectedGrade, selectedOlGrade, selectedAlYear, selectedAlStream, selectedAlCategory, selectedMedium, selectedSubject, selectedTeacher]);
 
-  useScrollReveal([loading, courses.length, teachers.length]);
+  useScrollReveal([loading, courses.length]);
 
   const hasActiveFilters = searchTerm || (selectedGrade && selectedGrade !== DEFAULT_GRADE) || selectedOlGrade || selectedAlYear || selectedAlStream || selectedAlCategory || selectedMedium || selectedSubject || selectedTeacher;
   const clearFilters = () => {
@@ -774,8 +699,14 @@ export default function LandingPage() {
   // without a stream set still land in the right stream)
   const displayCourses = selectedGrade === 'A/L' && selectedAlStream
     ? courses.filter((c) => courseInStream(c, selectedAlStream.toLowerCase())
-      && (!selectedFixedSubject || isCourseOfSubject(c, selectedFixedSubject)))
+      && (!selectedSubject || (selectedFixedSubject
+        ? isCourseOfSubject(c, selectedFixedSubject)
+        : subjectNameOf(c).toLowerCase() === selectedSubject.toLowerCase())))
     : courses;
+
+  // Browsing goes one step at a time: streams, then the subjects of a stream, then the
+  // classes of a subject. A search or another filter goes straight to the matching classes.
+  const browseSubjects = inAlStream && !selectedSubject && !searchTerm && !selectedTeacher && !selectedMedium && !selectedAlCategory;
 
   // Default view groups courses: O/L classes, then A/L main streams only
   const browseByLevel = !searchTerm && !selectedSubject && !selectedTeacher && !selectedMedium && !selectedAlCategory
@@ -787,7 +718,7 @@ export default function LandingPage() {
         && (!selectedAlYear || extractYearDigits(c.batchYear) === selectedAlYear)
         && courseInStream(c, key));
       const fixed = fixedSubjectsOf(key).map((s) => s.label);
-      const names = Array.from(new Set(inStream.map((c) => String(c.subjectId?.name || c.title || '').trim()).filter(Boolean)));
+      const names = Array.from(new Set(inStream.map(subjectNameOf).filter(Boolean)));
       const subjectsText = fixed.length > 0
         ? fixed.join(', ')
         : names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
@@ -796,16 +727,27 @@ export default function LandingPage() {
     })
     .filter((st) => st.value !== OTHER_STREAM || st.count > 0);
   const olCoursesForBrowse = allCourses.filter((c) => isOlGrade(c.grade));
+  const showResults = () => requestAnimationFrame(() => {
+    document.getElementById('course-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const openSubject = (value) => {
+    setSelectedSubject(value);
+    showResults();
+  };
   const openAlStream = (value) => {
     setSelectedGrade('A/L');
     setSelectedOlGrade('');
     setSelectedAlStream(value);
     setSelectedSubject('');
-    document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showResults();
   };
+  const selectedStreamCard = alStreamGroups.find((st) => st.value === selectedAlStream);
+  const selectedStreamTitle = !selectedStreamCard || [OTHER_STREAM, 'Common'].includes(selectedAlStream)
+    ? selectedStreamCard?.label || selectedAlStream
+    : `${selectedStreamCard.label} Stream`;
 
   // Subjects of the selected A/L stream + live counts (for selected year or All A/L): the fixed
-  // list in its own order, or the course titles for streams without one
+  // list in its own order, or the subjects of its classes for streams without one
   const alStreamSubjects = (() => {
     if (selectedGrade !== 'A/L' || !selectedAlStream) return [];
     const targetStream = selectedAlStream.toLowerCase();
@@ -825,7 +767,7 @@ export default function LandingPage() {
       if (!isAlGrade(c.grade)) continue;
       if (selectedAlYear && extractYearDigits(c.batchYear) !== selectedAlYear) continue;
       if (!courseInStream(c, targetStream)) continue;
-      const label = String(c.title || c.subjectId?.name || '').trim();
+      const label = subjectNameOf(c);
       if (!label) continue;
       const key = label.toLowerCase();
       const existing = byKey.get(key);
@@ -839,14 +781,9 @@ export default function LandingPage() {
     return Array.from(byKey.values()).sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name));
   })();
 
-  // Duplicate the list so the marquee can loop seamlessly
-  const marqueeBase = teachers.length > 0 && teachers.length < 4 ? [...teachers, ...teachers, ...teachers] : teachers;
-  const teachersForMarquee = [...marqueeBase, ...marqueeBase];
-
   const { lang, t } = useLanguage();
   const navLinks = [
     { id: 'features', label: lang === 'si' ? 'විශේෂාංග' : 'Features' },
-    { id: 'teachers', label: t('nav.teachers', 'Teachers') },
     { id: 'courses', label: t('nav.courses', 'Courses') },
     { id: 'how-it-works', label: t('nav.howItWorks', 'How It Works') },
   ];
@@ -1074,144 +1011,6 @@ export default function LandingPage() {
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* ===================== Teachers ===================== */}
-      <section id="teachers" className="relative py-16 bg-[#F7F5FF] overflow-hidden scroll-mt-20">
-        <div className="ev-dots absolute inset-0 opacity-60" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            title={lang === 'si' ? 'අපගේ ප්‍රවීණ' : 'Meet our'}
-            highlight={lang === 'si' ? 'ගුරු මණ්ඩලය' : 'expert teachers'}
-            text={lang === 'si'
-              ? 'විෂය සහ ශ්‍රේණිය (Grade 6–10, O/L, A/L) අනුව ගුරුවරුන් සොයන්න.'
-              : 'Browse teachers by subject and grade (Grade 6–10, O/L, A/L).'}
-          />
-
-          {/* Teacher Filters */}
-          {(() => {
-            const teacherSubjectOptions = Array.from(
-              new Set(
-                teachers.flatMap((t) => [
-                  ...(Array.isArray(t.subjectNames) ? t.subjectNames : (t.subjects || []).map((s) => s.name || s)),
-                  t.subjectStream,
-                ]).filter(Boolean)
-              )
-            ).sort((a, b) => a.localeCompare(b));
-
-            const hasTeacherFilter = Boolean(teacherSearch.trim() || teacherSubject || teacherGrade);
-            const filteredTeachers = teachers.filter((t) => {
-              const sNames = (Array.isArray(t.subjectNames) ? t.subjectNames : (t.subjects || []).map((s) => s.name || s)).filter(Boolean);
-              const tGrades = Array.isArray(t.grades) ? t.grades : [];
-              if (teacherSubject && !sNames.some((n) => String(n).toLowerCase() === teacherSubject.toLowerCase()) && String(t.subjectStream || '').toLowerCase() !== teacherSubject.toLowerCase()) {
-                return false;
-              }
-              if (teacherGrade && !tGrades.some((g) => String(g).toLowerCase() === teacherGrade.toLowerCase())) {
-                return false;
-              }
-              if (teacherSearch.trim()) {
-                const q = teacherSearch.trim().toLowerCase();
-                if (![t.name, t.nameWeb, t.nameSinhala, t.qualifications, t.bio, t.subjectStream, ...sNames, ...tGrades]
-                  .some((v) => String(v || '').toLowerCase().includes(q))) {
-                  return false;
-                }
-              }
-              return true;
-            });
-
-            return (
-              <>
-                {teachers.length > 0 && (
-                  <div className="ev-filter-bar mb-8 space-y-3" data-reveal>
-                    <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-3">
-                      <div className="relative">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
-                        <input
-                          type="text"
-                          placeholder="Search teachers or subjects..."
-                          value={teacherSearch}
-                          onChange={(e) => setTeacherSearch(e.target.value)}
-                          className="ev-input pl-12"
-                        />
-                      </div>
-                      <select value={teacherSubject} onChange={(e) => setTeacherSubject(e.target.value)} className="ev-input">
-                        <option value="">All Subjects</option>
-                        {teacherSubjectOptions.map((sub) => (
-                          <option key={sub} value={sub}>{sub}</option>
-                        ))}
-                      </select>
-                      <select value={teacherGrade} onChange={(e) => setTeacherGrade(e.target.value)} className="ev-input">
-                        <option value="">All Grades</option>
-                        {STANDARD_GRADES.map((g) => (
-                          <option key={g} value={g}>{g}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {STANDARD_GRADES.map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() => setTeacherGrade(teacherGrade === g ? '' : g)}
-                          className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${
-                            teacherGrade === g
-                              ? 'bg-violet-600 text-white border-violet-600'
-                              : 'bg-white text-slate-600 border-slate-200 hover:border-violet-300'
-                          }`}
-                        >
-                          {g}
-                        </button>
-                      ))}
-                      {hasTeacherFilter && (
-                        <button
-                          type="button"
-                          onClick={() => { setTeacherSearch(''); setTeacherSubject(''); setTeacherGrade(''); }}
-                          className="ml-auto text-xs font-semibold text-violet-700 hover:text-violet-900"
-                        >
-                          Clear filters
-                        </button>
-                      )}
-                      <Link to="/teachers" className={`${hasTeacherFilter ? '' : 'ml-auto'} text-xs font-semibold text-violet-700 hover:underline inline-flex items-center gap-1`}>
-                        View all teachers <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                {loading ? (
-                  <div className="flex gap-6 justify-center">
-                    {[0, 1, 2].map((i) => (
-                      <div key={i} className="w-[20rem] h-56 rounded-3xl ev-shimmer hidden md:block first:block" />
-                    ))}
-                  </div>
-                ) : teachers.length === 0 ? (
-                  <div className="max-w-md mx-auto text-center px-6 py-12 rounded-3xl bg-white border border-violet-100 shadow-sm" data-reveal>
-                    <div className="w-16 h-16 mx-auto rounded-2xl bg-violet-50 flex items-center justify-center">
-                      <Users className="w-8 h-8 text-violet-500" />
-                    </div>
-                    <p className="mt-5 font-bold text-slate-800 text-lg">Our teacher line-up is coming soon</p>
-                    <p className="mt-2 text-slate-500 text-sm">New teachers are joining Edvora. Create your account now to be the first to know.</p>
-                    <Link to="/student/register" className="ev-btn-primary mt-6 px-5 py-2.5 text-sm">
-                      Join Edvora
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                ) : filteredTeachers.length === 0 ? (
-                  <div className="max-w-md mx-auto text-center px-6 py-10 rounded-3xl bg-white border border-violet-100 shadow-sm">
-                    <p className="font-bold text-slate-800">No teachers found for this filter</p>
-                    <p className="mt-1 text-sm text-slate-500">Try a different subject or grade.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center items-stretch">
-                    {filteredTeachers.map((teacher) => (
-                      <TeacherCard key={teacher._id} teacher={teacher} />
-                    ))}
-                  </div>
-                )}
-              </>
-            );
-          })()}
         </div>
       </section>
 
@@ -1652,7 +1451,8 @@ export default function LandingPage() {
                   >
                     <div className="overflow-hidden">
                       <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-                        <div className="flex flex-wrap items-center gap-2">
+                        {/* The subject cards below take the place of these pills while picking a subject */}
+                        <div className={browseSubjects ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
                           <span className="text-xs font-bold text-slate-500 mr-0.5">
                             {lang === 'si' ? `${selectedAlStream} විෂයන්:` : `${selectedAlStream}:`}
                           </span>
@@ -1743,7 +1543,9 @@ export default function LandingPage() {
               <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-slate-500 mr-1">
-                    Showing <span className="font-semibold text-slate-800">{displayCourses.length}</span> course{displayCourses.length === 1 ? '' : 's'}
+                    Showing{' '}
+                    <span className="font-semibold text-slate-800">{browseSubjects ? alStreamSubjects.length : displayCourses.length}</span>{' '}
+                    {browseSubjects ? 'subject' : 'course'}{(browseSubjects ? alStreamSubjects : displayCourses).length === 1 ? '' : 's'}
                   </span>
                   {selectedGrade && (
                     <button
@@ -1847,6 +1649,30 @@ export default function LandingPage() {
             )}
           </div>
 
+          <div id="course-results" className="scroll-mt-24" />
+          {!loading && inAlStream && (
+            <div className="mb-5">
+              <button
+                type="button"
+                onClick={() => (selectedSubject ? openSubject('') : openAlStream(''))}
+                className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-violet-700 hover:text-violet-900 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                {selectedSubject
+                  ? (lang === 'si' ? 'විෂයන් වෙත ආපසු' : 'Back to subjects')
+                  : (lang === 'si' ? 'විෂය ධාරා වෙත ආපසු' : 'Back to streams')}
+              </button>
+              <h3 className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">{selectedSubject || selectedStreamTitle}</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                {selectedSubject
+                  ? `${selectedStreamTitle} classes`
+                  : browseSubjects
+                    ? alStreamSubjects.length > 0 && (lang === 'si' ? 'පන්ති බැලීමට විෂයක් තෝරන්න' : 'Pick a subject to see its classes')
+                    : 'Classes matching your filters'}
+              </p>
+            </div>
+          )}
+
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
               {[0, 1, 2].map((i) => (
@@ -1928,13 +1754,44 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+          ) : browseSubjects && alStreamSubjects.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {alStreamSubjects.map((sub) => (
+                <button
+                  key={sub._id}
+                  type="button"
+                  onClick={() => openSubject(sub._id)}
+                  className="group flex items-center gap-4 text-left rounded-2xl border bg-white p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer"
+                  style={{ borderColor: selectedStreamCard?.border }}
+                >
+                  <span
+                    className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: selectedStreamCard?.soft, color: selectedStreamCard?.accent }}
+                  >
+                    <BookOpen className="w-5 h-5" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-extrabold text-slate-900">{sub.name}</span>
+                    <span className="block mt-0.5 text-sm text-slate-500">
+                      {sub.count === 0 ? 'Classes coming soon' : `${sub.count} ${sub.count === 1 ? 'class' : 'classes'}`}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    className="w-5 h-5 shrink-0 group-hover:translate-x-0.5 transition-transform"
+                    style={{ color: selectedStreamCard?.accent }}
+                  />
+                </button>
+              ))}
+            </div>
           ) : displayCourses.length === 0 ? (
             <div className="text-center py-16 px-6 rounded-3xl border-2 border-dashed border-slate-200 bg-slate-50/50" data-reveal>
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm flex items-center justify-center">
                 <BookOpen className="w-8 h-8 text-blue-500" />
               </div>
               <p className="mt-5 font-bold text-slate-800 text-lg">
-                {selectedFixedSubject ? `${selectedFixedSubject.label} classes coming soon` : 'No courses match your search'}
+                {selectedFixedSubject
+                  ? `${selectedFixedSubject.label} classes coming soon`
+                  : browseSubjects ? `${selectedStreamTitle} classes coming soon` : 'No courses match your search'}
               </p>
               <p className="mt-2 text-slate-500 text-sm">Try a different grade, subject or teacher.</p>
               {hasActiveFilters && (
@@ -2226,23 +2083,6 @@ export default function LandingPage() {
           background: var(--tint); transition: transform .3s ease;
         }
         .ev-feature:hover .ev-feature-icon { transform: translateY(-2px); }
-
-        /* Teachers */
-        .ev-dots { background-image: radial-gradient(#DDD3FB 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); }
-        .ev-marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-        .ev-marquee-track { width: max-content; animation-name: ev-marquee; animation-timing-function: linear; animation-iteration-count: infinite; }
-        .ev-marquee:hover .ev-marquee-track { animation-play-state: paused; }
-        @keyframes ev-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.75rem)); } }
-        .ev-teacher-card {
-          background: #fff; border-radius: 1.15rem; padding: 1.15rem; border: 1px solid #ECE8F8;
-          box-shadow: 0 8px 24px -16px rgba(76,29,149,0.3); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease;
-        }
-        .ev-teacher-card:hover { transform: translateY(-4px); box-shadow: 0 22px 42px -20px var(--ring); }
-        .ev-teacher-btn {
-          width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .6rem .9rem; border-radius: .75rem;
-          font-weight: 700; font-size: .82rem; color: #5B21B6; background: #F3EEFF; transition: all .3s ease;
-        }
-        .ev-teacher-btn:hover { color: #fff; background: linear-gradient(135deg,#7C3AED,#2563EB); }
 
         /* Courses */
         .ev-filter-bar { padding: .65rem; border-radius: 1.15rem; background: #fff; border: 1px solid #ECEAF5; box-shadow: 0 16px 40px -28px rgba(76,29,149,0.3); }

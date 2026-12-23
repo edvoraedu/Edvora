@@ -405,7 +405,7 @@ export const getPublicFilters = async (req, res) => {
   }
 };
 
-// @desc    Streams and subjects a student can pick on the registration form (no teachers)
+// @desc    Streams, subjects and classes a student can pick on the registration form
 // @route   GET /api/public/registration-options
 // @access  Public
 export const getPublicRegistrationOptions = async (req, res) => {
@@ -417,14 +417,15 @@ export const getPublicRegistrationOptions = async (req, res) => {
 };
 
 // @desc    Bank accounts of the teachers of the subjects picked on the registration form
-// @route   GET /api/public/registration-bank-accounts?grade=&stream=&subject=&subject=
+// @route   GET /api/public/registration-bank-accounts?grade=&stream=&subject=&subject=&class=
 // @access  Public. Answers only for the chosen grade, stream and subjects.
 export const getRegistrationBankAccounts = async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     const names = [req.query.subject].flat().filter((n) => typeof n === 'string' && n.trim()).slice(0, 20);
+    const classIds = [req.query.class].flat().filter((id) => typeof id === 'string').slice(0, 50);
     const subjectsByTeacher = names.length
-      ? await getTeachersOfSubjects({ grade: req.query.grade, stream: req.query.stream, names })
+      ? await getTeachersOfSubjects({ grade: req.query.grade, stream: req.query.stream, names, classIds })
       : new Map();
     const ids = [...subjectsByTeacher.keys()];
     if (!ids.length) return res.status(200).json({ success: true, data: [] });

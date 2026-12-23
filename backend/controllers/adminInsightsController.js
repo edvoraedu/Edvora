@@ -12,6 +12,7 @@ import AuditLog from '../models/AuditLog.js';
 import Payment from '../models/Payment.js';
 import AcademicYear from '../models/AcademicYear.js';
 import { sendSMS, isSmsConfigured } from '../services/smsService.js';
+import { subjectNameOfClass } from '../utils/registrationSubjects.js';
 
 // ============================================================================
 // Super admin: student registrations, promo codes, full teacher visibility,
@@ -403,7 +404,7 @@ export const approveStudentRegistration = async (req, res) => {
           syncedSubjectIds.add(String(e.courseId.subjectId._id));
           studentNeedsSync = true;
         }
-        const subName = e.courseId.subjectId?.name || e.courseId.title;
+        const subName = subjectNameOfClass(e.courseId, [...syncedSubjectNames]);
         if (subName && !syncedSubjectNames.has(subName)) {
           syncedSubjectNames.add(subName);
           studentNeedsSync = true;

@@ -9,6 +9,7 @@ import VideoAccessTracking from '../models/VideoAccessTracking.js';
 import VideoAccessGrant from '../models/VideoAccessGrant.js';
 import { extractYouTubeId, youTubeThumbnailUrl } from '../utils/youtube.js';
 import { getStudentPaymentAccess } from '../services/paymentAccessService.js';
+import { subjectNameOfClass } from '../utils/registrationSubjects.js';
 
 // ============================================================================
 // Secure video playback (YouTube-hosted, best-effort protection)
@@ -235,7 +236,7 @@ const authorizeStudentLesson = async (student, lessonId, { skipAccessRules = fal
     loadVideoAccess(student._id, lesson),
     getStudentPaymentAccess(student)
   ]);
-  const access = applyPaymentLock(rawAccess, paymentAccess, course.subjectId?.name || course.title || '');
+  const access = applyPaymentLock(rawAccess, paymentAccess, subjectNameOfClass(course, paymentAccess.subjects.map((s) => s.name)));
   assertVideoOpen(access);
 
   return { lesson, course, access };
@@ -348,7 +349,7 @@ export const getStudentVideoLibrary = async (req, res) => {
                 now
               }),
               paymentAccess,
-              c.subjectId?.name || c.title || ''
+              subjectNameOfClass(c, paymentAccess.subjects.map((s) => s.name))
             ),
             // Custom thumbnails are fine to share; YouTube thumbnails would reveal
             // the video id, so those are served through the thumbnail endpoint.

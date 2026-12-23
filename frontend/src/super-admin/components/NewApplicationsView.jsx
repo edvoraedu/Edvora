@@ -375,6 +375,7 @@ export default function NewApplicationsView() {
             </div>
             <div><strong>Address:</strong> {[viewApp.address, viewApp.city, viewApp.district].filter(Boolean).join(', ') || '—'}</div>
             <div><strong>Subjects:</strong> {viewApp.subject || '—'}</div>
+            <div><strong>Classes requested:</strong> {viewApp.requestedClasses?.join(', ') || '—'}</div>
           </div>
         </div>
       )}

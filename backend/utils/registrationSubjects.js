@@ -1,12 +1,15 @@
 import Subject from '../models/Subject.js';
 import GradeSubject from '../models/GradeSubject.js';
+import Course from '../models/Course.js';
 import '../models/Grade.js';
+import '../models/Employee.js';
 
 // ============================================================================
 // Subjects a student may pick on the public registration form.
 // A/L students pick a stream first and only see that stream's subjects; other
-// grades see the subjects added for their grade. No teacher is chosen there:
-// the admin adds the student to a class after approval.
+// grades see the subjects added for their grade. Under each subject they pick the
+// class(es) they want; approval gives access to exactly those classes. A subject
+// without a published class can still be picked, and the admin adds the class later.
 // ============================================================================
 
 const PHYSICS = { label: 'Physics' };
@@ -93,6 +96,79 @@ const loadOffered = async () => {
   ].filter((s) => s.name && s.grade);
 };
 
+// Every published class, with its subject and teacher
+const loadClasses = async () => {
+  const courses = await Course.find({ status: 'published' })
+    .select('title grade stream streams batchYear classCategory medium classType subjectId teacherId')
+    .populate('subjectId', 'name grade')
+    .populate('teacherId', 'name nameWeb')
+    .sort({ title: 1 })
+    .lean();
+  return courses.map((c) => ({
+    id: String(c._id),
+    title: c.title,
+    teacher: c.teacherId?.nameWeb || c.teacherId?.name || '',
+    batchYear: c.batchYear || '',
+    category: c.classCategory || '',
+    medium: c.medium || '',
+    classType: c.classType || '',
+    teacherId: String(c.teacherId?._id || ''),
+    subjectId: c.subjectId?._id ? String(c.subjectId._id) : '',
+    subjectName: c.subjectId?.name || '',
+    grade: gradeKey(c.grade || c.subjectId?.grade),
+    streams: streamsOf(c).map((k) => keyOf(findStream(k)?.value)).filter(Boolean)
+  }));
+};
+
+// Length of the longest of these spellings found as whole words in a class title
+// ("SFT 2028 Theory"), 0 when there is none
+const titleMatchLength = (title, keys) => {
+  const words = String(title || '').split(/[^\p{L}\p{M}\p{N}&]+/u).filter(Boolean);
+  let best = 0;
+  for (let i = 0; i < words.length; i += 1) {
+    for (let j = i + 1; j <= words.length; j += 1) {
+      const key = keyOf(words.slice(i, j).join(''));
+      if (key.length > best && keys.includes(key)) best = key.length;
+    }
+  }
+  return best;
+};
+
+const keysOf = (subject) => [...new Set([keyOf(subject.name), ...(subject.keys || [])])];
+
+const FIXED_SUBJECT_KEYS = REGISTRATION_STREAMS.flatMap((st) => st.subjects || [])
+  .map(({ label, aliases = [] }) => [label, ...aliases].map(keyOf));
+
+// The classes of one subject in a list. Same rules as the home page: many classes have
+// no subject set, only a title, and then the longest subject name in the title wins.
+const classesOfSubject = (subject, list, { g, stream, classes }) => {
+  const keys = keysOf(subject);
+  const rivals = [...list.map(keysOf), ...(g === 'a/l' ? FIXED_SUBJECT_KEYS : [])];
+  const inStream = (c) => g !== 'a/l' || !c.streams.length || c.streams.includes(keyOf(stream?.value))
+    || REGISTRATION_STREAMS.some((st) => c.streams.includes(keyOf(st.value)) && st.subjects?.some((s) => s.label === subject.label));
+  return classes.filter((c) => {
+    if (c.grade && c.grade !== g) return false;
+    if (c.subjectName) return keys.includes(keyOf(c.subjectName));
+    const length = inStream(c) ? titleMatchLength(c.title, keys) : 0;
+    return length > 0 && rivals.every((r) => titleMatchLength(c.title, r) <= length);
+  });
+};
+
+// Which of a student's subjects a class belongs to, so its fee and access follow that
+// subject. Falls back to the class's own subject name or title.
+export const subjectNameOfClass = (course, studentSubjects) => {
+  const own = course?.subjectId?.name || course?.title || '';
+  const names = studentSubjects.filter(Boolean);
+  if (names.some((n) => n.toLowerCase().trim() === own.toLowerCase().trim())) return own;
+  const scored = names.map((name) => {
+    const k = keyOf(name);
+    const keys = [k, ...FIXED_SUBJECT_KEYS.filter((group) => group.includes(k)).flat()];
+    if (course?.subjectId?.name) return { name, length: keys.includes(keyOf(own)) ? 1 : 0 };
+    return { name, length: titleMatchLength(own, keys) };
+  }).sort((a, b) => b.length - a.length);
+  return scored[0]?.length > 0 ? scored[0].name : own;
+};
+
 const uniqueByName = (items) => {
   const seen = new Map();
   items.forEach((s) => { if (!seen.has(s.key)) seen.set(s.key, { name: s.name, label: s.name }); });
@@ -125,56 +201,80 @@ const eligibleSubjects = (grade, stream, offered) => {
 // What the registration form shows. The home page uses the `fixed` streams too, so a
 // stream lists the same subjects in both places.
 export const getRegistrationOptions = async (grades) => {
-  const offered = await loadOffered();
+  const [offered, classes] = await Promise.all([loadOffered(), loadClasses()]);
+  const withClasses = (list, g, stream) => list.map((s) => ({
+    ...s,
+    classes: classesOfSubject(s, list, { g, stream, classes })
+      .map(({ id, title, teacher, batchYear, category, medium, classType }) =>
+        ({ id, title, teacher, batchYear, category, medium, classType }))
+  }));
   return {
     streams: REGISTRATION_STREAMS.map((s) => ({
       value: s.value,
       label: s.label,
       fixed: Boolean(s.subjects),
-      subjects: subjectsForStream(s, offered)
+      subjects: withClasses(subjectsForStream(s, offered), 'a/l', s)
     })),
     grades: Object.fromEntries(
-      grades.filter((g) => gradeKey(g) !== 'a/l').map((g) => [g, eligibleSubjects(g, '', offered)])
+      grades.filter((g) => gradeKey(g) !== 'a/l').map((g) => [g, withClasses(eligibleSubjects(g, '', offered), gradeKey(g))])
     )
   };
 };
 
-// The chosen subjects this student may pick, each with the teacher allocations offering it
+// The chosen subjects this student may pick, each with the teacher allocations offering
+// it and its published classes
 const pickSubjects = async ({ grade, stream, names }) => {
-  const offered = await loadOffered();
+  const [offered, classes] = await Promise.all([loadOffered(), loadClasses()]);
   const wanted = new Set(names.map(keyOf));
   const g = gradeKey(grade);
-  const streamKey = keyOf(findStream(stream)?.value);
-  return eligibleSubjects(grade, stream, offered)
-    .map((s) => ({ ...s, keys: [keyOf(s.name), ...(s.keys || [])] }))
+  const st = findStream(stream);
+  const streamKey = keyOf(st?.value);
+  const eligible = eligibleSubjects(grade, stream, offered);
+  return eligible
+    .map((s) => ({ ...s, keys: keysOf(s) }))
     .filter((s) => s.keys.some((k) => wanted.has(k)))
     .map((p) => ({
       ...p,
+      classes: classesOfSubject(p, eligible, { g, stream: st, classes }),
       taught: offered.filter((s) =>
         s.teacherId && s.grade === g && p.keys.includes(s.key) &&
         (g !== 'a/l' || !s.streams.length || s.streams.includes(streamKey) || s.streams.includes('common')))
     }));
 };
 
-// Checks the names sent by the form against what this student may pick.
-// `subjectIds` holds a subject only when exactly one teacher offers it, so there is
-// nothing to choose; otherwise the admin decides which teacher's class to use.
-export const resolveRegistrationSubjects = async ({ grade, stream, names }) => {
-  const picked = await pickSubjects({ grade, stream, names });
+// Checks the subjects and classes sent by the form against what this student may pick.
+// `withoutClass`: subjects that have classes, but none was chosen.
+// `subjectIds`: the subject of each chosen class. For a subject without a class, only when
+// exactly one teacher offers it; otherwise the admin decides which teacher's class to use.
+export const resolveRegistrationSubjects = async ({ grade, stream, names, classIds = [] }) => {
+  const wanted = new Set(classIds.map(String));
+  const picked = (await pickSubjects({ grade, stream, names }))
+    .map((p) => ({ ...p, chosen: p.classes.filter((c) => wanted.has(c.id)) }));
+  const chosen = picked.flatMap((p) => p.chosen);
+  const subjectIds = picked.flatMap((p) => {
+    if (p.chosen.length) {
+      return p.chosen.flatMap((c) => c.subjectId || p.taught.find((s) => s.teacherId === c.teacherId)?.id || []);
+    }
+    const taught = p.taught.filter((s) => s.key === keyOf(p.name));
+    return taught.length === 1 ? [taught[0].id] : [];
+  });
   return {
-    names: picked.map((p) => p.name),
-    subjectIds: picked
-      .map((p) => p.taught.filter((s) => s.key === keyOf(p.name)))
-      .filter((taught) => taught.length === 1)
-      .map(([only]) => only.id)
+    // The chosen class's own spelling of the subject, so it is not saved twice
+    names: picked.map((p) => p.chosen.find((c) => c.subjectName)?.subjectName || p.name),
+    subjectIds: [...new Set(subjectIds)],
+    classIds: [...new Set(chosen.map((c) => c.id))],
+    teacherIds: [...new Set(chosen.map((c) => c.teacherId).filter(Boolean))],
+    withoutClass: picked.filter((p) => p.classes.length && !p.chosen.length).map((p) => p.label)
   };
 };
 
-// Teachers of the chosen subjects: Map(teacherId -> subject labels), in the order shown on the form
-export const getTeachersOfSubjects = async ({ grade, stream, names }) => {
+// Teachers of the chosen subjects: Map(teacherId -> subject labels), in the order shown on
+// the form. Once a class is chosen for a subject, only the teacher of that class counts.
+export const getTeachersOfSubjects = async ({ grade, stream, names, classIds = [] }) => {
   const teachers = new Map();
   (await pickSubjects({ grade, stream, names })).forEach((p) => {
-    p.taught.forEach(({ teacherId }) => {
+    const chosen = p.classes.filter((c) => c.teacherId && classIds.includes(c.id));
+    (chosen.length ? chosen : p.taught).forEach(({ teacherId }) => {
       const labels = teachers.get(teacherId) || [];
       if (!labels.includes(p.label)) teachers.set(teacherId, [...labels, p.label]);
     });

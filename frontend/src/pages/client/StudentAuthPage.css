@@ -980,6 +980,17 @@ html.dark .edu-auth-page .edu-auth-card .edu-input-wrap.has-error input:-webkit-
   text-overflow: ellipsis;
 }
 
+.edu-class-group + .edu-class-group {
+  margin-top: 0.85rem;
+}
+
+/* Class titles are long and must be readable in full to choose between them */
+.edu-class-card .edu-choice-name,
+.edu-class-card .edu-choice-meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .edu-preview-empty {
   font-size: 0.78rem;
   color: #475569;

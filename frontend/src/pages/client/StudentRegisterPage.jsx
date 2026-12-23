@@ -76,6 +76,27 @@ const DISTRICT_OPTIONS = [
   'Vavuniya',
 ];
 
+// Every grade and stream where this class can be picked on the form
+const placesOfClass = (options, classId) => {
+  if (!options || !classId) return [];
+  const lists = [
+    ...options.streams.map((s) => ({ grade: 'A/L', stream: s.value, subjects: s.subjects })),
+    ...Object.entries(options.grades).map(([grade, subjects]) => ({ grade, stream: '', subjects })),
+  ];
+  return lists.flatMap(({ grade, stream, subjects }) => subjects
+    .filter((s) => s.classes.some((c) => c.id === classId))
+    .map((s) => ({ grade, stream, subject: s.name, classId })));
+};
+
+// The subject and class to tick for a grade and stream when the page was opened for a class
+const linkedChoice = (places, grade, stream) => {
+  const place = places.find((p) => p.grade === grade && p.stream === stream);
+  return {
+    selectedSubjectNames: place ? [place.subject] : [],
+    selectedClassIds: place ? [place.classId] : [],
+  };
+};
+
 export default function StudentRegisterPage() {
   usePageMeta({ title: 'Student Registration', description: 'Register as an Edvora student in a minute. Get your Student ID, choose your subjects and start learning online.', path: '/student/register' });
   const navigate = useNavigate();
@@ -105,10 +126,12 @@ export default function StudentRegisterPage() {
     city: '',
     district: '',
     selectedSubjectNames: [],
+    selectedClassIds: [],
     promoCode: '',
     studentMode: 'online',
   });
   // { streams: [{ value, label, subjects }], grades: { 'Grade 6': [subjects] } }
+  // Each subject has the classes that can be picked under it.
   const [options, setOptions] = useState(null);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [signUpErrors, setSignUpErrors] = useState({});
@@ -128,6 +151,7 @@ export default function StudentRegisterPage() {
   const gradeRef = useRef(null);
   const streamRef = useRef(null);
   const subjectsRef = useRef(null);
+  const classesRef = useRef(null);
   const guardianNameRef = useRef(null);
   const guardianContactRef = useRef(null);
   const addressRef = useRef(null);
@@ -139,13 +163,21 @@ export default function StudentRegisterPage() {
     try {
       const res = await fetch(`${API_CONFIG.API_URL}/public/registration-options`);
       const json = await res.json();
-      setOptions(res.ok && json.success ? json.data : null);
+      const data = res.ok && json.success ? json.data : null;
+      setOptions(data);
+      // Opened from a class's Register button: fill in what that class decides
+      const linked = placesOfClass(data, courseIdFromUrl);
+      if (linked.length && linked.every((p) => p.grade === linked[0].grade)) {
+        const { grade } = linked[0];
+        const stream = linked.length === 1 ? linked[0].stream : '';
+        setSignUpData((prev) => (prev.grade ? prev : { ...prev, grade, stream, ...linkedChoice(linked, grade, stream) }));
+      }
     } catch {
       setOptions(null);
     } finally {
       setLoadingOptions(false);
     }
-  }, []);
+  }, [courseIdFromUrl]);
 
   useEffect(() => {
     loadOptions();
@@ -157,6 +189,22 @@ export default function StudentRegisterPage() {
     ? selectedStream?.subjects || []
     : options?.grades[signUpData.grade] || [];
 
+  const linkedPlaces = placesOfClass(options, courseIdFromUrl);
+  const chosenSubjects = eligibleSubjects.filter((s) => signUpData.selectedSubjectNames.includes(s.name));
+  const chosenClassesOf = (subject) => subject.classes.filter((c) => signUpData.selectedClassIds.includes(c.id));
+  const chosenClassIds = [...new Set(chosenSubjects.flatMap((s) => chosenClassesOf(s).map((c) => c.id)))];
+  const subjectsMissingClass = chosenSubjects.filter((s) => s.classes.length > 0 && chosenClassesOf(s).length === 0);
+
+  const toggleClass = (id) => {
+    setSignUpData((prev) => ({
+      ...prev,
+      selectedClassIds: prev.selectedClassIds.includes(id)
+        ? prev.selectedClassIds.filter((x) => x !== id)
+        : [...prev.selectedClassIds, id],
+    }));
+    setSignUpErrors((prev) => ({ ...prev, classes: undefined, form: undefined }));
+  };
+
   const toggleSubject = (name) => {
     setSignUpData((prev) => ({
       ...prev,
@@ -164,7 +212,7 @@ export default function StudentRegisterPage() {
         ? prev.selectedSubjectNames.filter((n) => n !== name)
         : [...prev.selectedSubjectNames, name],
     }));
-    setSignUpErrors((prev) => ({ ...prev, subjects: undefined, form: undefined }));
+    setSignUpErrors((prev) => ({ ...prev, subjects: undefined, classes: undefined, form: undefined }));
   };
 
   const handleSignUpChange = (e) => {
@@ -172,8 +220,8 @@ export default function StudentRegisterPage() {
     setSignUpData((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
-      ...(name === 'grade' ? { stream: '', selectedSubjectNames: [] } : {}),
-      ...(name === 'stream' ? { selectedSubjectNames: [] } : {}),
+      ...(name === 'grade' ? { stream: '', ...linkedChoice(linkedPlaces, value, '') } : {}),
+      ...(name === 'stream' ? linkedChoice(linkedPlaces, prev.grade, value) : {}),
     }));
     if (signUpErrors[name] || signUpErrors.form) {
       setSignUpErrors((prev) => {
@@ -181,7 +229,10 @@ export default function StudentRegisterPage() {
         delete next[name];
         delete next.form;
         if (name === 'grade') delete next.stream;
-        if (name === 'grade' || name === 'stream') delete next.subjects;
+        if (name === 'grade' || name === 'stream') {
+          delete next.subjects;
+          delete next.classes;
+        }
         return next;
       });
     }
@@ -218,6 +269,8 @@ export default function StudentRegisterPage() {
       errors.stream = 'Please select your stream.';
     } else if (eligibleSubjects.length > 0 && signUpData.selectedSubjectNames.length === 0) {
       errors.subjects = 'Please select at least one subject.';
+    } else if (subjectsMissingClass.length > 0) {
+      errors.classes = `Please choose a class for ${subjectsMissingClass.map((s) => s.label).join(', ')}.`;
     }
 
     // Guardian Information
@@ -251,6 +304,7 @@ export default function StudentRegisterPage() {
       ['grade', gradeRef],
       ['stream', streamRef],
       ['subjects', subjectsRef],
+      ['classes', classesRef],
       ['guardianName', guardianNameRef],
       ['guardianContact', guardianContactRef],
       ['address', addressRef],
@@ -294,7 +348,9 @@ export default function StudentRegisterPage() {
         city: signUpData.city.trim(),
         district: signUpData.district,
         selectedSubjectNames: signUpData.selectedSubjectNames,
-        courseId: courseIdFromUrl || null,
+        selectedCourseIds: chosenClassIds,
+        // Only for a class the form cannot show; otherwise the ticked classes decide
+        courseId: linkedPlaces.length ? null : courseIdFromUrl || null,
         promoCode: signUpData.promoCode.trim(),
         studentMode: signUpData.studentMode,
       };
@@ -342,6 +398,7 @@ export default function StudentRegisterPage() {
         setSignUpErrors({
           form: resData.message || 'Registration failed. Please verify your details.',
         });
+        if (resData.code === 'CLASSES_CHANGED') loadOptions();
       }
     } catch {
       setSignUpErrors({
@@ -561,8 +618,8 @@ export default function StudentRegisterPage() {
                     <div className="mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 leading-relaxed">
                       <strong>{si ? 'සැලකිය යුතුයි:' : 'Note:'}</strong>{' '}
                       {si
-                        ? 'Physical ශිෂ්‍යයින්ගේ admission හෝ පන්ති ගාස්තු (financials) මෙම system එකෙන් handle නොවේ. පහතින් ඔබේ විෂයයන් තෝරා register වන්න — Admin හෝ Teacher විසින් ඔබේ physical පන්ති ලියාපදිංචිය verify කළ පසු අදාළ courses සඳහා access ලැබෙනු ඇත.'
-                        : 'Admission and class fees for Physical students are NOT managed in this system. Select your subjects below to submit your access request — once verified by Admin or your Teacher, you will receive access to your courses.'}
+                        ? 'Physical ශිෂ්‍යයින්ගේ admission හෝ පන්ති ගාස්තු (financials) මෙම system එකෙන් handle නොවේ. පහතින් ඔබේ විෂයයන් සහ පන්ති තෝරා register වන්න — Admin හෝ Teacher විසින් ඔබේ physical පන්ති ලියාපදිංචිය verify කළ පසු අදාළ courses සඳහා access ලැබෙනු ඇත.'
+                        : 'Admission and class fees for Physical students are NOT managed in this system. Select your subjects and classes below to submit your access request — once verified by Admin or your Teacher, you will receive access to your courses.'}
                     </div>
                   )}
                 </div>
@@ -849,12 +906,69 @@ export default function StudentRegisterPage() {
                     )}
                   </div>
 
+                  {chosenSubjects.length > 0 && (
+                    <div className="edu-grade-preview" ref={classesRef} tabIndex={-1}>
+                      <div className="edu-preview-header">
+                        <h5 className="edu-preview-title">
+                          <GraduationCap size={15} className="edu-input-icon" />
+                          <span>Classes</span>
+                        </h5>
+                        {chosenClassIds.length > 0 && (
+                          <span className="edu-preview-count">{chosenClassIds.length} selected</span>
+                        )}
+                      </div>
+                      <span className="edu-preview-sublabel">
+                        Choose the classes you want. After approval you can open only these classes.
+                      </span>
+                      {chosenSubjects.map((subject) => (
+                        <div key={subject.name} className="edu-class-group" role="group" aria-label={`${subject.label} classes`}>
+                          <div className="edu-bank-heading">{subject.label}</div>
+                          {subject.classes.length === 0 ? (
+                            <p className="edu-preview-empty">
+                              No classes yet. You can still register, and we will add your class later.
+                            </p>
+                          ) : (
+                            <div className="edu-choice-grid">
+                              {subject.classes.map((c) => {
+                                const selected = signUpData.selectedClassIds.includes(c.id);
+                                return (
+                                  <button
+                                    key={c.id}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    className={`edu-choice-card edu-class-card ${selected ? 'is-selected' : ''}`}
+                                    onClick={() => toggleClass(c.id)}
+                                  >
+                                    <span className="edu-choice-check">
+                                      {selected && <Check size={12} strokeWidth={3} />}
+                                    </span>
+                                    <span className="edu-choice-info">
+                                      <span className="edu-choice-name">{c.title}</span>
+                                      {c.teacher && <span className="edu-choice-meta">{c.teacher}</span>}
+                                      <span className="edu-choice-meta">
+                                        {[c.batchYear, c.category, c.medium && `${c.medium} medium`, c.classType].filter(Boolean).join(', ')}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      {signUpErrors.classes && (
+                        <span className="edu-field-error">{signUpErrors.classes}</span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Physical students pay at the institute, so they get no bank details */}
                   {signUpData.studentMode !== 'physical' && (
                     <SubjectBankAccounts
                       grade={signUpData.grade}
                       stream={signUpData.stream}
-                      subjects={signUpData.selectedSubjectNames}
+                      subjects={chosenSubjects.filter((s) => !subjectsMissingClass.includes(s)).map((s) => s.name)}
+                      classIds={chosenClassIds}
                     />
                   )}
                 </div>

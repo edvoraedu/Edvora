@@ -301,6 +301,7 @@ export default function UserInvitationsView() {
             </div>
             <div><strong>Address:</strong> {[viewStudent.address, viewStudent.city, viewStudent.district].filter(Boolean).join(', ') || '—'}</div>
             <div><strong>Subjects:</strong> {viewStudent.subject || '—'}</div>
+            <div><strong>Classes requested:</strong> {viewStudent.requestedClasses?.join(', ') || '—'}</div>
           </div>
         </div>
       )}

@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import API_CONFIG from '../../config/api';
 
-// Bank accounts of the teachers who teach the subjects picked on the registration form.
+// Bank accounts of the teachers of the subjects and classes picked on the registration form.
 // Shows nothing when none of those teachers has an account saved.
-export default function SubjectBankAccounts({ grade, stream, subjects }) {
+export default function SubjectBankAccounts({ grade, stream, subjects, classIds }) {
   const [state, setState] = useState({ query: '', data: [], failed: false });
   const [attempt, setAttempt] = useState(0);
 
   const query = subjects.length
-    ? new URLSearchParams([['grade', grade], ['stream', stream], ...subjects.map((s) => ['subject', s])]).toString()
+    ? new URLSearchParams([['grade', grade], ['stream', stream], ...subjects.map((s) => ['subject', s]), ...classIds.map((id) => ['class', id])]).toString()
     : '';
 
   useEffect(() => {

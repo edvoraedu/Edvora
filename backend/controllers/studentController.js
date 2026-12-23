@@ -1215,6 +1215,18 @@ const createPendingCourseEnrollment = async (studentObjectId, courseId, options 
   }
 };
 
+// Requests every chosen class. Returns the first request and the first problem, if any.
+const requestCourses = async (studentObjectId, courseIds, options) => {
+  const results = [];
+  for (const id of new Set(courseIds.filter(Boolean).map(String))) {
+    results.push(await createPendingCourseEnrollment(studentObjectId, id, options));
+  }
+  return {
+    enrollment: results.find((r) => r.enrollment)?.enrollment || null,
+    warning: results.find((r) => r.warning)?.warning || null
+  };
+};
+
 // @desc    Student portal sign-up: links to existing student registered by Admin via email, or creates account
 // @route   POST /api/students/auth/signup
 // @access  Public
@@ -1244,6 +1256,7 @@ export const studentAuthSignup = async (req, res) => {
       selectedSubjects,
       selectedSubjectNames,
       selectedClasses,
+      selectedCourseIds, // Classes (courses) picked under each subject on the registration form
       courseId, // New: Course ID for enrollment request
       promoCode,
       studentMode
@@ -1282,18 +1295,44 @@ export const studentAuthSignup = async (req, res) => {
     let resolvedSubjectNames = Array.isArray(selectedSubjectNames)
       ? selectedSubjectNames.map((n) => String(n || '').trim()).filter(Boolean)
       : [];
-    // The registration form sends subject names only (no teacher). Keep just the subjects
-    // offered for this student's grade and stream.
+    const pickedCourseIds = Array.isArray(selectedCourseIds)
+      ? [...new Set(selectedCourseIds.map(String))]
+      : [];
+    let classTeacherIds = [];
+    // The registration form sends subject names and the classes picked under them. Keep just
+    // the subjects and classes offered for this student's grade and stream.
     if (resolvedSubjectNames.length > 0 && !rawSubjectIds.length && !rawTeacherIds.length && !rawClassIds.length) {
-      const resolved = await resolveRegistrationSubjects({ grade, stream, names: resolvedSubjectNames });
+      const resolved = await resolveRegistrationSubjects({
+        grade,
+        stream,
+        names: resolvedSubjectNames,
+        classIds: courseId ? [...pickedCourseIds, courseId] : pickedCourseIds
+      });
       if (resolved.names.length === 0) {
         return res.status(400).json({
           success: false,
           message: 'Please select subjects that belong to your grade and stream.'
         });
       }
+      if (pickedCourseIds.some((id) => !resolved.classIds.includes(id))) {
+        return res.status(400).json({
+          success: false,
+          code: 'CLASSES_CHANGED',
+          message: 'A class you chose is no longer available. Please check your classes and try again.'
+        });
+      }
+      if (resolved.withoutClass.length > 0) {
+        return res.status(400).json({
+          success: false,
+          code: 'CLASSES_CHANGED',
+          message: `Please choose a class for ${resolved.withoutClass.join(', ')}.`
+        });
+      }
       resolvedSubjectNames = resolved.names;
       resolvedSubjectIds = resolved.subjectIds;
+      classTeacherIds = resolved.teacherIds;
+    } else if (pickedCourseIds.length > 0) {
+      return res.status(400).json({ success: false, message: 'Please select the subjects of your classes.' });
     }
     let resolvedTeacherNames = [];
     let resolvedSubjectPrices = [];
@@ -1333,8 +1372,8 @@ export const studentAuthSignup = async (req, res) => {
     }
     resolvedSubjectNames = Array.from(new Set(resolvedSubjectNames));
 
-    if (rawTeacherIds.length > 0) {
-      const matchedTeachers = await Employee.find({ _id: { $in: rawTeacherIds } }).select('name');
+    if (rawTeacherIds.length > 0 || classTeacherIds.length > 0) {
+      const matchedTeachers = await Employee.find({ _id: { $in: [...rawTeacherIds, ...classTeacherIds] } }).select('name');
       matchedTeachers.forEach((t) => {
         if (t.name && !resolvedTeacherNames.includes(t.name)) {
           resolvedTeacherNames.push(t.name);
@@ -1429,19 +1468,7 @@ export const studentAuthSignup = async (req, res) => {
       const enrollOpts = isPhysicalStudent
         ? { paymentRequired: false, notes: 'Physical student sign-up request (fees managed offline)' }
         : { paymentRequired: true };
-      const linkedEnrollment = await createPendingCourseEnrollment(student._id, courseId, enrollOpts);
-
-      if (isPhysicalStudent && resolvedSubjectIds.length > 0) {
-        const matchingCourses = await Course.find({
-          subjectId: { $in: resolvedSubjectIds },
-          status: 'published',
-          ...(grade?.trim() ? { $or: [{ grade: grade.trim() }, { grade: '' }, { grade: null }] } : {})
-        }).select('_id').lean();
-        for (const mc of matchingCourses) {
-          if (courseId && String(mc._id) === String(courseId)) continue;
-          await createPendingCourseEnrollment(student._id, mc._id, enrollOpts);
-        }
-      }
+      const linkedEnrollment = await requestCourses(student._id, [courseId, ...pickedCourseIds], enrollOpts);
 
       const populatedStudent = await Student.findById(student._id)
         .populate('subjects', 'name category price description duration image')
@@ -1517,24 +1544,12 @@ export const studentAuthSignup = async (req, res) => {
 
     enrollDebug('student record created', String(newStudent._id), 'registrationStatus =', newStudent.registrationStatus);
 
-    // Create pending enrollment if courseId is provided (or for physical student's selected subjects)
+    // One pending request per chosen class; approval gives access to exactly these
     const enrollOpts = isPhysicalStudent
       ? { paymentRequired: false, notes: 'Physical student sign-up request (fees managed offline)' }
       : { paymentRequired: true };
     const { enrollment: enrollmentData, warning: enrollmentWarning } =
-      await createPendingCourseEnrollment(newStudent._id, courseId, enrollOpts);
-
-    if (isPhysicalStudent && resolvedSubjectIds.length > 0) {
-      const matchingCourses = await Course.find({
-        subjectId: { $in: resolvedSubjectIds },
-        status: 'published',
-        ...(grade?.trim() ? { $or: [{ grade: grade.trim() }, { grade: '' }, { grade: null }] } : {})
-      }).select('_id').lean();
-      for (const mc of matchingCourses) {
-        if (courseId && String(mc._id) === String(courseId)) continue;
-        await createPendingCourseEnrollment(newStudent._id, mc._id, enrollOpts);
-      }
-    }
+      await requestCourses(newStudent._id, [courseId, ...pickedCourseIds], enrollOpts);
 
     res.status(201).json({
       success: true,
@@ -2968,9 +2983,25 @@ export const getStudentInvitations = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
+    // The classes each student asked for, so staff see what approval will give access to
+    const requests = await CourseEnrollment.find({
+      studentId: { $in: invitations.map((s) => s._id) },
+      status: { $regex: /^pending$/i },
+    })
+      .populate({ path: 'courseId', select: 'title teacherId', populate: { path: 'teacherId', select: 'name' } })
+      .select('studentId courseId')
+      .lean();
+    const classesByStudent = new Map();
+    requests.forEach(({ studentId, courseId: course }) => {
+      if (!course) return;
+      const teacher = course.teacherId?.name;
+      const label = teacher ? `${course.title} (${teacher})` : course.title;
+      classesByStudent.set(String(studentId), [...(classesByStudent.get(String(studentId)) || []), label]);
+    });
+
     return res.status(200).json({
       success: true,
-      data: invitations,
+      data: invitations.map((s) => ({ ...s, requestedClasses: classesByStudent.get(String(s._id)) || [] })),
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

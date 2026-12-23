@@ -3,8 +3,6 @@ import mongoose from 'mongoose';
 import LiveClass from '../models/LiveClass.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
-import Student from '../models/Student.js';
-import Subject from '../models/Subject.js';
 import { sanitizeMaterials, notifyCourseStudentsBySms } from '../services/classNotificationService.js';
 
 // ============================================================================
@@ -167,38 +165,14 @@ export const deleteLiveClass = async (req, res) => {
 
 // ==================== STUDENT ====================
 
+// Only classes the student has been approved for
 const studentCourseIds = async (studentId) => {
   const enrollments = await CourseEnrollment.find({ studentId, status: { $in: ALLOWED_ENROLLMENT } }).select('courseId').lean();
-  const idSet = new Set(enrollments.map((e) => String(e.courseId)));
-
-  // Also include published courses matching student's selected subjects
-  const student = await Student.findById(studentId).select('subjects enrolledSubjects subject').lean();
-  if (student) {
-    const subIds = Array.isArray(student.subjects) ? student.subjects : [];
-    const subNames = [
-      ...(student.enrolledSubjects || []).map((es) => es?.subjectName),
-      ...String(student.subject || '').split(','),
-    ].map((x) => String(x || '').trim()).filter(Boolean);
-    const or = [];
-    if (subIds.length) or.push({ subjectId: { $in: subIds } });
-    if (subNames.length) {
-      const matchedSubs = await Subject.find({
-        name: { $in: subNames.map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) }
-      }).select('_id').lean();
-      if (matchedSubs.length) or.push({ subjectId: { $in: matchedSubs.map((s) => s._id) } });
-      // Whole words only, so a short name like "IT" does not match "Literature"
-      subNames.forEach((n) => or.push({ title: new RegExp(`(^|[^a-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`, 'i') }));
-    }
-    if (or.length) {
-      const extraCourses = await Course.find({ $or: or, status: { $ne: 'archived' } }).select('_id').lean();
-      extraCourses.forEach((c) => idSet.add(String(c._id)));
-    }
-  }
-  return Array.from(idSet);
+  return enrollments.map((e) => e.courseId);
 };
 
 // @route GET /api/students/live-classes
-// Upcoming, live and last 14 days' classes of the student's teachers. No links.
+// Upcoming, live and last 14 days' classes the student is approved for. No links.
 export const getStudentLiveClasses = async (req, res) => {
   try {
     const courseIds = await studentCourseIds(req.student._id);
