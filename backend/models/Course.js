@@ -90,6 +90,16 @@ const courseSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  // Google Drive links for the students of this class. Never loaded unless asked for
+  // with +materials, so public class lists cannot leak them.
+  materials: {
+    type: [{
+      _id: false,
+      name: { type: String, trim: true, default: '' },
+      url: { type: String, trim: true, required: true }
+    }],
+    select: false
+  },
   prerequisites: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Course'

@@ -1,3 +1,4 @@
+import { parseClassMaterials } from '../utils/classMaterials.js';
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import Assignment from '../models/Assignment.js';
@@ -43,6 +44,7 @@ export const getTeacherCourses = async (req, res) => {
     const teacherId = req.user._id;
 
     const courses = await Course.find({ teacherId })
+      .select('+materials')
       .populate('subjectId', 'name grade')
       .populate('enrolledStudents', 'name studentId email grade')
       .sort({ createdAt: -1 });
@@ -111,6 +113,9 @@ export const createCourse = async (req, res) => {
       });
     }
 
+    const { materials, error: materialsError } = parseClassMaterials(req.body.materials);
+    if (materialsError) return res.status(400).json({ success: false, message: materialsError });
+
     const normalizedStreams = Array.isArray(streams)
       ? Array.from(new Set(streams.map((s) => String(s || '').trim()).filter(Boolean)))
       : (stream ? [String(stream).trim()] : []);
@@ -134,7 +139,8 @@ export const createCourse = async (req, res) => {
       enrolledStudents: [],
       enrollmentLimit: enrollmentLimit || null,
       price: price || 0,
-      syllabus: syllabus || ''
+      syllabus: syllabus || '',
+      materials
     });
 
     res.status(201).json({
@@ -173,6 +179,11 @@ export const updateCourse = async (req, res) => {
 
     const { title, description, grade, stream, streams, batchYear, classCategory, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
 
+    if (req.body.materials !== undefined) {
+      const { materials, error: materialsError } = parseClassMaterials(req.body.materials);
+      if (materialsError) return res.status(400).json({ success: false, message: materialsError });
+      course.materials = materials;
+    }
     if (title) course.title = title;
     if (description) course.description = description;
     if (grade !== undefined) course.grade = grade;

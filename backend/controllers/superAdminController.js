@@ -1,3 +1,4 @@
+import { parseClassMaterials } from '../utils/classMaterials.js';
 import mongoose from 'mongoose';
 import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
@@ -841,6 +842,7 @@ export const rejectEnrollment = async (req, res) => {
 export const getAllCourses = async (req, res) => {
   try {
     const courses = await Course.find()
+      .select('+materials')
       .populate('subjectId', 'name grade')
       .populate('teacherId', 'name email')
       .populate('enrolledStudents', 'name studentId email')
@@ -882,6 +884,9 @@ export const createCourseAdmin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This subject is not assigned to the selected teacher.' });
     }
 
+    const { materials, error: materialsError } = parseClassMaterials(req.body.materials);
+    if (materialsError) return res.status(400).json({ success: false, message: materialsError });
+
     const streamList = cleanStreams(streams);
     const course = await Course.create({
       title: cleanTitle,
@@ -896,7 +901,8 @@ export const createCourseAdmin = async (req, res) => {
       medium: medium || 'English',
       classType: classType || 'Physical',
       price: Math.max(0, Number(price) || 0),
-      status: status === 'draft' ? 'draft' : 'published'
+      status: status === 'draft' ? 'draft' : 'published',
+      materials
     });
 
     await logAudit(req, {
@@ -960,6 +966,11 @@ export const updateCourseAdmin = async (req, res) => {
         return res.status(400).json({ success: false, message: 'This subject is not assigned to the teacher of this class.' });
       }
       course.subjectId = subjectId || null;
+    }
+    if (req.body.materials !== undefined) {
+      const { materials, error: materialsError } = parseClassMaterials(req.body.materials);
+      if (materialsError) return res.status(400).json({ success: false, message: materialsError });
+      course.materials = materials;
     }
     if (streams !== undefined) {
       course.streams = cleanStreams(streams);

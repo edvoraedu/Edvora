@@ -288,7 +288,7 @@ export const getStudentVideoLibrary = async (req, res) => {
       videoProvider: 'youtube',
       videoProviderId: { $ne: '' }
     })
-      .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail topic accessStartAt accessEndAt maxViewsPerStudent createdAt')
+      .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail topic materials accessStartAt accessEndAt maxViewsPerStudent createdAt')
       .sort({ order: 1 });
 
     const tracking = await VideoAccessTracking.find({

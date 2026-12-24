@@ -1,3 +1,4 @@
+import ClassMaterialsField from '../../components/ClassMaterialsField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Eye, Edit, Trash2, RefreshCw, X } from 'lucide-react';
 import API_CONFIG from '../../config/api';
@@ -24,6 +25,7 @@ const EMPTY_FORM = {
   medium: 'Sinhala',
   price: '',
   description: '',
+  materials: [],
   published: true,
 };
 
@@ -112,6 +114,7 @@ export default function AllClassesView() {
           streams: c.streams?.length ? c.streams : [c.stream].filter(Boolean),
           batchYear: c.batchYear || '',
           classCategory: c.classCategory || 'Theory',
+          materials: c.materials || [],
           status: c.status || 'draft',
           medium: c.medium || 'English',
           price: c.price || 0,
@@ -167,6 +170,7 @@ export default function AllClassesView() {
           medium: item.medium,
           price: String(item.price || ''),
           description: item.description,
+          materials: item.materials,
           published: item.status === 'published',
         }
       : {
@@ -220,6 +224,7 @@ export default function AllClassesView() {
       medium: form.medium,
       classType: form.type,
       price: Number(form.price) || 0,
+      materials: form.materials,
       status: form.published ? 'published' : 'draft',
     };
     try {
@@ -586,6 +591,9 @@ export default function AllClassesView() {
               <div className="col-span-2">
                 <label htmlFor="class-description" className="block font-semibold text-slate-700 mb-1">Description (optional)</label>
                 <textarea id="class-description" rows={2} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+              <div className="col-span-2">
+                <ClassMaterialsField value={form.materials} onChange={(materials) => setForm((p) => ({ ...p, materials }))} />
               </div>
               <label className="col-span-2 inline-flex items-center gap-2 font-semibold text-slate-700">
                 <input type="checkbox" checked={form.published} onChange={(e) => setForm((p) => ({ ...p, published: e.target.checked }))} />

@@ -1,3 +1,4 @@
+import ClassMaterialsField from '../../../components/ClassMaterialsField';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -101,6 +102,7 @@ const EMPTY_COURSE_FORM = {
   price: '',
   thumbnail: '',
   description: '',
+  materials: [],
   publishNow: true,
 };
 
@@ -217,6 +219,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
       price: course.price !== undefined && course.price !== null ? String(course.price) : '',
       thumbnail: course.thumbnail || '',
       description: course.description || '',
+      materials: course.materials || [],
       publishNow: course.status === 'published',
     });
     setFormError('');
@@ -289,6 +292,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
             classType: form.classType,
             price: Number(form.price || 0),
             thumbnail: form.thumbnail.trim(),
+            materials: form.materials,
             status: form.publishNow ? 'published' : 'draft',
           },
         });
@@ -309,6 +313,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
             classType: form.classType,
             price: Number(form.price || 0),
             thumbnail: form.thumbnail.trim(),
+            materials: form.materials,
           },
         });
         const created = res.data;
@@ -926,6 +931,8 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   required
                 />
               </div>
+
+              <ClassMaterialsField value={form.materials} onChange={(materials) => setForm((f) => ({ ...f, materials }))} />
 
               <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
                 <input

@@ -510,8 +510,16 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
         return lSub.includes(key) || (tLow && lTeacher && lTeacher.includes(tLow));
       });
 
-      // Collect study materials attached to this subject's lessons and live classes
+      // Collect the materials of this subject's classes, lessons and live classes
       const matMap = new Map();
+      myCourses.forEach((c) => {
+        const subject = String(c.subjectId?.name || '').toLowerCase().trim();
+        const title = String(c.title || '').toLowerCase().trim();
+        if (subject ? subject !== key : !title.includes(key)) return;
+        (c.materials || []).forEach((m) => {
+          matMap.set(`${m.url}::${m.name}`, { name: m.name, url: m.url, source: c.title, topic: '', kind: 'Class Material' });
+        });
+      });
       videos.forEach(({ lesson }) => {
         (lesson.materials || []).forEach((m) => {
           if (!m?.url) return;
@@ -829,7 +837,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     const classroomTabs = [
       { id: 'videos', label: 'Recorded Lessons', count: activeSubjectCard.videos.length, icon: Video },
       { id: 'live', label: 'Live & Classes', count: activeSubjectCard.lives.length + activeSubjectCard.scheduled.length, icon: Radio },
-      { id: 'materials', label: 'Study Materials', count: activeSubjectCard.materials.length, icon: BookOpen },
+      { id: 'materials', label: 'Class Materials', count: activeSubjectCard.materials.length, icon: BookOpen },
       { id: 'assignments', label: 'Assignments', count: activeSubjectCard.assignments.length, icon: FileText },
     ];
 
@@ -1189,14 +1197,14 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
           </div>
         )}
 
-        {/* TAB 3: Study Materials */}
+        {/* TAB 3: Class Materials */}
         {classroomTab === 'materials' && (
           <div className="space-y-3">
             {activeSubjectCard.materials.length === 0 ? (
               <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
                 <BookOpen className="w-7 h-7 mx-auto text-slate-300" />
-                <p className="font-semibold text-slate-700">No study materials uploaded for {activeSubjectCard.name} yet.</p>
-                <p className="text-[0.75rem] text-slate-400">PDF tutes, notes, and worksheets attached to lessons or live classes will appear here.</p>
+                <p className="font-semibold text-slate-700">No class materials for {activeSubjectCard.name} yet.</p>
+                <p className="text-[0.75rem] text-slate-400">Google Drive links, tutes and notes from your teacher will appear here.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -3372,6 +3372,7 @@ export const getStudentCourses = async (req, res) => {
     })
       .populate({
         path: 'courseId',
+        select: '+materials',
         populate: [
           { path: 'subjectId', select: 'name grade stream' },
           { path: 'teacherId', select: 'name' }

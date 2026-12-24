@@ -139,28 +139,6 @@ const lessonSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
-  materials: [{
-    title: {
-      type: String,
-      trim: true
-    },
-    fileUrl: {
-      type: String,
-      trim: true
-    },
-    fileName: {
-      type: String,
-      trim: true
-    },
-    fileType: {
-      type: String,
-      trim: true
-    },
-    fileSize: {
-      type: String,
-      trim: true
-    }
-  }],
   isPreview: {
     type: Boolean,
     default: false
