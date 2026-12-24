@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CLASS_TYPES, classTypeLabel } from '../../utils/classType';
 import { useParams, Link } from 'react-router-dom';
 import {
   RefreshCw,
@@ -500,7 +501,7 @@ export default function TeacherDashboardPage() {
                     )}
                     {course.classType && (
                       <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs rounded-full font-medium">
-                        {course.classType}
+                        {classTypeLabel(course.classType)}
                       </span>
                     )}
                     {course.subjectId && (
@@ -633,9 +634,7 @@ export default function TeacherDashboardPage() {
                       onChange={(e) => setCourseForm({ ...courseForm, classType: e.target.value })}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
                     >
-                      <option value="Online">Online</option>
-                      <option value="Physical">Physical</option>
-                      <option value="Hybrid">Hybrid</option>
+                      {CLASS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
                   </div>
                 </div>

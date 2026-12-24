@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { classTypeLabel } from '../../utils/classType';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, User, BookOpen, GraduationCap, Globe, PlayCircle, ThumbsUp, BadgeCheck, ChevronRight, Layers } from 'lucide-react';
 import API_CONFIG from '../../config/api';
@@ -212,8 +213,8 @@ export default function TeacherProfilePage() {
                           {c.grade && <span className="px-2.5 py-0.5 rounded-full bg-white/95 text-slate-900 text-[11px] font-bold shadow-sm">{c.grade}</span>}
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/95 text-white text-[11px] font-bold shadow-sm">
                             {si
-                              ? (c.classType === 'Physical' ? 'භෞතික' : c.classType === 'Hybrid' ? 'Hybrid' : 'ඔන්ලයින්')
-                              : (c.classType || 'Online')}
+                              ? (c.classType === 'Physical' ? 'භෞතික' : c.classType === 'Hybrid' ? 'භෞතික සහ ඔන්ලයින්' : 'ඔන්ලයින්')
+                              : classTypeLabel(c.classType)}
                           </span>
                         </div>
                       </div>

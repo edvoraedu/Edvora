@@ -227,10 +227,15 @@ export const getRegistrationOptions = async (grades) => {
   };
 };
 
+// A Physical class is held at the institute, so Online students cannot pick it. Physical
+// students can pick every class.
+export const isClassOpenTo = (course, studentMode) => studentMode !== 'online' || course.classType !== 'Physical';
+
 // The chosen subjects this student may pick, each with the teacher allocations offering
 // it and its published classes
-const pickSubjects = async ({ grade, stream, names }) => {
-  const [offered, classes] = await Promise.all([loadOffered(), loadClasses()]);
+const pickSubjects = async ({ grade, stream, names, studentMode = '' }) => {
+  const [offered, allClasses] = await Promise.all([loadOffered(), loadClasses()]);
+  const classes = allClasses.filter((c) => isClassOpenTo(c, studentMode));
   const wanted = new Set(names.map(keyOf));
   const g = gradeKey(grade);
   const st = findStream(stream);
@@ -252,9 +257,9 @@ const pickSubjects = async ({ grade, stream, names }) => {
 // `withoutClass`: subjects that have classes, but none was chosen.
 // `subjectIds`: the subject of each chosen class. For a subject without a class, only when
 // exactly one teacher offers it; otherwise the admin decides which teacher's class to use.
-export const resolveRegistrationSubjects = async ({ grade, stream, names, classIds = [] }) => {
+export const resolveRegistrationSubjects = async ({ grade, stream, names, classIds = [], studentMode = '' }) => {
   const wanted = new Set(classIds.map(String));
-  const picked = (await pickSubjects({ grade, stream, names }))
+  const picked = (await pickSubjects({ grade, stream, names, studentMode }))
     .map((p) => ({ ...p, chosen: p.classes.filter((c) => wanted.has(c.id)) }));
   const chosen = picked.flatMap((p) => p.chosen);
   const subjectIds = picked.flatMap((p) => {

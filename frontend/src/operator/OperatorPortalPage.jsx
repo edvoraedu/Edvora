@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { classTypeLabel } from '../utils/classType';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   Users,
@@ -517,7 +518,7 @@ function OperatorAddToClassView() {
           >
             {visibleClasses.map((c) => (
               <option key={c._id} value={c._id} className="px-2 py-1">
-                {c.title}{c.teacher ? ` | ${c.teacher}` : ''} | {c.subject || '-'} | {c.grade}{c.batchYear ? ` ${c.batchYear}` : ''}{c.stream ? ` (${c.stream})` : ''} | {c.enrolledCount}{c.enrollmentLimit ? `/${c.enrollmentLimit}` : ''} students{c.status === 'draft' ? ' | draft' : ''}
+                {c.title}{c.teacher ? ` | ${c.teacher}` : ''} | {c.subject || '-'} | {c.grade}{c.batchYear ? ` ${c.batchYear}` : ''}{c.stream ? ` (${c.stream})` : ''} | {c.enrolledCount}{c.enrollmentLimit ? `/${c.enrollmentLimit}` : ''} students{c.classType ? ` | ${classTypeLabel(c.classType)}` : ''}{c.status === 'draft' ? ' | draft' : ''}
               </option>
             ))}
           </select>

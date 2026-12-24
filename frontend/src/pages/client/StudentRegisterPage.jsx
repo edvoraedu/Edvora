@@ -35,6 +35,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import LanguageToggle from '../../components/LanguageToggle';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
 import SubjectBankAccounts from './SubjectBankAccounts';
+import { classTypeLabel, isClassOpenTo } from '../../utils/classType';
 import { useSettings } from '../../context/SettingsContext';
 
 const GRADE_OPTIONS = [
@@ -84,9 +85,9 @@ const placesOfClass = (options, classId) => {
     ...options.streams.map((s) => ({ grade: 'A/L', stream: s.value, subjects: s.subjects })),
     ...Object.entries(options.grades).map(([grade, subjects]) => ({ grade, stream: '', subjects })),
   ];
-  return lists.flatMap(({ grade, stream, subjects }) => subjects
-    .filter((s) => s.classes.some((c) => c.id === classId))
-    .map((s) => ({ grade, stream, subject: s.name, classId })));
+  return lists.flatMap(({ grade, stream, subjects }) => subjects.flatMap((s) => s.classes
+    .filter((c) => c.id === classId)
+    .map((c) => ({ grade, stream, subject: s.name, classId, classType: c.classType }))));
 };
 
 // The subject and class to tick for a grade and stream when the page was opened for a class
@@ -169,6 +170,9 @@ export default function StudentRegisterPage() {
       setOptions(data);
       // Opened from a class's Register button: fill in what that class decides
       const linked = placesOfClass(data, courseIdFromUrl);
+      if (linked.some((p) => p.classType === 'Physical')) {
+        setSignUpData((prev) => (prev.grade ? prev : { ...prev, studentMode: 'physical' }));
+      }
       if (linked.length && linked.every((p) => p.grade === linked[0].grade)) {
         const { grade } = linked[0];
         const stream = linked.length === 1 ? linked[0].stream : '';
@@ -187,9 +191,14 @@ export default function StudentRegisterPage() {
 
   const isAdvancedLevel = signUpData.grade === 'A/L';
   const selectedStream = options?.streams.find((s) => s.value === signUpData.stream);
-  const eligibleSubjects = isAdvancedLevel
+  // Physical classes are held at the institute, so only Physical students can pick them
+  const eligibleSubjects = (isAdvancedLevel
     ? selectedStream?.subjects || []
-    : options?.grades[signUpData.grade] || [];
+    : options?.grades[signUpData.grade] || []
+  ).map((s) => ({
+    ...s,
+    classes: s.classes.filter((c) => isClassOpenTo(c, signUpData.studentMode)),
+  }));
 
   const linkedPlaces = placesOfClass(options, courseIdFromUrl);
   const chosenSubjects = eligibleSubjects.filter((s) => signUpData.selectedSubjectNames.includes(s.name));
@@ -933,7 +942,7 @@ export default function StudentRegisterPage() {
                           <div className="edu-bank-heading">{subject.label}</div>
                           {subject.classes.length === 0 ? (
                             <p className="edu-preview-empty">
-                              No classes yet. You can still register, and we will add your class later.
+                              {signUpData.studentMode === 'physical' ? 'No classes yet.' : 'No online classes yet.'} You can still register, and we will add your class later.
                             </p>
                           ) : (
                             <div className="edu-choice-grid">
@@ -954,7 +963,7 @@ export default function StudentRegisterPage() {
                                       <span className="edu-choice-name">{c.title}</span>
                                       {c.teacher && <span className="edu-choice-meta">{c.teacher}</span>}
                                       <span className="edu-choice-meta">
-                                        {[c.batchYear, c.category, c.medium && `${c.medium} medium`, c.classType].filter(Boolean).join(', ')}
+                                        {[c.batchYear, c.category, c.medium && `${c.medium} medium`, classTypeLabel(c.classType)].filter(Boolean).join(', ')}
                                       </span>
                                     </span>
                                   </button>

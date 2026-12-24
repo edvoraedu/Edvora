@@ -16,6 +16,7 @@ import {
   approveEnrollment,
   rejectEnrollment,
   getAllCourses,
+  createCourseAdmin,
   getCourseById,
   updateCourseAdmin,
   deleteCourseAdmin,
@@ -136,6 +137,7 @@ router.get('/operator/classes', listClassesForEnrollment);
 
 // Course Management (Admin view)
 router.get('/courses', requireFullAdmin, getAllCourses);
+router.post('/courses', requireFullAdmin, createCourseAdmin);
 router.get('/courses/:id', requireFullAdmin, getCourseById);
 router.put('/courses/:id', requireFullAdmin, updateCourseAdmin);
 router.delete('/courses/:id', requireFullAdmin, deleteCourseAdmin);

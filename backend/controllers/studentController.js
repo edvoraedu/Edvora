@@ -15,7 +15,7 @@ import VideoSession from '../models/VideoSession.js';
 import { syncTeacherCommissions } from '../services/commissionService.js';
 import { recordStudentIdCardIncome } from '../services/idCardIncomeSync.js';
 import { getTeacherScope, getTeacherSubjectIds, getTeacherSubjectNames } from '../utils/teacherPermission.js';
-import { canonicalStream, resolveRegistrationSubjects } from '../utils/registrationSubjects.js';
+import { canonicalStream, isClassOpenTo, resolveRegistrationSubjects } from '../utils/registrationSubjects.js';
 import { studentVerifyUrl } from '../utils/studentIdVerification.js';
 import { deleteImage, isCloudinaryConfigured, saveImage } from '../services/imageStorageService.js';
 
@@ -1306,7 +1306,8 @@ export const studentAuthSignup = async (req, res) => {
         grade,
         stream,
         names: resolvedSubjectNames,
-        classIds: courseId ? [...pickedCourseIds, courseId] : pickedCourseIds
+        classIds: courseId ? [...pickedCourseIds, courseId] : pickedCourseIds,
+        studentMode: resolvedStudentMode
       });
       if (resolved.names.length === 0) {
         return res.status(400).json({
@@ -3856,6 +3857,13 @@ export const enrollInCourse = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Course not found'
+      });
+    }
+
+    if (!isClassOpenTo(course, req.student.studentMode || 'online')) {
+      return res.status(403).json({
+        success: false,
+        message: 'This class is held at the institute and is only for Physical students.'
       });
     }
 

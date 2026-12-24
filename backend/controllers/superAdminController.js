@@ -856,6 +856,63 @@ export const getAllCourses = async (req, res) => {
   }
 };
 
+const cleanStreams = (streams) => (Array.isArray(streams)
+  ? [...new Set(streams.map((s) => String(s || '').trim()).filter(Boolean))]
+  : []);
+
+// The subject must be one this teacher conducts; no subject is allowed
+const isSubjectOfTeacher = async (subjectId, teacherId) => mongoose.Types.ObjectId.isValid(subjectId)
+  && Boolean(await Subject.exists({ _id: subjectId, conductedBy: teacherId }));
+
+// @desc    Create a class for a teacher
+// @route   POST /api/super-admin/courses
+// @access  Private (Admin)
+export const createCourseAdmin = async (req, res) => {
+  try {
+    const { title, description, teacherId, subjectId, grade, streams, batchYear, classCategory, medium, classType, price, status } = req.body || {};
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) return res.status(400).json({ success: false, message: 'Please enter a class title.' });
+    if (!String(grade || '').trim()) return res.status(400).json({ success: false, message: 'Please select a grade.' });
+
+    const teacher = mongoose.Types.ObjectId.isValid(teacherId)
+      ? await Employee.findOne({ _id: teacherId, role: { $regex: /^(teacher|lecturer|tutor)$/i } }).select('name')
+      : null;
+    if (!teacher) return res.status(400).json({ success: false, message: 'Please select a teacher.' });
+    if (subjectId && !(await isSubjectOfTeacher(subjectId, teacher._id))) {
+      return res.status(400).json({ success: false, message: 'This subject is not assigned to the selected teacher.' });
+    }
+
+    const streamList = cleanStreams(streams);
+    const course = await Course.create({
+      title: cleanTitle,
+      description: String(description || '').trim() || cleanTitle,
+      teacherId: teacher._id,
+      subjectId: subjectId || null,
+      grade: String(grade).trim(),
+      stream: streamList[0] || '',
+      streams: streamList,
+      batchYear: batchYear || '',
+      classCategory: classCategory || 'Theory',
+      medium: medium || 'English',
+      classType: classType || 'Physical',
+      price: Math.max(0, Number(price) || 0),
+      status: status === 'draft' ? 'draft' : 'published'
+    });
+
+    await logAudit(req, {
+      action: 'Created course',
+      category: 'course',
+      targetType: 'Course',
+      targetId: course._id,
+      details: `Created ${course.classType} class ${course.title} for ${teacher.name}`
+    });
+
+    res.status(201).json({ success: true, message: 'Class created.', data: course });
+  } catch (error) {
+    res.status(error.name === 'ValidationError' ? 400 : 500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Get single course (Admin view)
 // @route   GET /api/super-admin/courses/:id
 // @access  Private (Admin)
@@ -896,8 +953,20 @@ export const updateCourseAdmin = async (req, res) => {
       });
     }
 
-    const { title, description, grade, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
+    const { title, description, subjectId, grade, streams, batchYear, classCategory, medium, classType, thumbnail, duration, status, enrollmentLimit, price, syllabus } = req.body;
 
+    if (subjectId !== undefined && String(subjectId || '') !== String(course.subjectId || '')) {
+      if (subjectId && !(await isSubjectOfTeacher(subjectId, course.teacherId))) {
+        return res.status(400).json({ success: false, message: 'This subject is not assigned to the teacher of this class.' });
+      }
+      course.subjectId = subjectId || null;
+    }
+    if (streams !== undefined) {
+      course.streams = cleanStreams(streams);
+      course.stream = course.streams[0] || '';
+    }
+    if (batchYear !== undefined) course.batchYear = batchYear;
+    if (classCategory) course.classCategory = classCategory;
     if (title) course.title = title;
     if (description) course.description = description;
     if (grade !== undefined) course.grade = grade;

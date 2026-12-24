@@ -1,3 +1,4 @@
+import { isClassOpenTo } from '../../../utils/classType';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -736,6 +737,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
     const lv = normalizeGrade(levelFilter);
     const gr = normalizeGrade(gradeFilter);
     return allCourses.filter((c) => {
+      if (!isClassOpenTo(c, isPhysicalStudent ? 'physical' : 'online')) return false;
       const tid = String(c.teacherId?._id || c.teacherId || '');
       if (teacherFilter && tid !== teacherFilter) return false;
       const cGrades = extractNormalizedGrades([], c.grade);
@@ -753,7 +755,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
       if (q && ![c.title, c.subjectId?.name, c.teacherId?.name, c.grade].some((v) => String(v || '').toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [allCourses, search, levelFilter, gradeFilter, teacherFilter]);
+  }, [allCourses, search, levelFilter, gradeFilter, teacherFilter, isPhysicalStudent]);
 
   const enrollSubject = async (item) => {
     setBusyKey(item.key);

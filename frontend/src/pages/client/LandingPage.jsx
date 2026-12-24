@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { classTypeLabel } from '../../utils/classType';
 import ZoraCredit from '../../components/common/ZoraCredit';
 import { Link, useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
@@ -418,7 +419,7 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
           )}
           {course.classType && (
             <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/95 text-white shadow-sm">
-              {course.classType}
+              {classTypeLabel(course.classType)}
             </span>
           )}
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { classTypeLabel } from '../../utils/classType';
 import { RefreshCw, ArrowLeft, Video, Users, Radio, BookOpen, Lock, Search } from 'lucide-react';
 import { staffApi, formatDateTime, formatDuration } from '../../utils/videoApi';
 import SafeImage from '../../components/SafeImage';
@@ -94,7 +95,7 @@ function TeacherDetail({ teacherId, onBack }) {
               <div className="p-3 border-b border-slate-100 flex flex-wrap justify-between gap-2">
                 <div>
                   <div className="font-bold text-slate-900">{c.title}</div>
-                  <div className="text-slate-500">{[c.subject, c.grade, c.medium, c.classType].filter(Boolean).join(' · ')} · {c.status}{c.price ? ` · LKR ${c.price}` : ''}</div>
+                  <div className="text-slate-500">{[c.subject, c.grade, c.medium, classTypeLabel(c.classType)].filter(Boolean).join(' · ')} · {c.status}{c.price ? ` · LKR ${c.price}` : ''}</div>
                 </div>
                 <div className="text-slate-600">{c.studentCount} students{c.pendingCount ? ` · ${c.pendingCount} pending` : ''}</div>
               </div>

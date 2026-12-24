@@ -22,6 +22,7 @@ import {
 import { staffApi } from '../../../utils/videoApi';
 import API_CONFIG from '../../../config/api';
 import SafeImage from '../../../components/SafeImage';
+import { CLASS_TYPES, classTypeLabel } from '../../../utils/classType';
 import TeacherLessonBuilderView from './TeacherLessonBuilderView';
 import { TeacherLessonVideosView, TeacherVideoMonitoringView } from './TeacherVideoViews';
 import TeacherLiveClassesView from './TeacherLiveClassesView';
@@ -394,7 +395,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                 })()}
                 {selectedCourse.batchYear ? ` · ${selectedCourse.batchYear}` : ''}
                 {` · ${selectedCourse.enrolledStudents?.length || 0} Students`}
-                {` · ${selectedCourse.medium || 'English'} · ${selectedCourse.classType || 'Online'}`}
+                {` · ${selectedCourse.medium || 'English'} · ${classTypeLabel(selectedCourse.classType)}`}
               </p>
             </div>
           </div>
@@ -599,7 +600,7 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                       )}
                       <span>{c.medium || 'English'}</span>
                       <span>·</span>
-                      <span>{c.classType || 'Online'}</span>
+                      <span>{classTypeLabel(c.classType)}</span>
                     </div>
                     {c.description && (
                       <p className="mt-2 text-xs text-slate-500 line-clamp-2">{c.description}</p>
@@ -840,7 +841,19 @@ export default function TeacherClassesHub({ moduleId, subtab }) {
                   </div>
                 )}
 
-                <div className={form.level === 'A/L' ? '' : 'col-span-2'}>
+                <div>
+                  <label htmlFor="class-type" className="block font-semibold text-slate-600 mb-1">Class Type</label>
+                  <select
+                    id="class-type"
+                    value={form.classType}
+                    onChange={(e) => setForm((f) => ({ ...f, classType: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 bg-white focus:outline-none focus:border-violet-500"
+                  >
+                    {CLASS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </div>
+
+                <div>
                   <label className="block font-semibold text-slate-600 mb-1">Medium</label>
                   <select
                     value={form.medium}

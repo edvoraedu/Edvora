@@ -9,7 +9,7 @@ const auditLogSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ['admin', 'approval', 'finance', 'settings', 'security'],
+      enum: ['course', 'admin', 'approval', 'finance', 'settings', 'security'],
       default: 'admin'
     },
     actorId: {
