@@ -41,7 +41,6 @@ import {
   requestStudentIdCard,
   resetStudentIdCard,
   getStudentPortalProfile,
-  searchStudentsForAutocomplete,
   getStudentCourses,
   getStudentCourseLessons,
   markLessonComplete,
@@ -55,6 +54,7 @@ import {
 } from '../controllers/studentController.js';
 import { getMyTeacherBankAccounts } from '../controllers/studentBankAccountsController.js';
 import { protect, protectStudent, protectStudentOptional } from '../middleware/authMiddleware.js';
+import { blockTeachers } from '../utils/teacherPermission.js';
 import { getStudentLiveClasses, joinLiveClass } from '../controllers/liveClassController.js';
 
 const router = express.Router();
@@ -80,22 +80,19 @@ router.get('/portal/:identifier', protectStudentOptional, getStudentPortalProfil
 router.get('/grade-counts', getGradeStudentCounts);
 
 // Finance routes - protected (admin only)
-router.get('/finance/summary', protect, getFinanceSummary);
-router.get('/finance/student-fees', protect, getStudentFeesSummary);
-router.get('/finance/payments', protect, getAllPaymentsAdmin);
-router.post('/finance/collect', protect, collectStudentPayment);
-router.get('/finance/expenses', protect, getExpensesAdmin);
-router.post('/finance/expenses', protect, createExpenseAdmin);
-router.delete('/finance/expenses/:id', protect, deleteExpenseAdmin);
+router.get('/finance/summary', protect, blockTeachers, getFinanceSummary);
+router.get('/finance/student-fees', protect, blockTeachers, getStudentFeesSummary);
+router.get('/finance/payments', protect, blockTeachers, getAllPaymentsAdmin);
+router.post('/finance/collect', protect, blockTeachers, collectStudentPayment);
+router.get('/finance/expenses', protect, blockTeachers, getExpensesAdmin);
+router.post('/finance/expenses', protect, blockTeachers, createExpenseAdmin);
+router.delete('/finance/expenses/:id', protect, blockTeachers, deleteExpenseAdmin);
 
 // Admin Payment Slip Approvals (Registration Fee + Monthly Subject Fees)
-router.get('/finance/slips', protect, listPaymentSlipsAdmin);
-router.get('/finance/slips/:id/file', protect, viewPaymentSlipAdmin);
-router.put('/finance/slips/:id/approve', protect, approvePaymentSlipAdmin);
-router.put('/finance/slips/:id/reject', protect, rejectPaymentSlipAdmin);
-
-// Student search (public, limited data)
-router.get('/search/autocomplete', searchStudentsForAutocomplete);
+router.get('/finance/slips', protect, blockTeachers, listPaymentSlipsAdmin);
+router.get('/finance/slips/:id/file', protect, blockTeachers, viewPaymentSlipAdmin);
+router.put('/finance/slips/:id/approve', protect, blockTeachers, approvePaymentSlipAdmin);
+router.put('/finance/slips/:id/reject', protect, blockTeachers, rejectPaymentSlipAdmin);
 
 // Student-protected routes (student must be logged in)
 router.get('/me', protectStudent, getStudentProfile);
@@ -119,15 +116,15 @@ router.post('/payments/upload-slip', protectStudent, (req, res, next) => {
 }, uploadStudentPaymentSlip);
 
 // Admin-protected Super Admin routes
-router.get('/invitations', protect, getStudentInvitations);
-router.post('/invitations/:id/accept', protect, acceptStudentInvitation);
-router.post('/invitations/:id/reject', protect, rejectStudentInvitation);
+router.get('/invitations', protect, blockTeachers, getStudentInvitations);
+router.post('/invitations/:id/accept', protect, blockTeachers, acceptStudentInvitation);
+router.post('/invitations/:id/reject', protect, blockTeachers, rejectStudentInvitation);
 
 // Admin CRUD for students
-router.get('/manage', protect, getAllStudentsAdmin);
-router.post('/manage', protect, createStudentAdmin);
-router.put('/manage/:id', protect, updateStudentAdmin);
-router.delete('/manage/:id', protect, deleteStudentAdmin);
+router.get('/manage', protect, blockTeachers, getAllStudentsAdmin);
+router.post('/manage', protect, blockTeachers, createStudentAdmin);
+router.put('/manage/:id', protect, blockTeachers, updateStudentAdmin);
+router.delete('/manage/:id', protect, blockTeachers, deleteStudentAdmin);
 
 // ==================== STUDENT LMS ROUTES ====================
 router.get('/courses', protectStudent, getStudentCourses);
@@ -146,8 +143,8 @@ router.get('/scheduled-classes', protectStudent, getStudentScheduledClasses);
 // General student routes (admin access)
 router.get('/', protect, getStudents);
 router.get('/:id', protect, getStudent);
-router.post('/:id/add-subject', protect, addSubjectToStudent);
-router.post('/:id/remove-subject', protect, removeSubjectFromStudent);
-router.put('/:id/id-card-status', protect, updateStudentIdCardStatus);
+router.post('/:id/add-subject', protect, blockTeachers, addSubjectToStudent);
+router.post('/:id/remove-subject', protect, blockTeachers, removeSubjectFromStudent);
+router.put('/:id/id-card-status', protect, blockTeachers, updateStudentIdCardStatus);
 
 export default router;

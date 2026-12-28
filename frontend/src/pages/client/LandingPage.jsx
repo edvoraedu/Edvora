@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { classTypeLabel } from '../../utils/classType';
+import { classFeeLabel } from '../../utils/classFee';
 import ZoraCredit from '../../components/common/ZoraCredit';
 import { Link, useNavigate } from 'react-router-dom';
 import API_CONFIG from '../../config/api';
@@ -371,6 +372,7 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
   const teacherPhoto = course.teacherId?.profileImage || course.teacherId?.classLogo || '';
   const teacherDisplay = course.teacherId?.nameWeb || course.teacherId?.name || (lang === 'si' ? 'Edvora ගුරුවරයා' : 'Edvora Teacher');
   const subjectLabel = course.subjectId?.name || course.title;
+  const feeLabel = classFeeLabel(course.price, lang);
   const alYearDigits = extractYearDigits(course.batchYear);
   const gradeBadge = isAlGrade(course.grade) && alYearDigits ? `${alYearDigits} A/L` : course.grade;
   return (
@@ -451,6 +453,7 @@ function CourseCard({ course, onEnroll, index, lang = 'en' }) {
               <p className="text-xs font-semibold text-slate-800 truncate">{teacherDisplay}</p>
             </div>
           </div>
+          {feeLabel && <p className="mb-3 text-sm font-extrabold text-slate-900">{feeLabel}</p>}
           <button
             type="button"
             onClick={() => onEnroll(course._id)}

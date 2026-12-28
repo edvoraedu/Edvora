@@ -3,7 +3,8 @@ import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
 import Subject from '../models/Subject.js';
 import Student from '../models/Student.js';
-import Class from '../models/Class.js';
+import Course from '../models/Course.js';
+import CourseEnrollment from '../models/CourseEnrollment.js';
 
 /**
  * Resolves teacher identity and scoping from request
@@ -91,34 +92,40 @@ export const getTeacherSubjectNames = async (teacherId) => {
   }
 };
 
+const APPROVED_ENROLLMENT = ['approved', 'active', 'completed'];
+
 /**
- * Returns all Student ObjectIds enrolled in this teacher's subjects
+ * Approved places in this teacher's own classes: approved enrollment, approved student.
+ * This is the one rule for which students a teacher may see.
  */
-export const getTeacherStudentIds = async (teacherId) => {
+export const getTeacherEnrollments = async (teacherId) => {
   if (!teacherId) return [];
-  try {
-    const subjectIds = await getTeacherSubjectIds(teacherId);
-    const subjectNames = await getTeacherSubjectNames(teacherId);
+  const courses = await Course.find({ teacherId }).select('_id').lean();
+  const enrollments = await CourseEnrollment.find({
+    courseId: { $in: courses.map((c) => c._id) },
+    status: { $in: APPROVED_ENROLLMENT }
+  }).select('studentId courseId').lean();
+  const approved = await Student.find({
+    _id: { $in: enrollments.map((e) => e.studentId) },
+    registrationStatus: 'Active'
+  }).select('_id').lean();
+  const approvedIds = new Set(approved.map((s) => String(s._id)));
+  return enrollments.filter((e) => approvedIds.has(String(e.studentId)));
+};
 
-    const nameRegexes = subjectNames.map(n => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+/**
+ * Returns the ids of the students approved for this teacher's own classes
+ */
+export const getTeacherStudentIds = async (teacherId) =>
+  [...new Set((await getTeacherEnrollments(teacherId)).map((e) => String(e.studentId)))];
 
-    const query = {
-      $or: [
-        { subjects: { $in: subjectIds } },
-        { 'enrolledSubjects.subjectId': { $in: subjectIds } },
-        ...(nameRegexes.length > 0
-          ? [
-              { 'enrolledSubjects.subjectName': { $in: nameRegexes } },
-              { subject: { $in: nameRegexes } }
-            ]
-          : [])
-      ]
-    };
-
-    const students = await Student.find(query).select('_id');
-    return students.map(s => s._id);
-  } catch (err) {
-    console.error('Error fetching teacher students:', err.message);
-    return [];
-  }
+/**
+ * Route guard for institute-wide student and finance data, which teachers must not reach
+ */
+export const blockTeachers = async (req, res, next) => {
+  if (!(await getTeacherScope(req)).isTeacher) return next();
+  return res.status(403).json({
+    success: false,
+    message: 'Access denied. Teachers can only see students in their own classes.'
+  });
 };

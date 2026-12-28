@@ -57,6 +57,10 @@ const REGISTRATION_STREAMS = [
 
 const keyOf = (v) => String(v || '').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
+// A class's monthly fee: its own, or its subject's when the class has none. 0 = not set.
+export const classFee = (course) =>
+  Number(course?.price) || Number(course?.subjectId?.monthlyFee || course?.subjectId?.price) || 0;
+
 const gradeKey = (raw) => {
   const s = String(raw || '').trim().toLowerCase();
   if (/^(o\/l|ol|grade\s*11|11)$/.test(s)) return 'o/l';
@@ -99,8 +103,8 @@ const loadOffered = async () => {
 // Every published class, with its subject and teacher
 const loadClasses = async () => {
   const courses = await Course.find({ status: 'published' })
-    .select('title grade stream streams batchYear classCategory medium classType subjectId teacherId')
-    .populate('subjectId', 'name grade')
+    .select('title grade stream streams batchYear classCategory medium classType price subjectId teacherId')
+    .populate('subjectId', 'name grade monthlyFee price')
     .populate('teacherId', 'name nameWeb')
     .sort({ title: 1 })
     .lean();
@@ -112,6 +116,7 @@ const loadClasses = async () => {
     category: c.classCategory || '',
     medium: c.medium || '',
     classType: c.classType || '',
+    fee: classFee(c),
     teacherId: String(c.teacherId?._id || ''),
     subjectId: c.subjectId?._id ? String(c.subjectId._id) : '',
     subjectName: c.subjectId?.name || '',
@@ -211,8 +216,8 @@ export const getRegistrationOptions = async (grades) => {
   const withClasses = (list, g, stream) => list.map((s) => ({
     ...s,
     classes: classesOfSubject(s, list, { g, stream, classes })
-      .map(({ id, title, teacher, batchYear, category, medium, classType }) =>
-        ({ id, title, teacher, batchYear, category, medium, classType }))
+      .map(({ id, title, teacher, batchYear, category, medium, classType, fee }) =>
+        ({ id, title, teacher, batchYear, category, medium, classType, fee }))
   }));
   return {
     streams: REGISTRATION_STREAMS.map((s) => ({

@@ -1,4 +1,5 @@
 import { isClassOpenTo } from '../../../utils/classType';
+import { classFeeLabel } from '../../../utils/classFee';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -2066,7 +2067,7 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
                             <span className="truncate font-medium">{c.teacherId?.name || 'Teacher'}</span>
                           </div>
                           {c.price > 0 && (
-                            <div className="text-lg font-black text-slate-900">LKR {Number(c.price).toLocaleString()}</div>
+                            <div className="text-lg font-black text-slate-900">{classFeeLabel(c.price)}</div>
                           )}
                         </div>
                         <div className="pt-3 border-t border-slate-100">

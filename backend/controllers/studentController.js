@@ -14,7 +14,7 @@ import CourseEnrollment from '../models/CourseEnrollment.js';
 import VideoSession from '../models/VideoSession.js';
 import { syncTeacherCommissions } from '../services/commissionService.js';
 import { recordStudentIdCardIncome } from '../services/idCardIncomeSync.js';
-import { getTeacherScope, getTeacherSubjectIds, getTeacherSubjectNames } from '../utils/teacherPermission.js';
+import { getTeacherScope, getTeacherStudentIds } from '../utils/teacherPermission.js';
 import { canonicalStream, isClassOpenTo, resolveRegistrationSubjects } from '../utils/registrationSubjects.js';
 import { studentVerifyUrl } from '../utils/studentIdVerification.js';
 import { deleteImage, isCloudinaryConfigured, saveImage } from '../services/imageStorageService.js';
@@ -298,24 +298,9 @@ export const getStudents = async (req, res) => {
     let query = {};
 
     // Strict Teacher Scoping: A teacher CANNOT view or access students of other teachers.
-    // They can ONLY see students enrolled in their own subjects!
+    // They can ONLY see students approved for their own classes!
     if (teacherScope.isTeacher) {
-      const teacherSubIds = await getTeacherSubjectIds(teacherScope.teacherId);
-      const teacherSubNames = await getTeacherSubjectNames(teacherScope.teacherId);
-      const nameRegexes = teacherSubNames.map(n => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
-
-      query = {
-        $or: [
-          { subjects: { $in: teacherSubIds } },
-          { 'enrolledSubjects.subjectId': { $in: teacherSubIds } },
-          ...(nameRegexes.length > 0
-            ? [
-                { 'enrolledSubjects.subjectName': { $in: nameRegexes } },
-                { subject: { $in: nameRegexes } }
-              ]
-            : [])
-        ]
-      };
+      query = { _id: { $in: await getTeacherStudentIds(teacherScope.teacherId) } };
     }
 
     const students = await Student.find(query)
@@ -354,16 +339,7 @@ export const getStudent = async (req, res) => {
 
     const teacherScope = await getTeacherScope(req);
     if (teacherScope.isTeacher) {
-      const teacherSubIds = await getTeacherSubjectIds(teacherScope.teacherId);
-      const teacherSubNames = await getTeacherSubjectNames(teacherScope.teacherId);
-      const enrolledSubIds = (student.subjects || []).map(s => (s._id || s).toString());
-      const enrolledSubNames = (student.enrolledSubjects || []).map(es => (es.subjectName || '').toLowerCase().trim());
-      if (student.subject) enrolledSubNames.push(student.subject.toLowerCase().trim());
-
-      const isEnrolledInTeacherSubject = teacherSubIds.some(id => enrolledSubIds.includes(id.toString())) ||
-        teacherSubNames.some(name => enrolledSubNames.some(esn => esn.includes(name.toLowerCase())));
-
-      if (!isEnrolledInTeacherSubject) {
+      if (!(await getTeacherStudentIds(teacherScope.teacherId)).includes(String(student._id))) {
         return res.status(403).json({
           success: false,
           message: 'Permission denied: You can only view profiles of students enrolled in your classes.'
@@ -1084,54 +1060,6 @@ export const deleteStudent = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Student deleted successfully'
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-};
-
-// @desc    Search students for autocomplete (public endpoint)
-// @route   GET /api/students/search/autocomplete
-// @access  Public
-export const searchStudentsForAutocomplete = async (req, res) => {
-  try {
-    const { query } = req.query;
-
-    if (!query || query.trim().length < 1) {
-      return res.status(200).json({
-        success: true,
-        data: []
-      });
-    }
-
-    const searchTerm = query.trim().toLowerCase();
-    
-    // Find students by ID or name (partial match)
-    const students = await Student.find({
-      $or: [
-        { studentId: { $regex: searchTerm, $options: 'i' } },
-        { name: { $regex: searchTerm, $options: 'i' } }
-      ]
-    })
-    .select('name studentId email')
-    .limit(10)
-    .sort({ studentId: 1 });
-
-    // Format results similar to PaymentPage front-end logic
-    const suggestions = students.map(student => ({
-      _id: student._id,
-      name: student.name,
-      studentId: student.studentId,
-      email: student.email,
-      displayText: `${student.name} (ID: ${student.studentId})`
-    }));
-
-    res.status(200).json({
-      success: true,
-      data: suggestions
     });
   } catch (error) {
     res.status(500).json({

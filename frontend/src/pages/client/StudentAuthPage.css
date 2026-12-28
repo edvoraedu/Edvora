@@ -991,6 +991,11 @@ html.dark .edu-auth-page .edu-auth-card .edu-input-wrap.has-error input:-webkit-
   overflow-wrap: anywhere;
 }
 
+.edu-class-card .edu-class-fee {
+  color: #0f172a;
+  font-weight: 700;
+}
+
 .edu-preview-empty {
   font-size: 0.78rem;
   color: #475569;

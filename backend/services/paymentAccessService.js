@@ -1,7 +1,9 @@
 import Payment from '../models/Payment.js';
 import Settings from '../models/Settings.js';
 import Subject from '../models/Subject.js';
-import { getMonthlyFeesByName } from '../utils/registrationSubjects.js';
+import Course from '../models/Course.js';
+import CourseEnrollment from '../models/CourseEnrollment.js';
+import { classFee, getMonthlyFeesByName, subjectNameOfClass } from '../utils/registrationSubjects.js';
 
 export const currentBillingMonth = (now = new Date()) => {
   const y = now.getFullYear();
@@ -115,6 +117,25 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
         monthlyFee: feesByName.get(key) || 0,
       });
     }
+  });
+
+  // What the student pays for a subject is the fee of their own classes in it. The subject's
+  // own fee stays only when none of those classes has one.
+  const enrollments = await CourseEnrollment.find({
+    studentId: student._id,
+    status: { $in: ['approved', 'active'] }
+  }).select('courseId').lean();
+  const myClasses = enrollments.length
+    ? await Course.find({ _id: { $in: enrollments.map((e) => e.courseId) } })
+      .select('title price subjectId').populate('subjectId', 'name monthlyFee price').sort({ title: 1 }).lean()
+    : [];
+  const subjectNames = [...subjectMap.values()].map((s) => s.name);
+  myClasses.forEach((c) => {
+    const sub = subjectMap.get(subjectNameOfClass(c, subjectNames).toLowerCase().trim());
+    if (sub) sub.classes = [...(sub.classes || []), { title: c.title, fee: classFee(c) }];
+  });
+  subjectMap.forEach((sub) => {
+    sub.monthlyFee = (sub.classes || []).reduce((sum, c) => sum + c.fee, 0) || sub.monthlyFee;
   });
 
   const subjectStatuses = {};

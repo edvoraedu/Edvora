@@ -75,6 +75,7 @@ const studentRow = (s, enrollMap) => ({
   school: s.school || '',
   district: s.district || '',
   address: s.address || '',
+  city: s.city || '',
   birthday: s.birthday || null,
   guardianName: s.guardianName || '',
   guardianTelephone: s.guardianTelephone || '',
@@ -186,12 +187,17 @@ export const updateRegisteredStudent = async (req, res) => {
       'school',
       'district',
       'address',
+      'city',
       'guardianName',
       'guardianTelephone',
       'guardianRelationship',
       'paymentStatus',
       'studentMode',
     ];
+    // Signup saves one address for both, so they change together until the guardian has their own
+    if (req.body.address !== undefined && (student.guardianAddress || '') === (student.address || '')) {
+      student.guardianAddress = String(req.body.address ?? '').trim();
+    }
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) {
         student[field] = String(req.body[field] ?? '').trim();

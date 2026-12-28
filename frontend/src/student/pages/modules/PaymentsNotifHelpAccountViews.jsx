@@ -640,6 +640,12 @@ export function StudentPaymentsView({ subtab }) {
                                   Monthly Tuition · {data?.monthName}
                                 </div>
                               )}
+                              {(sub.classes || []).map((c, i) => (
+                                <div key={i} className="mt-1 flex justify-between gap-2 text-[0.75rem] text-slate-600">
+                                  <span className="min-w-0 break-words">{c.title}</span>
+                                  {c.fee > 0 && <span className="font-semibold shrink-0">{fmtMoney(c.fee)}</span>}
+                                </div>
+                              ))}
                             </div>
 
                             {rejected && sub.lastPayment?.rejectionReason && (

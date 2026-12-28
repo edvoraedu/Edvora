@@ -36,6 +36,7 @@ import LanguageToggle from '../../components/LanguageToggle';
 import BackToHomeLink from '../../components/common/BackToHomeLink';
 import SubjectBankAccounts from './SubjectBankAccounts';
 import { classTypeLabel, isClassOpenTo } from '../../utils/classType';
+import { classFeeLabel } from '../../utils/classFee';
 import { useSettings } from '../../context/SettingsContext';
 
 const GRADE_OPTIONS = [
@@ -965,6 +966,7 @@ export default function StudentRegisterPage() {
                                       <span className="edu-choice-meta">
                                         {[c.batchYear, c.category, c.medium && `${c.medium} medium`, classTypeLabel(c.classType)].filter(Boolean).join(', ')}
                                       </span>
+                                      {c.fee > 0 && <span className="edu-choice-meta edu-class-fee">{classFeeLabel(c.fee)}</span>}
                                     </span>
                                   </button>
                                 );

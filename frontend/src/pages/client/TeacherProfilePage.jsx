@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { classTypeLabel } from '../../utils/classType';
+import { classFeeLabel } from '../../utils/classFee';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, User, BookOpen, GraduationCap, Globe, PlayCircle, ThumbsUp, BadgeCheck, ChevronRight, Layers } from 'lucide-react';
 import API_CONFIG from '../../config/api';
@@ -223,7 +224,7 @@ export default function TeacherProfilePage() {
                         <div className="font-bold text-slate-900 text-base mt-0.5 group-hover:text-violet-700 transition-colors">{c.title}</div>
                         {c.description && <p className="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">{c.description}</p>}
                         <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-                          <div className="font-extrabold text-slate-900 text-sm">{c.price ? `LKR ${Number(c.price).toLocaleString()}` : (si ? 'නොමිලේ' : 'Free')}</div>
+                          <div className="font-extrabold text-slate-900 text-sm">{classFeeLabel(c.price, si ? 'si' : 'en')}</div>
                           <Link
                             to={`/student/register?courseId=${c._id}`}
                             className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold shadow-sm transition"

@@ -265,30 +265,11 @@ export const deleteBuilderLesson = async (req, res) => {
 // Students enrolled in the lesson's course, with their views and any special access
 export const getLessonStudents = async (req, res) => {
   try {
-    const { lesson, course } = await ownLesson(req.user._id, req.params.id);
+    const { lesson } = await ownLesson(req.user._id, req.params.id);
     if (!lesson) return fail(res, 404, 'Lesson not found');
     const enrollments = await CourseEnrollment.find({ courseId: lesson.courseId, status: { $in: ALLOWED_ENROLLMENT } }).select('studentId').lean();
-    const enrolledIds = enrollments.map((e) => e.studentId);
-
-    // Also include students who selected this course's subject via My Subjects / Courses / Registration
-    const orClauses = [{ _id: { $in: enrolledIds } }];
-    if (course?.subjectId) {
-      orClauses.push({ subjects: course.subjectId });
-      orClauses.push({ 'enrolledSubjects.subjectId': course.subjectId });
-    }
-    const cleanTitle = String(course?.title || '').trim();
-    const subDoc = course?.subjectId
-      ? await (await import('../models/Subject.js')).default.findById(course.subjectId).select('name').lean().catch(() => null)
-      : null;
-    const subName = String(subDoc?.name || '').trim() || cleanTitle.replace(/^(grade\s*\d+|o\/l|a\/l)\s+/i, '').trim();
-    if (subName) {
-      const rx = new RegExp(`(^|,\\s*)${escapeRegex(subName)}(\\s*,|$)`, 'i');
-      orClauses.push({ subject: rx });
-      orClauses.push({ 'enrolledSubjects.subjectName': new RegExp(`^${escapeRegex(subName)}$`, 'i') });
-    }
-
     const term = String(req.query.search || '').trim();
-    const studentFilter = { $and: [{ $or: orClauses }] };
+    const studentFilter = { $and: [{ _id: { $in: enrollments.map((e) => e.studentId) }, registrationStatus: 'Active' }] };
     if (term) {
       const rx = new RegExp(escapeRegex(term), 'i');
       studentFilter.$and.push({ $or: [{ name: rx }, { studentId: rx }, { mobile: rx }] });

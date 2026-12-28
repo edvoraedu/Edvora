@@ -257,6 +257,8 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
       whatsappNumber: s.whatsappNumber || '',
       grade: s.grade || '',
       school: s.school || '',
+      address: s.address || '',
+      city: s.city || '',
       district: s.district || '',
       guardianName: s.guardianName || '',
       guardianTelephone: s.guardianTelephone || '',
@@ -539,9 +541,13 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                 <div className="font-semibold text-slate-900">{viewingStudent.grade || '—'}</div>
               </div>
               <div>
-                <div className="text-slate-400">School / District</div>
-                <div className="font-semibold text-slate-900">
-                  {[viewingStudent.school, viewingStudent.district].filter(Boolean).join(' · ') || '—'}
+                <div className="text-slate-400">School</div>
+                <div className="font-semibold text-slate-900">{viewingStudent.school || '—'}</div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-slate-400">Address</div>
+                <div className="font-semibold text-slate-900 break-words">
+                  {[viewingStudent.address, viewingStudent.city, viewingStudent.district].filter(Boolean).join(', ') || '—'}
                 </div>
               </div>
               <div>
@@ -752,6 +758,22 @@ export default function RegisteredStudentsView({ operatorMode = false }) {
                   <input
                     value={editForm.school}
                     onChange={(e) => setEditForm((f) => ({ ...f, school: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-slate-600 mb-1">Address</label>
+                  <input
+                    value={editForm.address}
+                    onChange={(e) => setEditForm((f) => ({ ...f, address: e.target.value }))}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">City</label>
+                  <input
+                    value={editForm.city}
+                    onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2"
                   />
                 </div>

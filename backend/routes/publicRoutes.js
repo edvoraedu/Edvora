@@ -7,7 +7,7 @@ import GradeSubject from '../models/GradeSubject.js'; // registers the model for
 import Settings from '../models/Settings.js';
 import Student from '../models/Student.js';
 import { listBankAccounts } from '../services/teacherBankAccountService.js';
-import { getRegistrationOptions, getTeachersOfSubjects } from '../utils/registrationSubjects.js';
+import { classFee, getRegistrationOptions, getTeachersOfSubjects } from '../utils/registrationSubjects.js';
 import { readVerifyCode } from '../utils/studentIdVerification.js';
 
 const router = express.Router();
@@ -183,10 +183,11 @@ export const getPublicTeacher = async (req, res) => {
     const [assignedSubjects, courses] = await Promise.all([
       Subject.find({ conductedBy: teacher._id, status: { $ne: 'inactive' } }).select('name grade code').lean(),
       Course.find({ teacherId: teacher._id, status: 'published' })
-        .populate('subjectId', 'name grade')
+        .populate('subjectId', 'name grade monthlyFee price')
         .select('title description grade medium classType thumbnail duration totalLessons price subjectId createdAt')
         .sort({ createdAt: -1 })
     ]);
+    courses.forEach((c) => { c.price = classFee(c); });
     const customNames = Array.isArray(teacher.subjects) ? teacher.subjects.filter(Boolean) : [];
     const subjectNames = Array.from(new Set([...assignedSubjects.map(s => s.name).filter(Boolean), ...customNames]));
     const gradesSet = new Set();
@@ -289,7 +290,7 @@ export const getPublicCourses = async (req, res) => {
     const found = await Course.find(query)
       .populate({
         path: 'subjectId',
-        select: 'name grade code stream streams gradeSubjectId',
+        select: 'name grade code stream streams monthlyFee price gradeSubjectId',
         populate: { path: 'gradeSubjectId', select: 'streams' }
       })
       .populate('teacherId', 'name nameWeb nameSinhala profileImage classLogo qualifications subjectStream')
@@ -299,6 +300,7 @@ export const getPublicCourses = async (req, res) => {
     // (Grades & Subjects), so the home page can group courses by them
     const courses = found.map((doc) => {
       const c = doc.toObject();
+      c.price = classFee(c);
       const sub = c.subjectId && typeof c.subjectId === 'object' ? c.subjectId : null;
       const catalogStreams = Array.isArray(sub?.gradeSubjectId?.streams) ? sub.gradeSubjectId.streams : [];
       const subjectStreams = catalogStreams.length
@@ -330,7 +332,7 @@ export const getPublicCourses = async (req, res) => {
 export const getPublicCourse = async (req, res) => {
   try {
     const course = await Course.findById(req.params.id)
-      .populate('subjectId', 'name grade code')
+      .populate('subjectId', 'name grade code monthlyFee price')
       .populate('teacherId', 'name nameSinhala profileImage qualifications bio classLogo subjectStream')
       .populate('prerequisites', 'title');
 
@@ -347,6 +349,7 @@ export const getPublicCourse = async (req, res) => {
         message: 'Course is not available'
       });
     }
+    course.price = classFee(course);
 
     res.status(200).json({
       success: true,
