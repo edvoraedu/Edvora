@@ -340,7 +340,11 @@ export const oauthLogin = async (req, res) => {
   }
 };
 
-// @desc    Get current admin
+// @desc    Sign out. Staff tokens are not kept on the server, so this only puts it in the audit log
+// @route   POST /api/admin/auth/logout
+// @access  Private
+export const logout = (req, res) => res.json({ success: true, message: 'Signed out' });
+
 // @desc    Change own password (admin, teacher, staff)
 // @route   PUT /api/admin/auth/change-password
 // @access  Private

@@ -3,6 +3,7 @@ import Subject from '../models/Subject.js';
 import GradeSubject from '../models/GradeSubject.js';
 import '../models/Grade.js';
 import { protect } from '../middleware/authMiddleware.js';
+import { catalogCache } from '../middleware/catalogCache.js';
 
 const router = express.Router();
 
@@ -31,21 +32,23 @@ export const getAllSubjects = async (req, res) => {
         { stream: { $regex: rx } },
       ];
     }
-    const subjects = await Subject.find(query)
-      .populate('conductedBy', 'name email role')
-      .sort({ createdAt: -1 })
-      .lean();
+    const [subjects, catalogItems] = await Promise.all([
+      Subject.find(query)
+        .populate('conductedBy', 'name email role')
+        .sort({ createdAt: -1 })
+        .lean(),
+      GradeSubject.find({ status: { $ne: 'inactive' } })
+        .populate('gradeId', 'name')
+        .sort({ name: 1 })
+        .lean()
+        .catch(() => [])
+    ]);
 
     // Also include GradeSubject catalog items (from Academic Management > Grades & Subjects)
     // that don't yet have a matching Subject allocation, so everything stays linked everywhere.
     const existingKeys = new Set(
       subjects.map((s) => `${String(s.grade || '').trim().toLowerCase()}__${String(s.name || '').trim().toLowerCase()}`)
     );
-    const catalogItems = await GradeSubject.find({ status: { $ne: 'inactive' } })
-      .populate('gradeId', 'name')
-      .sort({ name: 1 })
-      .lean()
-      .catch(() => []);
 
     const requestedGrade = String(req.query.grade || '').trim().toLowerCase();
     const requestedStream = String(req.query.stream || '').trim().toLowerCase();
@@ -245,7 +248,7 @@ export const deleteSubject = async (req, res) => {
 };
 
 // Route definitions
-router.get('/', getAllSubjects);
+router.get('/', catalogCache, getAllSubjects);
 router.get('/:id', getSubject);
 router.post('/', protect, createSubject);
 router.put('/:id', protect, updateSubject);

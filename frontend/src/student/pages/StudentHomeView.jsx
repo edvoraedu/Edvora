@@ -23,24 +23,28 @@ export default function StudentHomeView() {
   const si = lang === 'si';
   const student = readStudent();
   const [library, setLibrary] = useState(null);
+  // Approved classes, with or without lesson videos
+  const [classes, setClasses] = useState(null);
   const [live, setLive] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     studentApi('/students/videos/library').then((r) => setLibrary(r.data || [])).catch((e) => { setLibrary([]); setError(e.message); });
+    studentApi('/students/courses').then((r) => setClasses((r.data || []).filter((c) => c.status !== 'archived'))).catch((e) => { setClasses([]); setError(e.message); });
     studentApi('/students/live-classes').then((r) => setLive(r.data || [])).catch(() => {});
   }, []);
 
   const teachers = useMemo(() => {
     const m = new Map();
-    (library || []).forEach((c) => {
-      if (!c.teacher) return;
-      const key = String(c.teacher._id);
-      if (!m.has(key)) m.set(key, { ...c.teacher, courses: [] });
+    (classes || []).forEach((c) => {
+      const teacher = c.teacherId;
+      if (!teacher?._id) return;
+      const key = String(teacher._id);
+      if (!m.has(key)) m.set(key, { ...teacher, courses: [] });
       m.get(key).courses.push(c.title);
     });
     return Array.from(m.values());
-  }, [library]);
+  }, [classes]);
 
   const allLessons = useMemo(() => (library || []).flatMap((c) => c.lessons.map((l) => ({ ...l, courseTitle: c.title }))), [library]);
   const continueList = allLessons.filter((l) => !l.access?.locked && l.progress && l.progress.completionPercentage > 0 && !l.progress.isCompleted).slice(0, 4);
@@ -76,14 +80,14 @@ export default function StudentHomeView() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          [si ? 'මගේ ගුරුවරුන්' : 'My Teachers', teachers.length, Users, 'text-blue-600 bg-blue-50'],
-          [si ? 'පාඨමාලා' : 'Courses', (library || []).length, BookOpen, 'text-violet-600 bg-violet-50'],
-          [si ? 'නැරඹිය හැකි වීඩියෝ' : 'Available Videos', openVideos, PlayCircle, 'text-emerald-600 bg-emerald-50'],
+          [si ? 'මගේ ගුරුවරුන්' : 'My Teachers', classes && teachers.length, Users, 'text-blue-600 bg-blue-50'],
+          [si ? 'පාඨමාලා' : 'Courses', classes && classes.length, BookOpen, 'text-violet-600 bg-violet-50'],
+          [si ? 'නැරඹිය හැකි වීඩියෝ' : 'Available Videos', library && openVideos, PlayCircle, 'text-emerald-600 bg-emerald-50'],
           [si ? 'ඉදිරි සජීවී පන්ති' : 'Upcoming Live Classes', live.filter((l) => l.state === 'upcoming').length, CalendarClock, 'text-rose-600 bg-rose-50'],
         ].map(([label, value, Icon, cls]) => (
           <div key={label} className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3">
             <span className={`w-10 h-10 rounded-lg flex items-center justify-center ${cls}`}>{React.createElement(Icon, { className: 'w-5 h-5' })}</span>
-            <div><div className="text-slate-500">{label}</div><div className="text-lg font-bold text-slate-900">{library ? value : '-'}</div></div>
+            <div><div className="text-slate-500">{label}</div><div className="text-lg font-bold text-slate-900">{value ?? '-'}</div></div>
           </div>
         ))}
       </div>
@@ -152,7 +156,7 @@ export default function StudentHomeView() {
                 <div className="text-slate-500 truncate">{t.courses.join(', ')}</div>
               </div>
             </Link>
-          )) : <p className="text-slate-500">{library ? (si ? 'ඔබ තවම කිසිදු ගුරුවරයෙකුගේ පාඨමාලාවකට ලියාපදිංචි වී නොමැත.' : 'You are not enrolled with any teacher course yet.') : (si ? 'පූරණය වෙමින්...' : 'Loading...')}</p>}
+          )) : <p className="text-slate-500">{classes ? (si ? 'ඔබ තවම කිසිදු ගුරුවරයෙකුගේ පාඨමාලාවකට ලියාපදිංචි වී නොමැත.' : 'You are not enrolled with any teacher course yet.') : (si ? 'පූරණය වෙමින්...' : 'Loading...')}</p>}
         </section>
       </div>
     </div>

@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
 import Admin from '../models/Admin.js';
 import Employee from '../models/Employee.js';
+import AuditLog from '../models/AuditLog.js';
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
 let hidden = false;
@@ -48,6 +49,7 @@ const run = async () => {
     ? `Found "${admin.name}" (${admin.role}, ${admin.status}). It will get a new password and become an active super admin.`
     : 'No account has this email. A new super admin will be created.');
 
+  const isNew = !admin;
   const password = await ask('New password (at least 8 characters, not shown): ', true);
   if (password.length < 8) throw new Error('The password must be at least 8 characters. Nothing was changed.');
   if (password !== (await ask('Type it again: ', true))) throw new Error('The passwords do not match. Nothing was changed.');
@@ -58,6 +60,17 @@ const run = async () => {
   admin.role = 'super_admin';
   admin.status = 'active';
   await admin.save();
+  await AuditLog.create({
+    action: isNew ? 'Created super_admin account' : 'Set a super admin password',
+    category: 'admin',
+    actorRole: 'system',
+    actorName: 'Server command (create-admin)',
+    targetType: 'Admin',
+    targetId: String(admin._id),
+    targetName: admin.name,
+    details: admin.email,
+    important: true
+  }).catch((err) => console.error('Not added to the audit log:', err.message));
 
   const saved = await Admin.findOne({ email }).select('+password');
   if (!saved || !(await saved.comparePassword(password))) throw new Error('Saved, but the password check failed. Do not rely on this account.');

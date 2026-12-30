@@ -11,6 +11,8 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config();
 
 import { connectDB } from "./config/db.js";
+// Must stay above the routes: it adds itself to every model, and only to models made after it
+import { auditTrail } from './services/auditTrail.js';
 import express from "express";
 import cors from "cors";
 import authRoutes from './routes/authRoutes.js';
@@ -25,6 +27,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import { redirectLiveTicket } from './controllers/liveClassController.js';
+import { catalogCache, clearCatalogCacheOnWrite } from './middleware/catalogCache.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -75,6 +78,8 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/api', clearCatalogCacheOnWrite);
+app.use('/api', auditTrail);
 
 // Auth Routes
 app.use('/api/admin/auth', authRoutes);
@@ -91,7 +96,7 @@ app.get('/api/live/go/:ticket', redirectLiveTicket);
 app.use('/api/public', publicRoutes);
 
 // Alias for settings API (legacy compatibility)
-app.get('/api/settings', async (req, res) => {
+app.get('/api/settings', catalogCache, async (req, res) => {
   try {
     const Settings = (await import('./models/Settings.js')).default;
     let settings = await Settings.findOne();

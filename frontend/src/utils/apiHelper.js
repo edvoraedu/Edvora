@@ -1,4 +1,5 @@
 import API_CONFIG from '../config/api';
+import { resilientFetch } from './resilientFetch';
 
 /**
  * Make an authenticated API request
@@ -28,7 +29,7 @@ export const authenticatedFetch = async (url, options = {}) => {
   };
 
   // Make the request
-  const response = await fetch(url, {
+  const response = await resilientFetch(url, {
     ...options,
     headers,
   });

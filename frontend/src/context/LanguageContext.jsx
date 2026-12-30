@@ -94,6 +94,8 @@ const TRANSLATIONS = {
 
   // Super Admin Nav (top-level groups)
   'admin.nav.dashboard': { en: 'Dashboard', si: 'මුල් පිටුව' },
+  'admin.nav.analytics': { en: 'Analytics', si: 'විශ්ලේෂණ' },
+  'admin.nav.audit': { en: 'Audit Log', si: 'ක්‍රියාකාරකම් වාර්තාව' },
   'admin.nav.users': { en: 'User Management', si: 'පරිශීලක කළමනාකරණය' },
   'admin.nav.academic': { en: 'Academic Management', si: 'අධ්‍යයන කළමනාකරණය' },
   'admin.nav.finance': { en: 'Finance & Payments', si: 'මූල්‍ය සහ ගෙවීම්' },

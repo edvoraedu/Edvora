@@ -3,6 +3,7 @@ import { Search, Bell, Menu, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../context/LanguageContext';
+import { reportStaffSignOut } from '../utils/staffSession';
 
 export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
   const navigate = useNavigate();
@@ -61,6 +62,7 @@ export default function SuperAdminTopbar({ onToggleSidebar, breadcrumb }) {
           </div>
           <button
             onClick={() => {
+              reportStaffSignOut();
               localStorage.clear();
               navigate('/', { replace: true });
             }}

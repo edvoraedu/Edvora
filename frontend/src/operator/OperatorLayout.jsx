@@ -13,6 +13,7 @@ import {
   X,
   UserPlus,
 } from 'lucide-react';
+import { reportStaffSignOut } from '../utils/staffSession';
 import BrandLogo from '../components/BrandLogo';
 import { staffApi } from '../utils/videoApi';
 import '../super-admin/superAdminTheme.css';
@@ -84,6 +85,7 @@ export default function OperatorLayout() {
   }, [refreshCounts, location.pathname]);
 
   const handleLogout = () => {
+    reportStaffSignOut();
     localStorage.removeItem('adminToken');
     localStorage.removeItem('token');
     localStorage.removeItem('user');

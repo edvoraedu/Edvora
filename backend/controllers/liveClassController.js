@@ -155,8 +155,8 @@ export const updateLiveClass = async (req, res) => {
 export const deleteLiveClass = async (req, res) => {
   try {
     if (!isObjectId(req.params.id)) return fail(res, 400, 'Invalid live class');
-    const r = await LiveClass.deleteOne({ _id: req.params.id, teacherId: req.user._id });
-    if (!r.deletedCount) return fail(res, 404, 'Live class not found');
+    const deleted = await LiveClass.findOneAndDelete({ _id: req.params.id, teacherId: req.user._id });
+    if (!deleted) return fail(res, 404, 'Live class not found');
     res.json({ success: true });
   } catch (error) {
     fail(res, 500, error.message);

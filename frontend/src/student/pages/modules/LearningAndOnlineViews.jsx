@@ -33,6 +33,7 @@ import StudentLiveClassesView from './StudentLiveClassesView';
 import SecureVideoPlayer from '../../../components/SecureVideoPlayer';
 import API_CONFIG from '../../../config/api';
 import { studentApi, studentImageUrl, formatDuration } from '../../../utils/videoApi';
+import { resilientFetch } from '../../../utils/resilientFetch';
 import { getImageUrl } from '../../../utils/imageUtils';
 
 const GRADE_FILTERS = ['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'O/L', 'A/L'];
@@ -329,9 +330,9 @@ function StudentSubjectsAndCoursesView({ subtab, catalogOnly = false }) {
         studentApi('/students/scheduled-classes').catch(() => null),
         studentApi('/students/live-classes').catch(() => null),
         studentApi('/students/assignments').catch(() => null),
-        fetch(`${API_CONFIG.API_URL}/subjects`).then((r) => r.json()).catch(() => ({})),
-        fetch(`${API_CONFIG.API_URL}/public/teachers`).then((r) => r.json()).catch(() => ({})),
-        fetch(`${API_CONFIG.API_URL}/public/courses`).then((r) => r.json()).catch(() => ({})),
+        resilientFetch(`${API_CONFIG.API_URL}/subjects`).then((r) => r.json()).catch(() => ({})),
+        resilientFetch(`${API_CONFIG.API_URL}/public/teachers`).then((r) => r.json()).catch(() => ({})),
+        resilientFetch(`${API_CONFIG.API_URL}/public/courses`).then((r) => r.json()).catch(() => ({})),
       ]);
       if (meRes?.data?.user) setMyProfile(meRes.data.user);
       if (Array.isArray(myCoursesRes?.data)) setMyCourses(myCoursesRes.data);

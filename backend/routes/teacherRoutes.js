@@ -53,6 +53,7 @@ import {
 import { getTeacherBankAccounts, saveTeacherBankAccounts } from '../controllers/teacherBankAccountsController.js';
 import { getMyAllocatedSubjects } from '../controllers/academicController.js';
 import { listAcademicYears } from '../controllers/adminInsightsController.js';
+import { resumeAudit } from '../services/auditTrail.js';
 import { saveImage } from '../services/imageStorageService.js';
 import { getTeacherMainTopicsList } from '../services/classNotificationService.js';
 import {
@@ -116,7 +117,7 @@ router.get('/topics', async (req, res) => {
 router.post('/materials/upload', (req, res, next) => {
   materialUpload.single('file')(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, message: err.message || 'Material upload failed' });
-    next();
+    resumeAudit(req, next);
   });
 }, async (req, res) => {
   try {
@@ -147,7 +148,7 @@ router.post('/profile/image', (req, res, next) => {
     if (err) {
       return res.status(400).json({ success: false, message: err.message || 'Image upload failed' });
     }
-    next();
+    resumeAudit(req, next);
   });
 }, uploadMyTeacherProfileImage);
 
@@ -175,13 +176,13 @@ router.post('/courses', createCourse);
 router.post('/courses/upload-cover', (req, res, next) => {
   profileImageUpload.single('image')(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
-    next();
+    resumeAudit(req, next);
   });
 }, uploadCourseCoverImage);
 router.post('/courses/:id/cover', (req, res, next) => {
   profileImageUpload.single('image')(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
-    next();
+    resumeAudit(req, next);
   });
 }, uploadCourseCoverImage);
 router.put('/courses/:id', updateCourse);

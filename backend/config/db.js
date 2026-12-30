@@ -82,7 +82,11 @@ export const connectDB = async () => {
     console.log(`🔌 Attempting MongoDB connection to: ${uri.replace(/\/\/[^@]*@/, '//***:***@')} ...`);
     
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 30000,
+      serverSelectionTimeoutMS: 15000,
+      // Keep connections open: opening a new one to Atlas takes several round trips,
+      // which made a page's first requests slow.
+      minPoolSize: 8,
+      maxPoolSize: 40,
       family: 4,
     });
     

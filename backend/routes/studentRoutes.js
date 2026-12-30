@@ -53,6 +53,7 @@ import {
   getStudentScheduledClasses,
 } from '../controllers/studentController.js';
 import { getMyTeacherBankAccounts } from '../controllers/studentBankAccountsController.js';
+import { resumeAudit } from '../services/auditTrail.js';
 import { protect, protectStudent, protectStudentOptional } from '../middleware/authMiddleware.js';
 import { blockTeachers } from '../utils/teacherPermission.js';
 import { getStudentLiveClasses, joinLiveClass } from '../controllers/liveClassController.js';
@@ -111,7 +112,7 @@ router.post('/payments/upload-slip', protectStudent, (req, res, next) => {
     if (err) {
       return res.status(400).json({ success: false, message: err.message || 'Slip upload failed' });
     }
-    next();
+    resumeAudit(req, next);
   });
 }, uploadStudentPaymentSlip);
 

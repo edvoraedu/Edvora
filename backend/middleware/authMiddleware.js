@@ -129,6 +129,7 @@ const SITE_OPERATOR_ALLOWLIST = [
   // Own account
   ['GET', '/api/admin/auth/me'],
   ['PUT', '/api/admin/auth/change-password'],
+  ['POST', '/api/admin/auth/logout'],
   // Student registrations
   ['GET', '/api/super-admin/registrations'],
   ['PUT', `/api/super-admin/registrations/${OBJECT_ID}`],
@@ -188,15 +189,13 @@ export const protect = async (req, res, next) => {
     }
 
     try {
-      // Try to get admin first
-      let user = await Admin.findById(decoded.id);
-      let userType = 'admin';
-
-      // If not admin, try to get employee
-      if (!user) {
-        user = await Employee.findById(decoded.id);
-        userType = 'employee';
-      }
+      // Staff are admins or employees: look in both at once, an admin account wins
+      const [admin, employee] = await Promise.all([
+        Admin.findById(decoded.id),
+        Employee.findById(decoded.id)
+      ]);
+      const user = admin || employee;
+      const userType = admin ? 'admin' : 'employee';
 
       if (!user) {
         return res.status(401).json({

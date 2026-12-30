@@ -49,10 +49,25 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   const isPhysicalStudent = student?.studentMode === 'physical';
   const studentMode = isPhysicalStudent ? 'physical' : 'online';
 
-  const [registrationFeeAmount, registrationFeeOn, payments] = await Promise.all([
+  const loadMyClasses = async () => {
+    const enrollments = await CourseEnrollment.find({
+      studentId: student._id,
+      status: { $in: ['approved', 'active'] }
+    }).select('courseId').lean();
+    if (!enrollments.length) return [];
+    return Course.find({ _id: { $in: enrollments.map((e) => e.courseId) } })
+      .select('title price subjectId').populate('subjectId', 'name monthlyFee price').sort({ title: 1 }).lean();
+  };
+
+  // Asked for together: each database round trip adds a noticeable wait
+  const [registrationFeeAmount, registrationFeeOn, payments, subjectDocs, myClasses] = await Promise.all([
     getRegistrationFeeAmount(),
     Settings.isRegistrationFeeOn(),
-    Payment.find({ studentId: student._id }).sort({ createdAt: -1 }).lean()
+    Payment.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
+    Array.isArray(student.subjects) && student.subjects.length > 0
+      ? Subject.find({ _id: { $in: student.subjects } }).select('name grade stream monthlyFee price conductedBy').populate('conductedBy', 'name').lean()
+      : [],
+    loadMyClasses()
   ]);
 
   const regPayments = payments.filter((p) =>
@@ -66,10 +81,6 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
   const latestRegPayment = regPayments[0] || null;
 
   // Build list of student's selected subjects
-  const subjectDocs = Array.isArray(student.subjects) && student.subjects.length > 0
-    ? await Subject.find({ _id: { $in: student.subjects } }).select('name grade stream monthlyFee price conductedBy').populate('conductedBy', 'name').lean()
-    : [];
-
   const subjectMap = new Map();
   subjectDocs.forEach((s) => {
     const key = String(s.name || '').toLowerCase().trim();
@@ -121,14 +132,6 @@ export const getStudentPaymentAccess = async (student, now = new Date()) => {
 
   // What the student pays for a subject is the fee of their own classes in it. The subject's
   // own fee stays only when none of those classes has one.
-  const enrollments = await CourseEnrollment.find({
-    studentId: student._id,
-    status: { $in: ['approved', 'active'] }
-  }).select('courseId').lean();
-  const myClasses = enrollments.length
-    ? await Course.find({ _id: { $in: enrollments.map((e) => e.courseId) } })
-      .select('title price subjectId').populate('subjectId', 'name monthlyFee price').sort({ title: 1 }).lean()
-    : [];
   const subjectNames = [...subjectMap.values()].map((s) => s.name);
   myClasses.forEach((c) => {
     const sub = subjectMap.get(subjectNameOfClass(c, subjectNames).toLowerCase().trim());

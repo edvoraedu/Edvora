@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { SUPER_ADMIN_NAV } from '../navConfig';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -25,7 +25,6 @@ import {
   Settings,
   ShieldCheck,
   Database,
-  Activity,
 } from 'lucide-react';
 import InstituteProfileView from '../components/InstituteProfileView';
 import AcademicYearsView from '../components/AcademicYearsView';
@@ -58,9 +57,8 @@ import AnnouncementsView from '../components/AnnouncementsView';
 import NotificationsView from '../components/NotificationsView';
 import SmsManagementView from '../components/SmsManagementView';
 import StudentAnalyticsView from '../components/StudentAnalyticsView';
-import TeacherAnalyticsView from '../components/TeacherAnalyticsView';
-import ActivityLogsView from '../components/ActivityLogsView';
-import FailedLoginAttemptsView from '../components/FailedLoginAttemptsView';
+import AnalyticsView from '../components/AnalyticsView';
+import AuditLogView from '../components/AuditLogView';
 import GeneralSettingsView from '../components/GeneralSettingsView';
 import BackupRestoreView from '../components/BackupRestoreView';
 import VideoMonitoringView from '../components/VideoMonitoringView';
@@ -283,7 +281,6 @@ const MONITORING_TABS = [
   { id: 'videos', label: 'Video Monitoring', icon: Video },
   { id: 'video-unlocks', label: 'Special Video Access', icon: Unlock },
   { id: 'students', label: 'Student Analytics', icon: Users },
-  { id: 'teachers', label: 'Teacher Analytics', icon: BarChart3 },
 ];
 
 function MonitoringHub({ initialTab }) {
@@ -304,7 +301,6 @@ function MonitoringHub({ initialTab }) {
       {active === 'videos' && <VideoMonitoringView />}
       {active === 'video-unlocks' && <VideoUnlockView />}
       {active === 'students' && <StudentAnalyticsView />}
-      {active === 'teachers' && <TeacherAnalyticsView />}
     </HubShell>
   );
 }
@@ -314,8 +310,6 @@ const SETTINGS_TABS = [
   { id: 'profile', label: 'Institute Profile', icon: Building2 },
   { id: 'years', label: 'Academic Years', icon: Calendar },
   { id: 'backup', label: 'Backup & Restore', icon: Database },
-  { id: 'logs', label: 'Activity Logs', icon: Activity },
-  { id: 'failed', label: 'Failed Logins', icon: ShieldCheck },
 ];
 
 function SettingsSecurityHub({ initialTab }) {
@@ -328,7 +322,7 @@ function SettingsSecurityHub({ initialTab }) {
   return (
     <HubShell
       title="Settings & Security"
-      subtitle="Configure institute profile, academic years, backups, and security audit logs."
+      subtitle="Configure institute profile, academic years, and backups."
       tabs={SETTINGS_TABS}
       activeId={active}
       onChange={setActive}
@@ -337,8 +331,6 @@ function SettingsSecurityHub({ initialTab }) {
       {active === 'profile' && <InstituteProfileView />}
       {active === 'years' && <AcademicYearsView />}
       {active === 'backup' && <BackupRestoreView />}
-      {active === 'logs' && <ActivityLogsView />}
-      {active === 'failed' && <FailedLoginAttemptsView />}
     </HubShell>
   );
 }
@@ -374,15 +366,24 @@ export default function SuperAdminModulePage({ moduleId }) {
   if (moduleId === 'communication') {
     return <CommunicationHub initialTab={subtab || 'announcements'} />;
   }
+  if (moduleId === 'analytics') {
+    return <AnalyticsView />;
+  }
+  if (moduleId === 'audit') {
+    return <AuditLogView />;
+  }
   if (moduleId === 'reports') {
+    if (subtab === 'teachers') return <Navigate to="/super-admin/analytics?tab=teachers" replace />;
     return <MonitoringHub initialTab={subtab || 'videos'} />;
   }
+  if (moduleId === 'security' && (!subtab || subtab === 'logs')) return <Navigate to="/super-admin/audit" replace />;
+  if (moduleId === 'security' && subtab === 'failed') return <Navigate to="/super-admin/audit?tab=signins" replace />;
   if (moduleId === 'settings' || moduleId === 'institute' || moduleId === 'security') {
     const mapped =
       moduleId === 'institute'
         ? subtab || 'profile'
         : moduleId === 'security'
-          ? subtab || 'logs'
+          ? subtab
           : subtab || 'general';
     return <SettingsSecurityHub initialTab={mapped} />;
   }

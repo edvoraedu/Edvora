@@ -144,7 +144,9 @@ export default function AllUsersView() {
   useEffect(() => {
     fetchPendingEnrollments();
     // Auto-refresh pending enrollments every 30 seconds
-    const interval = setInterval(fetchPendingEnrollments, 30000);
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchPendingEnrollments();
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 

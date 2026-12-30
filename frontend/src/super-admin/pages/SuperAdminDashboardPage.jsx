@@ -619,7 +619,7 @@ export default function SuperAdminDashboardPage() {
       <div className="card-premium p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-[#352052]">Recent Activities &amp; Audit Trail</h2>
-          <Link to="/super-admin/security/logs" className="text-xs font-semibold text-[#6D28D9] hover:underline">
+          <Link to="/super-admin/audit" className="text-xs font-semibold text-[#6D28D9] hover:underline">
             View all logs →
           </Link>
         </div>
@@ -637,7 +637,7 @@ export default function SuperAdminDashboardPage() {
                   <span className="px-2 py-0.5 rounded-full text-[0.6875rem] font-semibold bg-[#EDE5F5] text-[#6D28D9]">
                     {log.category}
                   </span>
-                  {log.details && <span className="text-[#475569]">• {log.details}</span>}
+                  <span className="text-[#475569]">• {[log.details || log.targetName, log.actorName && `by ${log.actorName}`].filter(Boolean).join(', ')}</span>
                 </div>
                 <span className="text-[#475569]">{new Date(log.createdAt).toLocaleDateString()}</span>
               </div>

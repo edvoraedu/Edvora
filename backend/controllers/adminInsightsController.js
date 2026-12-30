@@ -8,7 +8,7 @@ import Lesson from '../models/Lesson.js';
 import LiveClass from '../models/LiveClass.js';
 import VideoAccessTracking from '../models/VideoAccessTracking.js';
 import VideoAccessGrant from '../models/VideoAccessGrant.js';
-import AuditLog from '../models/AuditLog.js';
+import { logAudit } from '../services/auditTrail.js';
 import Payment from '../models/Payment.js';
 import AcademicYear from '../models/AcademicYear.js';
 import { sendSMS, isSmsConfigured } from '../services/smsService.js';
@@ -30,23 +30,6 @@ const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const fail = (res, status, message, extra = {}) =>
   res.status(status).json({ success: false, message, ...extra });
-
-const logAudit = async (req, { action, category = 'admin', targetType = '', targetId = '', details = '' }) => {
-  try {
-    await AuditLog.create({
-      action,
-      category,
-      actorId: req.user?._id || null,
-      actorName: req.user?.name || 'Super Admin',
-      actorRole: req.user?.role || 'super_admin',
-      targetType,
-      targetId: targetId ? String(targetId) : '',
-      details
-    });
-  } catch (err) {
-    console.error('Failed to write audit log:', err.message);
-  }
-};
 
 // Default password for a newly approved student.
 // STUDENT_DEFAULT_PASSWORD (env) is used when set, otherwise an easy-to-type
@@ -431,9 +414,8 @@ export const approveStudentRegistration = async (req, res) => {
       await student.save();
     }
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Approved student registration',
-      category: 'approval',
       targetType: 'Student',
       targetId: student._id,
       details: `${student.name} (${student.studentId}) approved; ${pending.length} course request(s) approved`
@@ -477,9 +459,8 @@ export const rejectStudentRegistration = async (req, res) => {
       { $set: { status: 'rejected', rejectionReason: reason || 'Registration rejected', approvedAt: new Date(), approvedBy: req.user?._id || null } }
     );
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Rejected student registration',
-      category: 'approval',
       targetType: 'Student',
       targetId: student._id,
       details: `${student.name} (${student.studentId}) rejected. Reason: ${reason || 'Not specified'}`
@@ -526,9 +507,8 @@ export const sendStudentCredentialsSms = async (req, res) => {
     student.credentialsSmsSentAt = new Date();
     await student.save();
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Sent login details SMS',
-      category: 'communication',
       targetType: 'Student',
       targetId: student._id,
       details: `${student.name} (${student.studentId}) to ${phone}`
@@ -783,9 +763,8 @@ export const createVideoGrant = async (req, res) => {
       grantedByName: req.user?.name || 'Super Admin'
     });
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Granted special video access',
-      category: 'video',
       targetType: 'VideoAccessGrant',
       targetId: grant._id,
       details: `${student.name} (${student.studentId}) - "${lesson.title}" until ${end.toISOString()}`
@@ -805,7 +784,7 @@ export const revokeVideoGrant = async (req, res) => {
     if (!grant) return fail(res, 404, 'Not found');
     grant.revokedAt = new Date();
     await grant.save();
-    await logAudit(req, { action: 'Revoked special video access', category: 'video', targetType: 'VideoAccessGrant', targetId: grant._id });
+    logAudit(req, { action: 'Revoked special video access', targetType: 'VideoAccessGrant', targetId: grant._id });
     res.json({ success: true });
   } catch (error) {
     fail(res, 500, error.message);

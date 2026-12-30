@@ -6,7 +6,7 @@ import GradeSubject from '../models/GradeSubject.js';
 import '../models/Grade.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
-import AuditLog from '../models/AuditLog.js';
+import { logAudit } from '../services/auditTrail.js';
 import TeacherBankAccount from '../models/TeacherBankAccount.js';
 import { sendSMS, isSmsConfigured } from '../services/smsService.js';
 
@@ -36,22 +36,12 @@ const loginUrl = () => {
   return `${base}/student/login`;
 };
 
-const logAudit = async (req, action, teacher, details = '') => {
-  try {
-    await AuditLog.create({
-      action,
-      category: 'admin',
-      actorId: req.user?._id || null,
-      actorName: req.user?.name || 'Super Admin',
-      actorRole: req.user?.role || 'super_admin',
-      targetType: 'Employee',
-      targetId: teacher?._id ? String(teacher._id) : '',
-      details: details || (teacher ? `${teacher.name} (${teacher.email})` : '')
-    });
-  } catch {
-    // audit must never block the action
-  }
-};
+const logTeacherAudit = (req, action, teacher, details = '') => logAudit(req, {
+  action,
+  targetType: 'Employee',
+  targetId: teacher?._id,
+  details: details || (teacher ? `${teacher.name} (${teacher.email})` : '')
+});
 
 const nextTeacherCode = async () => {
   const last = await Employee.find({ teacherCode: /^EDV-TCH-\d+$/ })
@@ -204,16 +194,27 @@ export const listTeacherAccounts = async (req, res) => {
       filter.$and = [{ $or: [{ name: rx }, { email: rx }, { phone: rx }, { teacherCode: rx }, { subjects: rx }, { nameSinhala: rx }] }];
     }
     // Give older teacher accounts (created before Teacher IDs) an ID once
-    const missing = await Employee.find({ ...TEACHER_ROLE, $or: [{ teacherCode: { $exists: false } }, { teacherCode: null }, { teacherCode: '' }] })
-      .sort({ createdAt: 1 }).select('_id');
+    const loadTeachers = () => Employee.find(filter).sort({ createdAt: -1 }).lean();
+    const [missing, found, counts] = await Promise.all([
+      Employee.find({ ...TEACHER_ROLE, $or: [{ teacherCode: { $exists: false } }, { teacherCode: null }, { teacherCode: '' }] })
+        .sort({ createdAt: 1 }).select('_id'),
+      loadTeachers(),
+      Employee.aggregate([
+        { $match: TEACHER_ROLE },
+        { $group: { _id: '$status', n: { $sum: 1 } } }
+      ])
+    ]);
     for (const m of missing) {
       await Employee.updateOne({ _id: m._id }, { $set: { teacherCode: await nextTeacherCode() } });
     }
-
-    const teachers = await Employee.find(filter).sort({ createdAt: -1 }).lean();
+    const teachers = missing.length ? await loadTeachers() : found;
     const ids = teachers.map((t) => t._id);
 
-    const courses = await Course.find({ teacherId: { $in: ids } }).select('teacherId').lean();
+    const [courses, bankDocs] = await Promise.all([
+      Course.find({ teacherId: { $in: ids } }).select('teacherId').lean(),
+      // Only the count goes to the list; a failure here must not hide the teachers
+      TeacherBankAccount.find({ teacherId: { $in: ids } }).lean().catch(() => [])
+    ]);
     const courseTeacher = new Map(courses.map((c) => [String(c._id), String(c.teacherId)]));
     const enrollments = await CourseEnrollment.find({
       courseId: { $in: courses.map((c) => c._id) },
@@ -232,14 +233,8 @@ export const listTeacherAccounts = async (req, res) => {
       if (k && stats.has(k)) stats.get(k).students.add(String(e.studentId));
     }
 
-    // Only the count goes to the list; a failure here must not hide the teachers
-    const bankDocs = await TeacherBankAccount.find({ teacherId: { $in: ids } }).lean().catch(() => []);
     const bankCounts = new Map(bankDocs.map((d) => [String(d.teacherId), (d.accounts || []).length]));
 
-    const counts = await Employee.aggregate([
-      { $match: TEACHER_ROLE },
-      { $group: { _id: '$status', n: { $sum: 1 } } }
-    ]);
     const statusCounts = { active: 0, inactive: 0 };
     counts.forEach((c) => { statusCounts[c._id] = c.n; });
 
@@ -305,7 +300,7 @@ export const createTeacherAccount = async (req, res) => {
 
     const teacher = await Employee.create(doc);
     await syncTeacherAllocationsAndCourses(teacher).catch((e) => console.error('syncTeacherAllocationsAndCourses error:', e.message));
-    await logAudit(req, 'Created teacher login', teacher);
+    logTeacherAudit(req, 'Created teacher login', teacher);
 
     res.status(201).json({
       success: true,
@@ -361,7 +356,7 @@ export const updateTeacherAccount = async (req, res) => {
     if (body.teachingAssignments !== undefined) {
       await syncTeacherAllocationsAndCourses(teacher).catch((e) => console.error('syncTeacherAllocationsAndCourses error:', e.message));
     }
-    await logAudit(req, 'Updated teacher account', teacher, `${teacher.name} status: ${teacher.status}`);
+    logTeacherAudit(req, 'Updated teacher account', teacher, `${teacher.name} status: ${teacher.status}`);
     res.json({ success: true, message: 'Teacher updated', data: shape(teacher.toObject()) });
   } catch (error) {
     if (error?.code === 11000) return fail(res, 409, 'This email is already in use');
@@ -383,7 +378,7 @@ export const resetTeacherPassword = async (req, res) => {
     teacher.password = password;
     if (!teacher.teacherCode) teacher.teacherCode = await nextTeacherCode();
     await teacher.save();
-    await logAudit(req, 'Reset teacher password', teacher);
+    logTeacherAudit(req, 'Reset teacher password', teacher);
 
     res.json({
       success: true,
@@ -426,7 +421,7 @@ export const sendTeacherCredentialsSms = async (req, res) => {
 
     teacher.credentialsSmsSentAt = new Date();
     await teacher.save();
-    await logAudit(req, 'Sent teacher login SMS', teacher, `${teacher.name} to ${teacher.phone}`);
+    logTeacherAudit(req, 'Sent teacher login SMS', teacher, `${teacher.name} to ${teacher.phone}`);
     res.json({ success: true, message: 'SMS sent', sentTo: teacher.phone });
   } catch (error) {
     fail(res, 500, error.message);

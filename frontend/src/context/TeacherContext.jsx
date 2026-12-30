@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import API_CONFIG from '../config/api';
+import { resilientFetch } from '../utils/resilientFetch';
 
 const TeacherContext = createContext();
 
@@ -117,87 +118,45 @@ export function TeacherProvider({ children }) {
   useEffect(() => {
     if (!token) return;
 
+    const load = async (path) => {
+      const res = await resilientFetch(`${API_CONFIG.API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((r) => r.json()).catch(() => null);
+      return res?.success ? res.data : null;
+    };
+
+    // All at once, each shown as soon as it arrives
     const fetchTeacherData = async () => {
-      try {
-        // Fetch teacher profile (teachers are employees/admin users)
-        const profileRes = await fetch(`${API_CONFIG.API_URL}/admin/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
+      const loadList = async (path, type) => {
+        const list = await load(path);
+        if (!Array.isArray(list)) return [];
+        dispatch({ type, payload: list });
+        return list;
+      };
 
-        if (profileRes?.success && profileRes.data) {
-          dispatch({ type: 'SET_TEACHER_USER', payload: profileRes.data });
-        }
+      const [, courses, assignments, , students] = await Promise.all([
+        load('/admin/auth/me').then((user) => {
+          if (user) dispatch({ type: 'SET_TEACHER_USER', payload: user });
+        }),
+        loadList('/teacher/courses', 'SET_COURSES'),
+        loadList('/teacher/assignments', 'SET_ASSIGNMENTS'),
+        loadList('/teacher/quizzes', 'SET_QUIZZES'),
+        loadList('/teacher/students', 'SET_STUDENTS'),
+        loadList('/classes', 'SET_CLASSES'),
+        loadList('/subjects', 'SET_SUBJECTS'),
+      ]);
 
-        // Fetch teacher courses
-        const coursesRes = await fetch(`${API_CONFIG.API_URL}/teacher/courses`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (coursesRes?.success && Array.isArray(coursesRes.data)) {
-          dispatch({ type: 'SET_COURSES', payload: coursesRes.data });
-        }
-
-        // Fetch teacher assignments
-        const assignmentsRes = await fetch(`${API_CONFIG.API_URL}/teacher/assignments`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (assignmentsRes?.success && Array.isArray(assignmentsRes.data)) {
-          dispatch({ type: 'SET_ASSIGNMENTS', payload: assignmentsRes.data });
-        }
-
-        // Fetch teacher quizzes
-        const quizzesRes = await fetch(`${API_CONFIG.API_URL}/teacher/quizzes`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (quizzesRes?.success && Array.isArray(quizzesRes.data)) {
-          dispatch({ type: 'SET_QUIZZES', payload: quizzesRes.data });
-        }
-
-        // Fetch students
-        const studentsRes = await fetch(`${API_CONFIG.API_URL}/teacher/students`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (studentsRes?.success && Array.isArray(studentsRes.data)) {
-          dispatch({ type: 'SET_STUDENTS', payload: studentsRes.data });
-        }
-
-        // Fetch classes
-        const classesRes = await fetch(`${API_CONFIG.API_URL}/classes`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (classesRes?.success && Array.isArray(classesRes.data)) {
-          dispatch({ type: 'SET_CLASSES', payload: classesRes.data });
-        }
-
-        // Fetch subjects
-        const subjectsRes = await fetch(`${API_CONFIG.API_URL}/subjects`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }).then((r) => r.json()).catch(() => null);
-
-        if (subjectsRes?.success && Array.isArray(subjectsRes.data)) {
-          dispatch({ type: 'SET_SUBJECTS', payload: subjectsRes.data });
-        }
-
-        // Calculate stats
-        const totalStudents = state.students.length;
-        const totalCourses = state.courses.length;
-        const pendingSubmissions = state.assignments.filter(a => a.status === 'published').length; // Use assignments as proxy
-        const averageProgress = state.courses.length > 0
-          ? Math.round(state.courses.reduce((sum, c) => sum + (c.progress || 0), 0) / state.courses.length)
-          : 0;
-
-        dispatch({
-          type: 'SET_STATS',
-          payload: { totalStudents, totalCourses, pendingSubmissions, averageProgress }
-        });
-
-      } catch (error) {
-        console.error('Failed to fetch teacher data:', error);
-      }
+      dispatch({
+        type: 'SET_STATS',
+        payload: {
+          totalStudents: students.length,
+          totalCourses: courses.length,
+          pendingSubmissions: assignments.filter((a) => a.status === 'published').length, // Use assignments as proxy
+          averageProgress: courses.length > 0
+            ? Math.round(courses.reduce((sum, c) => sum + (c.progress || 0), 0) / courses.length)
+            : 0,
+        },
+      });
     };
 
     fetchTeacherData();

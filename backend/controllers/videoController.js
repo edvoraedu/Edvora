@@ -271,45 +271,47 @@ const sessionPayload = (session, lesson, tracking, student) => {
 export const getStudentVideoLibrary = async (req, res) => {
   try {
     const studentId = req.student._id;
-    const enrollments = await CourseEnrollment.find({
-      studentId,
-      status: { $in: ALLOWED_ENROLLMENT_STATUSES }
-    }).select('courseId');
-    const courseIds = enrollments.map((e) => e.courseId);
-
-    const courses = await Course.find({ _id: { $in: courseIds }, status: { $ne: 'archived' } })
-      .select('title description thumbnail grade medium subjectId teacherId')
-      .populate('subjectId', 'name')
-      .populate('teacherId', 'name nameSinhala profileImage');
-
-    const lessons = await Lesson.find({
-      courseId: { $in: courses.map((c) => c._id) },
-      status: 'published',
-      videoProvider: 'youtube',
-      videoProviderId: { $ne: '' }
-    })
-      .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail topic materials accessStartAt accessEndAt maxViewsPerStudent createdAt')
-      .sort({ order: 1 });
-
-    const tracking = await VideoAccessTracking.find({
-      studentId,
-      lessonId: { $in: lessons.map((l) => l._id) }
-    }).select('lessonId lastWatchPosition completionPercentage isCompleted lastAccessAt userInitiatedAttempts');
-    const trackMap = new Map(tracking.map((t) => [String(t.lessonId), t]));
-
     const now = new Date();
-    const [grants, paymentAccess] = await Promise.all([
+
+    const loadCoursesAndLessons = async () => {
+      const enrollments = await CourseEnrollment.find({
+        studentId,
+        status: { $in: ALLOWED_ENROLLMENT_STATUSES }
+      }).select('courseId');
+      const courseIds = enrollments.map((e) => e.courseId);
+      return Promise.all([
+        Course.find({ _id: { $in: courseIds }, status: { $ne: 'archived' } })
+          .select('title description thumbnail grade medium subjectId teacherId')
+          .populate('subjectId', 'name')
+          .populate('teacherId', 'name nameSinhala profileImage'),
+        Lesson.find({
+          courseId: { $in: courseIds },
+          status: 'published',
+          videoProvider: 'youtube',
+          videoProviderId: { $ne: '' }
+        })
+          .select('courseId title description order duration videoDurationSeconds videoStatus videoThumbnail topic materials accessStartAt accessEndAt maxViewsPerStudent createdAt')
+          .sort({ order: 1 })
+      ]);
+    };
+
+    // Asked for together: each database round trip adds a noticeable wait
+    const [[courses, lessons], tracking, grants, paymentAccess] = await Promise.all([
+      loadCoursesAndLessons(),
+      VideoAccessTracking.find({ studentId })
+        .select('lessonId lastWatchPosition completionPercentage isCompleted lastAccessAt userInitiatedAttempts'),
       VideoAccessGrant.find({
         studentId,
-        lessonId: { $in: lessons.map((l) => l._id) },
         revokedAt: null,
         startsAt: { $lte: now },
         endsAt: { $gte: now }
       }).sort({ endsAt: -1 }),
       getStudentPaymentAccess(req.student, now)
     ]);
+    const trackMap = new Map(tracking.map((t) => [String(t.lessonId), t]));
+    const lessonIds = new Set(lessons.map((l) => String(l._id)));
     const grantMap = new Map();
-    grants.forEach((g) => { if (!grantMap.has(String(g.lessonId))) grantMap.set(String(g.lessonId), g); });
+    grants.filter((g) => lessonIds.has(String(g.lessonId))).forEach((g) => { if (!grantMap.has(String(g.lessonId))) grantMap.set(String(g.lessonId), g); });
     const grantViewCounts = new Map();
     await Promise.all(Array.from(grantMap.values()).filter((g) => g.extraViews > 0).map(async (g) => {
       const since = g.createdAt > g.startsAt ? g.createdAt : g.startsAt;

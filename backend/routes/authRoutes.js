@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, registerTeacher, login, oauthLogin, getMe, changePassword } from '../controllers/authController.js';
+import { register, registerTeacher, login, oauthLogin, logout, getMe, changePassword } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -10,6 +10,7 @@ router.post('/oauth', oauthLogin);
 
 // Protected routes
 router.get('/me', protect, getMe);
+router.post('/logout', protect, logout);
 router.put('/change-password', protect, changePassword);
 
 // Teacher logins are created by the super admin only (was public before)

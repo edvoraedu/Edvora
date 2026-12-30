@@ -1,438 +1,160 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, RefreshCw, Users, BarChart2, BookOpen } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import SafeImage from '../../components/SafeImage';
+import useAnalytics from '../analytics/useAnalytics';
+import { Bars, Card, ColumnChart, DataTable, Empty, Split, Tile, Tiles } from '../analytics/parts';
+import { COLORS, feeParts } from '../analytics/states';
+import { CLASS_COLUMNS, LESSON_COLUMNS } from '../analytics/columns';
+import { StudentsTable } from '../analytics/tables';
+import { date, keyLabel, money, num, percent, watchTime } from '../analytics/format';
 
-const INITIAL_TEACHERS = [];
+// Super Admin > Analytics > Teachers: all teachers side by side, then everything about one.
 
-const INITIAL_CLASSES = [];
+const COMPARE = [
+  { label: 'Income', key: 'income', format: money },
+  { label: 'Students', key: 'students', format: num },
+  { label: 'New students', key: 'newStudents', format: num },
+  { label: 'Watch time', key: 'watchSeconds', format: watchTime },
+];
 
-const PERIOD_OPTIONS = ['All Time', 'This Month', 'Last 3 Months', 'This Year'];
-const PERIOD_MULTIPLIER = {
-  'All Time': 12,
-  'This Year': 10,
-  'Last 3 Months': 3,
-  'This Month': 1,
+const right = (label, value, show) => ({ label, right: true, value, ...(show ? { show: (t) => show(value(t)) } : {}) });
+const feeRate = (t) => {
+  const asked = t.fees.paid + t.fees.waiting + t.fees.unpaid;
+  return asked ? Math.round((t.fees.paid / asked) * 100) : null;
 };
 
-const readStorage = (key, fallback) => {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return fallback;
-};
+const COLUMNS = [
+  { label: 'Teacher', value: (t) => t.name },
+  { label: 'Subjects', value: (t) => t.subjects.join(', ') },
+  right('Classes', (t) => t.classes),
+  right('Students', (t) => t.students),
+  right('New', (t) => t.newStudents),
+  right('Waiting', (t) => t.waitingStudents),
+  right('Income', (t) => t.income, money),
+  right('All time', (t) => t.incomeAllTime, money),
+  right('Fees paid', feeRate, percent),
+  right('Still due', (t) => t.fees.outstanding, money),
+  right('Videos', (t) => t.videos),
+  right('Watch time', (t) => t.watchSeconds, watchTime),
+  right('Videos opened', (t) => t.openedPct, percent),
+  right('Live held', (t) => t.liveHeld),
+  right('Live joined', (t) => t.attendancePct, percent),
+  right('Avg mark', (t) => t.averageMark, percent),
+  { label: 'Last lesson', value: (t) => t.lastLessonAt || '', show: (t) => <span className="whitespace-nowrap">{date(t.lastLessonAt)}</span>, csv: (t) => date(t.lastLessonAt) },
+];
 
-const countSessionsPerWeek = (schedule = '') => {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const matches = days.filter((d) => schedule.includes(d)).length;
-  return matches > 0 ? matches : 2;
-};
+const LIVE_COLUMNS = [
+  { label: 'Live class', value: (l) => l.title },
+  { label: 'Class', value: (l) => l.className },
+  { label: 'Date', value: (l) => l.startAt, show: (l) => <span className="whitespace-nowrap">{date(l.startAt)}{l.held ? '' : ' (upcoming)'}</span>, csv: (l) => date(l.startAt) },
+  right('Joined', (l) => l.joined),
+  right('Students then', (l) => l.students),
+];
 
-export default function TeacherAnalyticsView() {
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [subjectFilter, setSubjectFilter] = useState('All Subjects');
-  const [periodFilter, setPeriodFilter] = useState('This Month');
-  const [sortKey, setSortKey] = useState('classesConducted');
-  const [sortDir, setSortDir] = useState('desc');
-
-  const handleRefresh = useCallback(() => {
-    setRefreshTick((t) => t + 1);
-  }, []);
-
-  const { teachers, classes, allocations } = useMemo(() => {
-    void refreshTick;
-    const tList = readStorage('edvora_teachers_list', []);
-    const cList = readStorage('edvora_all_classes', []);
-    const alloc = readStorage('edvora_teacher_allocations', {});
-    return {
-      teachers: Array.isArray(tList) ? tList : [],
-      classes: Array.isArray(cList) ? cList : [],
-      allocations: alloc && typeof alloc === 'object' ? alloc : {},
-    };
-  }, [refreshTick]);
-
-  const subjectOptions = useMemo(() => {
-    const set = new Set(['All Subjects']);
-    teachers.forEach((t) => {
-      if (t.primaryAttr) set.add(t.primaryAttr);
-    });
-    classes.forEach((c) => {
-      if (c.subject) set.add(c.subject);
-    });
-    return Array.from(set);
-  }, [teachers, classes]);
-
-  const teacherMetrics = useMemo(() => {
-    const weeksFactor = (PERIOD_MULTIPLIER[periodFilter] || 1) * 4;
-
-    return teachers
-      .filter((t) => subjectFilter === 'All Subjects' || (t.primaryAttr || '').toLowerCase() === subjectFilter.toLowerCase())
-      .map((t) => {
-        const matchedClasses = classes.filter(
-          (c) => (c.teacher || '').trim().toLowerCase() === (t.name || '').trim().toLowerCase()
-        );
-        const allocCount = Object.values(allocations).filter(
-          (ids) => Array.isArray(ids) && ids.includes(t.id)
-        ).length;
-
-        const assignedClasses = Math.max(matchedClasses.length, allocCount, 1);
-        const weeklySessions = matchedClasses.length > 0
-          ? matchedClasses.reduce((sum, c) => sum + countSessionsPerWeek(c.schedule), 0)
-          : assignedClasses * 2;
-
-        const plannedClasses = weeklySessions * weeksFactor;
-        const isActive = (t.status || 'Active') === 'Active';
-        const completionRate = isActive ? Math.min(100, 88 + ((t.name?.length || 3) % 11)) : 45;
-        const classesConducted = Math.round((plannedClasses * completionRate) / 100);
-        const teachingHours = Math.round(classesConducted * 1.5);
-
-        const onlineClasses = matchedClasses.filter((c) => c.type === 'Online').length;
-        const physicalClasses = matchedClasses.length - onlineClasses;
-
-        return {
-          ...t,
-          subject: t.primaryAttr || 'General',
-          assignedClasses,
-          classesConducted,
-          plannedClasses,
-          teachingHours,
-          completionRate,
-          onlineClasses,
-          physicalClasses,
-        };
-      });
-  }, [teachers, classes, allocations, subjectFilter, periodFilter]);
-
-  // Left chart: Classes Conducted by Teacher
-  const conductedChart = useMemo(() => {
-    const sorted = [...teacherMetrics].sort((a, b) => b.classesConducted - a.classesConducted);
-    const totalConducted = Math.max(1, sorted.reduce((s, r) => s + r.classesConducted, 0));
-    const maxConducted = Math.max(1, ...sorted.map((r) => r.classesConducted));
-    return sorted.map((t) => ({
-      id: t.id || t.code,
-      name: t.name,
-      subject: t.subject,
-      classesConducted: t.classesConducted,
-      pct: Math.round((t.classesConducted / totalConducted) * 100),
-      barWidth: Math.round((t.classesConducted / maxConducted) * 100),
-    }));
-  }, [teacherMetrics]);
-
-  // Right card: Teaching Metrics & Subject Coverage
-  const summaryStats = useMemo(() => {
-    const totalTeachers = teacherMetrics.length;
-    const totalConducted = teacherMetrics.reduce((s, t) => s + t.classesConducted, 0);
-    const totalHours = teacherMetrics.reduce((s, t) => s + t.teachingHours, 0);
-    const avgConducted = totalTeachers > 0 ? Math.round(totalConducted / totalTeachers) : 0;
-    const avgCompletion = totalTeachers > 0
-      ? Math.round(teacherMetrics.reduce((s, t) => s + t.completionRate, 0) / totalTeachers)
-      : 0;
-
-    const subjectCounts = {};
-    teacherMetrics.forEach((t) => {
-      subjectCounts[t.subject] = (subjectCounts[t.subject] || 0) + t.classesConducted;
-    });
-
-    const subjectBreakdown = Object.entries(subjectCounts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([subject, conducted]) => ({
-        subject,
-        conducted,
-        pct: totalConducted > 0 ? Math.round((conducted / totalConducted) * 100) : 0,
-      }));
-
-    return {
-      totalTeachers,
-      totalConducted,
-      totalHours,
-      avgConducted,
-      avgCompletion,
-      subjectBreakdown,
-    };
-  }, [teacherMetrics]);
-
-  const handleSort = (key) => {
-    if (sortKey === key) {
-      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDir('asc');
-    }
-  };
-
-  const sortedRows = useMemo(() => {
-    const rows = [...teacherMetrics];
-    rows.sort((a, b) => {
-      let va;
-      let vb;
-      switch (sortKey) {
-        case 'code':
-          va = (a.code || '').toLowerCase();
-          vb = (b.code || '').toLowerCase();
-          break;
-        case 'subject':
-          va = (a.subject || '').toLowerCase();
-          vb = (b.subject || '').toLowerCase();
-          break;
-        case 'assignedClasses':
-          va = a.assignedClasses;
-          vb = b.assignedClasses;
-          break;
-        case 'classesConducted':
-          va = a.classesConducted;
-          vb = b.classesConducted;
-          break;
-        case 'teachingHours':
-          va = a.teachingHours;
-          vb = b.teachingHours;
-          break;
-        case 'completionRate':
-          va = a.completionRate;
-          vb = b.completionRate;
-          break;
-        case 'status':
-          va = (a.status || '').toLowerCase();
-          vb = (b.status || '').toLowerCase();
-          break;
-        case 'name':
-        default:
-          va = (a.name || '').toLowerCase();
-          vb = (b.name || '').toLowerCase();
-          break;
-      }
-      if (va < vb) return sortDir === 'asc' ? -1 : 1;
-      if (va > vb) return sortDir === 'asc' ? 1 : -1;
-      return 0;
-    });
-    return rows;
-  }, [teacherMetrics, sortKey, sortDir]);
-
-  const SortIcon = ({ colKey }) => {
-    if (sortKey !== colKey) return <ArrowUpDown className="w-3 h-3 text-slate-400" />;
-    return sortDir === 'asc'
-      ? <ArrowUp className="w-3 h-3 text-indigo-600" />
-      : <ArrowDown className="w-3 h-3 text-indigo-600" />;
-  };
-
+function TeacherDetail({ teacherId, query, month, onBack, onOpenClass }) {
+  const { data, error, stale } = useAnalytics(`/super-admin/analytics/teachers/${teacherId}?${query}`);
+  const back = (
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline">
+      <ArrowLeft className="h-3.5 w-3.5" /> All teachers
+    </button>
+  );
+  if (!data) return <div className="space-y-3">{back}<Empty>{error || 'Loading...'}</Empty></div>;
+  const t = data.teacher;
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className={`space-y-5 ${stale ? 'opacity-60' : ''}`}>
+      {back}
+      {error && <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+      <div className="flex flex-wrap items-center gap-4">
+        {t.photo && <SafeImage src={t.photo} alt="" className="h-14 w-14 rounded-2xl object-cover" />}
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Reports &amp; Analytics › Teacher Analytics
-          </h1>
+          <h2 className="text-lg font-bold text-slate-900">{t.name}</h2>
+          <p className="text-xs text-slate-500">{t.subjects.join(', ') || 'No classes yet'}</p>
           <p className="text-xs text-slate-500">
-            Monitor teaching metrics, classes conducted, teaching hours, and sortable teacher performance.
+            Last lesson added {date(t.lastLessonAt)}. Last live class {date(t.lastLiveAt)}. Last login {date(t.lastLoginAt)}.
           </p>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            aria-label="Filter by Subject"
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          >
-            {subjectOptions.map((sub) => (
-              <option key={sub} value={sub}>{sub}</option>
+      <Tiles>
+        <Tile label="Class fee income" value={money(t.income)} note={`${money(t.incomeAllTime)} all time`} />
+        <Tile label="Students" value={num(t.students)} note={`${t.newStudents} new in this period, ${t.leftStudents} left`} />
+        <Tile label="Waiting for approval" value={num(t.waitingStudents)} note="Asked to join a class" />
+        <Tile label="Still due" value={money(t.fees.outstanding)} note={`${t.fees.unpaid} not paid for ${keyLabel(month, true)}`} />
+        <Tile label="Videos opened" value={percent(t.openedPct)} note={`${t.videos} videos, watched to ${percent(t.watchedPct)} on average`} />
+        <Tile label="Watch time" value={watchTime(t.watchSeconds)} note={`${num(t.plays)} plays, ${t.neverWatched} students never watched`} />
+        <Tile label="Live classes joined" value={percent(t.attendancePct)} note={`${t.liveHeld} held in this period, ${t.liveUpcoming} upcoming`} />
+        <Tile label="Average mark" value={percent(t.averageMark)} note={`${t.assignments} assignments, ${percent(t.handedPct)} handed in`} />
+      </Tiles>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card title="Income each month" note="Class fees received, last 12 months">
+          <ColumnChart rows={data.byMonth} series={[{ key: 'income', label: 'Income', color: COLORS.violet }]} format={money} label="Income each month" />
+        </Card>
+        <Card title="Students who joined each month" note="Students in the classes now, by the month they joined">
+          <ColumnChart rows={data.byMonth} series={[{ key: 'newStudents', label: 'Students', color: COLORS.violet }]} label="Students who joined each month" />
+        </Card>
+      </div>
+
+      <Card title={`Fees for ${keyLabel(month, true)}`} note="One count per student per class">
+        <Split parts={feeParts(t.fees)} />
+      </Card>
+      <Card title="Classes" note="Press a class to see its students">
+        <DataTable columns={CLASS_COLUMNS.teacher} rows={data.classes} name={`${t.name} classes`} sortBy={3} onRow={(c) => onOpenClass(c.id)} empty="No classes yet." />
+      </Card>
+      <Card title="Students and progress">
+        <StudentsTable students={data.students} name={`${t.name} students`} />
+      </Card>
+      <Card title="Videos">
+        <DataTable columns={LESSON_COLUMNS.filter((c) => c.label !== 'Teacher')} rows={data.lessons} name={`${t.name} videos`} sortBy={2} pageSize={10} empty="No published videos yet." />
+      </Card>
+      <Card title="Live classes">
+        <DataTable columns={LIVE_COLUMNS} rows={data.live} name={`${t.name} live classes`} sortBy={2} pageSize={10} empty="No live classes yet." />
+      </Card>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Students by district"><Bars rows={data.districts.map((d) => ({ name: d.name, value: d.count, muted: d.blank }))} /></Card>
+        <Card title="Students by school"><Bars rows={data.schools.map((d) => ({ name: d.name, value: d.count, muted: d.blank }))} /></Card>
+        <Card title="Promo codes these students used">
+          {data.promo.length ? <Bars rows={data.promo.map((p) => ({ name: p.code, value: p.students }))} /> : <Empty>None of these students used a promo code.</Empty>}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export default function TeacherAnalyticsView({ teachers, teacherId, query, month, onPick, onOpenClass }) {
+  const [by, setBy] = useState(COMPARE[0]);
+  const ranked = useMemo(
+    () => teachers.map((t) => ({ name: t.name, value: t[by.key] })).sort((a, b) => b.value - a.value),
+    [teachers, by]
+  );
+  if (teacherId) {
+    return <TeacherDetail key={teacherId} teacherId={teacherId} query={query} month={month} onBack={() => onPick('')} onOpenClass={onOpenClass} />;
+  }
+  return (
+    <div className="space-y-5">
+      <Card
+        title="Compare teachers"
+        action={(
+          <div className="flex flex-wrap gap-1.5">
+            {COMPARE.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                aria-pressed={by.key === c.key}
+                onClick={() => setBy(c)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${by.key === c.key ? 'bg-violet-100 text-violet-800' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+              >
+                {c.label}
+              </button>
             ))}
-          </select>
-
-          <select
-            value={periodFilter}
-            onChange={(e) => setPeriodFilter(e.target.value)}
-            aria-label="Filter by Period"
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          >
-            {PERIOD_OPTIONS.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-
-          <button
-            onClick={handleRefresh}
-            className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
-          </button>
-        </div>
-      </div>
-
-      {/* Two Chart / Teaching Metrics Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left: Classes Conducted by Teacher */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <BarChart2 className="w-4 h-4 text-indigo-600" />
-              <h2 className="text-sm font-semibold text-slate-800">Classes Conducted by Teacher</h2>
-            </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {summaryStats.totalConducted} classes ({periodFilter})
-            </span>
           </div>
-
-          {conductedChart.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs text-slate-400">
-              No teacher data for the selected filters.
-            </div>
-          ) : (
-            <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-              {conductedChart.map((item) => (
-                <div key={item.id} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">
-                      {item.name} <span className="text-slate-400 font-normal">({item.subject})</span>
-                    </span>
-                    <span className="text-slate-600 font-semibold">
-                      {item.classesConducted} classes ({item.pct}%)
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-600 rounded-full transition-all duration-300"
-                      style={{ width: `${item.barWidth}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Teaching Metrics & Subject Coverage */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-emerald-600" />
-              <h2 className="text-sm font-semibold text-slate-800">Teaching Metrics Summary</h2>
-            </div>
-            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-              {summaryStats.avgCompletion}% Avg Completion
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[0.75rem] text-slate-500 font-medium">Classes Conducted</div>
-              <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalConducted}</div>
-              <div className="text-[0.75rem] text-slate-400">Avg {summaryStats.avgConducted} / teacher</div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[0.75rem] text-slate-500 font-medium">Teaching Hours</div>
-              <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalHours}h</div>
-              <div className="text-[0.75rem] text-slate-400">{periodFilter}</div>
-            </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="text-[0.75rem] text-slate-500 font-medium">Active Teachers</div>
-              <div className="mt-1 text-lg font-bold text-slate-900">{summaryStats.totalTeachers}</div>
-              <div className="text-[0.75rem] text-slate-400">In selected scope</div>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-slate-600">Classes Conducted by Subject</div>
-            {summaryStats.subjectBreakdown.length === 0 ? (
-              <div className="text-xs text-slate-400">No subject breakdown available.</div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {summaryStats.subjectBreakdown.map((s) => (
-                  <div
-                    key={s.subject}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 font-medium"
-                  >
-                    {s.subject}: <span className="font-bold text-slate-900">{s.conducted}</span> ({s.pct}%)
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Sortable Teacher Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-slate-600" />
-            <h2 className="text-sm font-semibold text-slate-800">Teacher Teaching Metrics (Sortable)</h2>
-          </div>
-          <span className="text-xs text-slate-500">
-            Showing {sortedRows.length} teacher{sortedRows.length === 1 ? '' : 's'}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[0.75rem] font-semibold text-slate-600 uppercase tracking-wider">
-                {[
-                  { key: 'code', label: 'Teacher ID' },
-                  { key: 'name', label: 'Name' },
-                  { key: 'subject', label: 'Subject' },
-                  { key: 'assignedClasses', label: 'Assigned Classes' },
-                  { key: 'classesConducted', label: 'Classes Conducted' },
-                  { key: 'teachingHours', label: 'Teaching Hours' },
-                  { key: 'completionRate', label: 'Completion' },
-                  { key: 'status', label: 'Status' },
-                ].map((col) => (
-                  <th key={col.key} className="px-4 py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleSort(col.key)}
-                      className="inline-flex items-center gap-1 hover:text-indigo-600 transition-colors"
-                    >
-                      <span>{col.label}</span>
-                      <SortIcon colKey={col.key} />
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {sortedRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
-                    No teachers match the selected subject filter.
-                  </td>
-                </tr>
-              ) : (
-                sortedRows.map((t) => (
-                  <tr key={t.id || t.code} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-mono text-[0.75rem] text-slate-600">{t.code || '—'}</td>
-                    <td className="px-4 py-2.5 font-semibold text-slate-800">{t.name}</td>
-                    <td className="px-4 py-2.5 text-slate-600">{t.subject}</td>
-                    <td className="px-4 py-2.5 text-slate-600">{t.assignedClasses}</td>
-                    <td className="px-4 py-2.5 font-semibold text-indigo-700">{t.classesConducted}</td>
-                    <td className="px-4 py-2.5 text-slate-600">{t.teachingHours} hrs</td>
-                    <td className="px-4 py-2.5">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold bg-emerald-50 text-emerald-700">
-                        {t.completionRate}%
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[0.75rem] font-semibold ${
-                          (t.status || 'Active') === 'Active'
-                            ? 'bg-indigo-50 text-indigo-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {t.status || 'Active'}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        )}
+      >
+        <Bars rows={ranked} format={by.format} limit={12} />
+      </Card>
+      <Card title="All teachers" note={`Press a teacher to see everything. Income is class fees only. "Fees paid" and "Still due" are for ${keyLabel(month, true)}.`}>
+        <DataTable columns={COLUMNS} rows={teachers} name="teachers" sortBy={3} onRow={(t) => onPick(t.id)} empty="No teachers yet." />
+      </Card>
     </div>
   );
 }

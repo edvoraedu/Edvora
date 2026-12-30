@@ -13,9 +13,11 @@ import Advance from '../models/Advance.js';
 import Settings from '../models/Settings.js';
 import { deleteImage, saveImage } from '../services/imageStorageService.js';
 import AuditLog from '../models/AuditLog.js';
+import { logAudit } from '../services/auditTrail.js';
 import Course from '../models/Course.js';
 import CourseEnrollment from '../models/CourseEnrollment.js';
 import crypto from 'crypto';
+import { addMonths, isReceived, monthKey, partsOf } from '../services/analyticsService.js';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -23,23 +25,6 @@ const MONTHS = [
 ];
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const logAudit = async (req, { action, category = 'admin', targetType = '', targetId = '', details = '' }) => {
-  try {
-    await AuditLog.create({
-      action,
-      category,
-      actorId: req.user?._id || null,
-      actorName: req.user?.name || 'Super Admin',
-      actorRole: req.user?.role || 'super_admin',
-      targetType,
-      targetId: targetId ? String(targetId) : '',
-      details
-    });
-  } catch (err) {
-    console.error('Failed to write audit log:', err.message);
-  }
-};
 
 export const getSuperAdminOverview = async (req, res) => {
   try {
@@ -62,7 +47,7 @@ export const getSuperAdminOverview = async (req, res) => {
       Payment.find().lean(),
       ExtraIncome.find().lean(),
       Expense.find().lean(),
-      Student.find().select('name studentId email mobile whatsappNumber grade school promoCode cardType paymentStatus registrationStatus totalPrice subjects idCardTotalPaid createdAt').lean(),
+      Student.find().select('name studentId email mobile whatsappNumber grade school promoCode cardType paymentStatus registrationStatus totalPrice subjects createdAt').lean(),
       Employee.find().select('name role status salary email').lean(),
       Subject.find().populate('conductedBy', 'name email').lean(),
       Class.find({ isDeleted: { $ne: true } }).populate('subjectId', 'name').populate('teacherId', 'name').lean(),
@@ -75,14 +60,19 @@ export const getSuperAdminOverview = async (req, res) => {
         .populate('courseId', 'title grade')
         .sort({ createdAt: -1 })
         .lean(),
-      AuditLog.find().sort({ createdAt: -1 }).limit(30).lean(),
+      // What staff changed; sign-ins and students are in Audit Log
+      AuditLog.find({ actorRole: { $nin: ['student', 'visitor'] }, category: { $ne: 'login' }, method: { $ne: 'GET' }, result: { $nin: ['failed', 'denied'] } })
+        .select('action category details targetName actorName createdAt').sort({ createdAt: -1 }).limit(30).lean(),
       Settings.findOne().lean()
     ]);
 
-    const classPaymentsTotal = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-    const extraIncomeTotal = extraIncomes.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-    const idCardFeesTotal = students.reduce((sum, s) => sum + Number(s.idCardTotalPaid || 0), 0);
-    const totalRevenue = classPaymentsTotal + extraIncomeTotal + idCardFeesTotal;
+    const received = payments.filter(isReceived);
+    const incomeParts = received.map(partsOf);
+    const totalOf = (list, get) => list.reduce((sum, x) => sum + (Number(get(x)) || 0), 0);
+    // ID card fees are saved as a payment and copied to extra income: count them once
+    const otherIncomes = extraIncomes.filter((e) => !/id card fee/i.test(e.title || ''));
+    const extraIncomeTotal = totalOf(otherIncomes, (e) => e.amount);
+    const totalRevenue = totalOf(received, (p) => p.totalAmount) + extraIncomeTotal;
     const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.price || 0), 0);
     const netProfit = totalRevenue - totalExpenses;
     const profitMargin = totalRevenue > 0 ? Number(((netProfit / totalRevenue) * 100).toFixed(1)) : 0;
@@ -90,49 +80,28 @@ export const getSuperAdminOverview = async (req, res) => {
     const unpaidStudents = students.filter((s) => s.paymentStatus === 'Pending');
     const unpaidAmount = unpaidStudents.reduce((sum, s) => sum + Number(s.totalPrice || 0), 0);
 
-    const now = new Date();
-    const monthlyTrend = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const y = d.getFullYear();
-      const mIdx = d.getMonth();
-      const mName = MONTHS[mIdx];
-
-      const revFromPayments = payments
-        .filter((p) => {
-          const pd = p.paymentDate ? new Date(p.paymentDate) : new Date(p.createdAt);
-          return !isNaN(pd.getTime()) && pd.getFullYear() === y && pd.getMonth() === mIdx;
-        })
-        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-      const revFromExtra = extraIncomes
-        .filter((e) => {
-          const ed = e.date ? new Date(e.date) : new Date(e.createdAt);
-          return !isNaN(ed.getTime()) && ed.getFullYear() === y && ed.getMonth() === mIdx;
-        })
-        .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-      const expMonth = expenses
-        .filter((e) => {
-          if (e.year && e.month) {
-            return String(e.year) === String(y) && (e.month === mName || String(e.month) === String(mIdx + 1));
-          }
-          const ed = e.paymentDate ? new Date(e.paymentDate) : new Date(e.createdAt);
-          return !isNaN(ed.getTime()) && ed.getFullYear() === y && ed.getMonth() === mIdx;
-        })
-        .reduce((sum, e) => sum + Number(e.price || 0), 0);
-
-      monthlyTrend.push({
-        label: `${SHORT_MONTHS[mIdx]} ${String(y).slice(-2)}`,
-        revenue: revFromPayments + revFromExtra,
-        expenses: expMonth
-      });
-    }
+    // Months are Sri Lanka months, wherever the server is
+    const thisMonth = monthKey(new Date());
+    const monthlyTrend = [5, 4, 3, 2, 1, 0].map((back) => {
+      const key = addMonths(thisMonth, -back);
+      const y = key.slice(0, 4);
+      const mIdx = Number(key.slice(5)) - 1;
+      const isExpenseOfMonth = (e) => (e.year && e.month
+        ? String(e.year) === y && (e.month === MONTHS[mIdx] || Number(e.month) === mIdx + 1)
+        : monthKey(e.paymentDate || e.createdAt) === key);
+      return {
+        label: `${SHORT_MONTHS[mIdx]} ${y.slice(-2)}`,
+        revenue: totalOf(received.filter((p) => monthKey(p.paymentDate || p.createdAt) === key), (p) => p.totalAmount)
+          + totalOf(otherIncomes.filter((e) => monthKey(e.date || e.createdAt) === key), (e) => e.amount),
+        expenses: totalOf(expenses.filter(isExpenseOfMonth), (e) => e.price)
+      };
+    });
 
     const revenueBreakdown = [
-      { label: 'Class & Tuition Fees', amount: classPaymentsTotal, color: '#6D28D9' },
-      { label: 'Extra Income & Admission', amount: extraIncomeTotal, color: '#6366F1' },
-      { label: 'Student ID Card Fees', amount: idCardFeesTotal, color: '#A78BFA' }
+      { label: 'Monthly Class Fees', amount: totalOf(incomeParts, (x) => x.monthly), color: '#6D28D9' },
+      { label: 'Registration Fees', amount: totalOf(incomeParts, (x) => x.registration), color: '#6366F1' },
+      { label: 'Student ID Card Fees', amount: totalOf(incomeParts, (x) => x.other), color: '#A78BFA' },
+      { label: 'Extra Income', amount: extraIncomeTotal, color: '#C4B5FD' }
     ];
 
     const teacherStatsMap = new Map();
@@ -294,9 +263,8 @@ export const createAdminAccount = async (req, res) => {
       phone: phone?.trim() || ''
     });
 
-    await logAudit(req, {
+    logAudit(req, {
       action: `Created ${admin.role} account`,
-      category: 'admin',
       targetType: 'Admin',
       targetId: admin._id,
       details: `${admin.name} (${admin.email})`
@@ -326,9 +294,8 @@ export const updateAdminAccount = async (req, res) => {
 
     await admin.save();
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Updated admin account',
-      category: 'admin',
       targetType: 'Admin',
       targetId: admin._id,
       details: `${admin.name} • role: ${admin.role}, status: ${admin.status}`
@@ -351,9 +318,8 @@ export const deleteAdminAccount = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Admin not found.' });
     }
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Deleted admin account',
-      category: 'security',
       targetType: 'Admin',
       targetId: admin._id,
       details: `${admin.name} (${admin.email})`
@@ -386,9 +352,8 @@ export const actionLeaveApproval = async (req, res) => {
     };
     await leave.save();
 
-    await logAudit(req, {
+    logAudit(req, {
       action: `${decision} leave request`,
-      category: 'approval',
       targetType: 'LeaveRequest',
       targetId: leave._id,
       details: `${leave.userName} (${leave.leaveType}, ${leave.totalDays} day(s))`
@@ -417,9 +382,8 @@ export const actionExpenseApproval = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid decision.' });
     }
 
-    await logAudit(req, {
+    logAudit(req, {
       action: `${decision} expense`,
-      category: 'finance',
       targetType: 'Expense',
       targetId: expense._id,
       details: `${expense.type} — LKR ${Number(expense.price || 0).toLocaleString()}`
@@ -446,9 +410,8 @@ export const actionAdvanceApproval = async (req, res) => {
     advance.status = decision;
     await advance.save();
 
-    await logAudit(req, {
+    logAudit(req, {
       action: `${decision} salary advance`,
-      category: 'finance',
       targetType: 'Advance',
       targetId: advance._id,
       details: `${advance.employeeId?.name || 'Employee'} — LKR ${Number(advance.amount || 0).toLocaleString()}`
@@ -488,9 +451,8 @@ export const updateInstitutePolicies = async (req, res) => {
 
     await settings.save();
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Updated institute policies & settings',
-      category: 'settings',
       targetType: 'Settings',
       targetId: settings._id,
       details: `Institute: ${settings.instituteName}${typeof registrationFeeEnabled === 'boolean' ? `, registration fee ${registrationFeeEnabled ? 'on' : 'off'}` : ''}`
@@ -510,9 +472,8 @@ const changeInstituteLogo = async (req, res, getLogo) => {
     settings.instituteLogo = logo;
     await settings.save();
     await deleteImage(oldLogo);
-    await logAudit(req, {
+    logAudit(req, {
       action: logo ? 'Changed institute logo' : 'Removed institute logo',
-      category: 'settings',
       targetType: 'Settings',
       targetId: settings._id
     });
@@ -654,9 +615,8 @@ export const approveEnrollment = async (req, res) => {
       await course.save();
     }
 
-    await logAudit(req, {
-      action: 'Approved course enrollment',
-      category: 'approval',
+    logAudit(req, {
+      action: 'Approved class request',
       targetType: 'CourseEnrollment',
       targetId: enrollment._id,
       details: `${enrollment.studentId.name} (${finalStudentId}) enrolled in ${enrollment.courseId.title}`
@@ -768,9 +728,8 @@ export const addStudentToClass = async (req, res) => {
       await course.save();
     }
 
-    await logAudit(req, {
+    logAudit(req, {
       action: 'Added student to class',
-      category: 'approval',
       targetType: 'CourseEnrollment',
       targetId: enrollment._id,
       details: `${student.name} (${student.studentId || 'no ID'}) added to ${course.title}`
@@ -816,9 +775,8 @@ export const rejectEnrollment = async (req, res) => {
     await enrollment.save();
     console.log('[ENROLL-DEBUG] enrollment rejected', String(enrollment._id));
 
-    await logAudit(req, {
-      action: 'Rejected course enrollment',
-      category: 'approval',
+    logAudit(req, {
+      action: 'Rejected class request',
       targetType: 'CourseEnrollment',
       targetId: enrollment._id,
       details: `${enrollment.studentId.name} (${enrollment.studentId.studentId}) rejected from ${enrollment.courseId.title}. Reason: ${reason || 'Not specified'}`
@@ -905,9 +863,8 @@ export const createCourseAdmin = async (req, res) => {
       materials
     });
 
-    await logAudit(req, {
-      action: 'Created course',
-      category: 'course',
+    logAudit(req, {
+      action: 'Created class',
       targetType: 'Course',
       targetId: course._id,
       details: `Created ${course.classType} class ${course.title} for ${teacher.name}`
@@ -992,12 +949,10 @@ export const updateCourseAdmin = async (req, res) => {
 
     await course.save();
 
-    await logAudit(req, {
-      action: 'Updated course',
-      category: 'course',
+    logAudit(req, {
+      action: 'Updated class',
       targetType: 'Course',
-      targetId: course._id,
-      details: `Updated course: ${course.title}`
+      targetId: course._id
     });
 
     res.status(200).json({
@@ -1023,20 +978,16 @@ export const deleteCourseAdmin = async (req, res) => {
       });
     }
 
-    const courseTitle = course.title;
-
     // Delete associated enrollments
     await CourseEnrollment.deleteMany({ courseId: course._id });
 
     // Delete course
     await Course.findByIdAndDelete(req.params.id);
 
-    await logAudit(req, {
-      action: 'Deleted course',
-      category: 'course',
+    logAudit(req, {
+      action: 'Deleted class',
       targetType: 'Course',
-      targetId: course._id,
-      details: `Deleted course: ${courseTitle}`
+      targetId: course._id
     });
 
     res.status(200).json({

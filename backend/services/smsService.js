@@ -221,6 +221,12 @@ export const sendBulkSMS = async (mobileNumbers, message) => {
       console.error(`[Bulk SMS] batch of ${batch.length} failed: ${result.error}`);
     }
   }
+  logSystemEvent({
+    action: 'Sent SMS to many people',
+    category: 'communication',
+    result: sent || !failed ? 'ok' : 'failed',
+    details: `${sent} sent, ${failed} not sent. Message: ${message}`
+  });
   return { targeted: list.length + invalid.size, sent, failed };
 };
 

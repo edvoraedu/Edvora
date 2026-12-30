@@ -113,7 +113,7 @@ function CredentialsModal({ result, onClose, onSent }) {
   );
 }
 
-export function PromoStatsPanel({ onPick, compact = false }) {
+export function PromoStatsPanel({ onPick, compact = false, selectedCode = '' }) {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -133,14 +133,21 @@ export function PromoStatsPanel({ onPick, compact = false }) {
         <table className="w-full text-left text-xs">
           <thead className="text-slate-500"><tr><th className="py-1">Code</th><th>Total</th><th>Approved</th><th>Pending</th>{!compact && <th>Rejected</th>}{!compact && <th>Last used</th>}</tr></thead>
           <tbody>
-            {stats.data.map((r) => (
-              <tr key={r.code} className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => onPick?.(r.code)}>
-                <td className="py-1.5 font-mono font-semibold text-blue-700">{r.code}</td>
-                <td className="font-bold">{r.total}</td><td>{r.active}</td><td>{r.pending}</td>
-                {!compact && <td>{r.inactive}</td>}
-                {!compact && <td>{formatDateTime(r.lastUsedAt)}</td>}
-              </tr>
-            ))}
+            {stats.data.map((r) => {
+              const isSelected = selectedCode && selectedCode.toUpperCase() === String(r.code || '').toUpperCase();
+              return (
+                <tr
+                  key={r.code}
+                  className={`border-t border-slate-100 cursor-pointer transition-colors ${isSelected ? 'bg-violet-50/90' : 'hover:bg-slate-50'}`}
+                  onClick={() => onPick?.(r.code)}
+                >
+                  <td className="py-1.5 font-mono font-semibold text-blue-700">{r.code}</td>
+                  <td className="font-bold">{r.total}</td><td>{r.active}</td><td>{r.pending}</td>
+                  {!compact && <td>{r.inactive}</td>}
+                  {!compact && <td>{formatDateTime(r.lastUsedAt)}</td>}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       ) : <p className="text-slate-500 text-xs">No student has used a promo code yet.</p>}

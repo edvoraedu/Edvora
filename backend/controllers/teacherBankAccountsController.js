@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 import Employee from '../models/Employee.js';
 import TeacherBankAccount from '../models/TeacherBankAccount.js';
-import AuditLog from '../models/AuditLog.js';
+import { auditNote, logAudit } from '../services/auditTrail.js';
 
 // ============================================================================
 // Bank accounts of each teacher, edited by the super admin (any teacher) or by the
 // teacher (own accounts only). Students see them on the registration form
 // (publicRoutes.js) and on Payment Details in the student portal. Account numbers are
-// never written to the audit log or the server log.
+// never written to the server log, and only their last 4 digits to the audit log.
 // ============================================================================
 
 const MAX_ACCOUNTS = 50;
@@ -79,27 +79,27 @@ export const getTeacherBankAccounts = async (req, res) => {
 // Replaces the teacher's whole list with the one sent.
 export const saveTeacherBankAccounts = async (req, res) => {
   try {
-    const teacher = await findTeacher(req, res);
+    const [teacher, old] = await Promise.all([
+      findTeacher(req, res),
+      TeacherBankAccount.findOne({ teacherId: req.params.id || req.user?._id }).lean().catch(() => null)
+    ]);
     if (!teacher) return;
     const { accounts, error } = cleanAccounts(req.body?.accounts);
     if (error) return fail(res, 400, error);
 
+    auditNote('TeacherBankAccount', old?._id, { accounts: shape(old) }, { accounts });
     const doc = await TeacherBankAccount.findOneAndUpdate(
       { teacherId: teacher._id },
       { $set: { accounts } },
       { upsert: true, new: true, runValidators: true }
     ).lean();
 
-    await AuditLog.create({
+    logAudit(req, {
       action: 'Updated teacher bank accounts',
-      category: 'finance',
-      actorId: req.user?._id || null,
-      actorName: req.user?.name || 'Super Admin',
-      actorRole: req.user?.role || 'super_admin',
       targetType: 'Employee',
-      targetId: String(teacher._id),
+      targetId: teacher._id,
       details: `${teacher.name}: ${accounts.length} account(s)`
-    }).catch(() => {}); // audit must never block the action
+    });
 
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, message: 'Bank accounts saved', data: shape(doc) });

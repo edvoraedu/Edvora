@@ -9,6 +9,7 @@ import Student from '../models/Student.js';
 import { listBankAccounts } from '../services/teacherBankAccountService.js';
 import { classFee, getRegistrationOptions, getTeachersOfSubjects } from '../utils/registrationSubjects.js';
 import { readVerifyCode } from '../utils/studentIdVerification.js';
+import { catalogCache } from '../middleware/catalogCache.js';
 
 const router = express.Router();
 
@@ -368,23 +369,19 @@ export const getPublicCourse = async (req, res) => {
 // @access  Public
 export const getPublicFilters = async (req, res) => {
   try {
-    // Get unique grades from published courses
-    const grades = await Course.distinct('grade', { status: 'published' });
-
-    // Get unique subject streams
-    const streams = await Course.distinct('subjectStream', { status: 'published' });
-
-    // Get unique subjects
-    const subjects = await Subject.find({ status: { $ne: 'inactive' } }).select('name code grade').sort({ name: 1 });
-
-    // Get active teachers
-    const teachers = await Employee.find({
-      role: { $regex: /^(teacher|lecturer|tutor)$/i },
-      isPublicProfile: { $ne: false },
-      status: 'active'
-    })
-      .select('name nameSinhala subjectStream subjects grades')
-      .sort({ name: 1 });
+    // Grades and streams of published courses, active subjects and active teachers
+    const [grades, streams, subjects, teachers] = await Promise.all([
+      Course.distinct('grade', { status: 'published' }),
+      Course.distinct('subjectStream', { status: 'published' }),
+      Subject.find({ status: { $ne: 'inactive' } }).select('name code grade').sort({ name: 1 }),
+      Employee.find({
+        role: { $regex: /^(teacher|lecturer|tutor)$/i },
+        isPublicProfile: { $ne: false },
+        status: 'active'
+      })
+        .select('name nameSinhala subjectStream subjects grades')
+        .sort({ name: 1 })
+    ]);
 
     const allGrades = Array.from(new Set([
       ...STANDARD_GRADES,
@@ -467,13 +464,13 @@ export const verifyStudentCard = async (req, res) => {
 };
 
 // Set up routes
-router.get('/settings', getPublicSettings);
-router.get('/teachers', getPublicTeachers);
-router.get('/teachers/:id', getPublicTeacher);
-router.get('/courses', getPublicCourses);
-router.get('/courses/:id', getPublicCourse);
-router.get('/filters', getPublicFilters);
-router.get('/registration-options', getPublicRegistrationOptions);
+router.get('/settings', catalogCache, getPublicSettings);
+router.get('/teachers', catalogCache, getPublicTeachers);
+router.get('/teachers/:id', catalogCache, getPublicTeacher);
+router.get('/courses', catalogCache, getPublicCourses);
+router.get('/courses/:id', catalogCache, getPublicCourse);
+router.get('/filters', catalogCache, getPublicFilters);
+router.get('/registration-options', catalogCache, getPublicRegistrationOptions);
 router.get('/registration-bank-accounts', getRegistrationBankAccounts);
 router.get('/verify-student/:code', verifyStudentCard);
 

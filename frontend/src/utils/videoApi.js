@@ -1,4 +1,5 @@
 import API_CONFIG from '../config/api';
+import { resilientFetch } from './resilientFetch';
 import { handleStudentSessionRevoked, isSessionRevokedCode } from './studentSession';
 
 // Small fetch helpers for the secure video feature.
@@ -20,7 +21,7 @@ const staffToken = () => localStorage.getItem('adminToken') || localStorage.getI
 const request = async (path, { method = 'GET', body, token, headers = {}, keepalive = false, raw = false, isStudent = false } = {}) => {
   let res;
   try {
-    res = await fetch(`${API_CONFIG.API_URL}${path}`, {
+    res = await resilientFetch(`${API_CONFIG.API_URL}${path}`, {
       method,
       keepalive,
       headers: {

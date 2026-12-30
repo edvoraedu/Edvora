@@ -922,9 +922,10 @@ export const getTeacherStudents = async (req, res) => {
     const teacherId = req.user._id;
 
     // 1. Get all courses taught by this teacher and subjects allocated to this teacher
-    const [courses, subjects] = await Promise.all([
+    const [courses, subjects, enrollments] = await Promise.all([
       Course.find({ teacherId }).select('_id title subjectId price').populate('subjectId', 'name monthlyFee price').lean(),
-      Subject.find({ $or: [{ conductedBy: teacherId }, { teachers: teacherId }] }).select('_id name grade monthlyFee').lean()
+      Subject.find({ $or: [{ conductedBy: teacherId }, { teachers: teacherId }] }).select('_id name grade monthlyFee').lean(),
+      getTeacherEnrollments(teacherId)
     ]);
 
     const subjectIds = [
@@ -942,28 +943,29 @@ export const getTeacherStudents = async (req, res) => {
     // 2. Only students approved for this teacher's own classes
     const courseById = new Map(courses.map((c) => [String(c._id), c]));
     const studentCourses = new Map();
-    (await getTeacherEnrollments(teacherId)).forEach((e) => {
+    enrollments.forEach((e) => {
       const sid = String(e.studentId);
       studentCourses.set(sid, [...(studentCourses.get(sid) || []), courseById.get(String(e.courseId))].filter(Boolean));
     });
 
-    const students = await Student.find({ _id: { $in: [...studentCourses.keys()] } })
-      .select('name studentId email grade stream medium school gender mobile whatsappNumber address city district birthday createdAt status studentMode subject subjects enrolledSubjects guardianName guardianTelephone guardianRelationship parentName parentPhone')
-      .sort({ name: 1 })
-      .lean();
-
-    const sIds = students.map((s) => s._id);
+    const sIds = [...studentCourses.keys()];
     const currentMonth = new Date().toISOString().slice(0, 7);
-    const payments = sIds.length > 0
-      ? await Payment.find({
-          studentId: { $in: sIds },
-          approvalStatus: 'Approved',
-          paymentType: { $in: ['Monthly Fee', 'Admission & Monthly Fee'] }
-        })
-          .select('studentId monthlyFee totalAmount billingMonth subjectName subjects createdAt')
-          .sort({ createdAt: -1 })
-          .lean()
-      : [];
+    const [students, payments] = sIds.length > 0
+      ? await Promise.all([
+          Student.find({ _id: { $in: sIds } })
+            .select('name studentId email grade stream medium school gender mobile whatsappNumber address city district birthday createdAt status studentMode subject subjects enrolledSubjects guardianName guardianTelephone guardianRelationship parentName parentPhone')
+            .sort({ name: 1 })
+            .lean(),
+          Payment.find({
+            studentId: { $in: sIds },
+            approvalStatus: 'Approved',
+            paymentType: { $in: ['Monthly Fee', 'Admission & Monthly Fee'] }
+          })
+            .select('studentId monthlyFee totalAmount billingMonth subjectName subjects createdAt')
+            .sort({ createdAt: -1 })
+            .lean()
+        ])
+      : [[], []];
 
     const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
     const subjectFeeMap = new Map(subjects.map((sb) => [String(sb._id), Number(sb.monthlyFee) || 0]));
@@ -1168,16 +1170,17 @@ export const getTeacherDashboard = async (req, res) => {
   try {
     const teacherId = req.user._id;
 
-    const [courses, assignments, quizzes, enrollments] = await Promise.all([
-      Course.find({ teacherId }).countDocuments(),
-      Assignment.find({ teacherId }).countDocuments(),
-      Quiz.find({ teacherId }).countDocuments(),
-      CourseEnrollment.find({ courseId: { $in: (await Course.find({ teacherId }).select('_id')).map(c => c._id) } }).countDocuments()
+    const countEnrollments = async () => {
+      const ids = await Course.find({ teacherId }).distinct('_id');
+      return CourseEnrollment.countDocuments({ courseId: { $in: ids } });
+    };
+    const [courses, assignments, quizzes, enrollments, coursesList] = await Promise.all([
+      Course.countDocuments({ teacherId }),
+      Assignment.countDocuments({ teacherId }),
+      Quiz.countDocuments({ teacherId }),
+      countEnrollments(),
+      Course.find({ teacherId }).populate('subjectId', 'name').limit(5)
     ]);
-
-    const coursesList = await Course.find({ teacherId })
-      .populate('subjectId', 'name')
-      .limit(5);
 
     res.status(200).json({
       success: true,

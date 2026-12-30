@@ -73,6 +73,10 @@ import {
 
 import { getTeacherBankAccounts, saveTeacherBankAccounts } from '../controllers/teacherBankAccountsController.js';
 
+import { resumeAudit } from '../services/auditTrail.js';
+import { getAuditLog, getAuditSummary, exportAuditLog } from '../controllers/auditController.js';
+import { analyticsOverview, analyticsTeacher, analyticsClass } from '../controllers/analyticsController.js';
+
 const router = express.Router();
 
 const subjectCoverUpload = multer({
@@ -123,7 +127,7 @@ router.put('/settings', requireFullAdmin, updateInstitutePolicies);
 router.post('/settings/logo', requireFullAdmin, (req, res, next) => {
   subjectCoverUpload.single('image')(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, message: err.message || 'Logo upload failed' });
-    next();
+    resumeAudit(req, next);
   });
 }, uploadInstituteLogo);
 router.delete('/settings/logo', requireFullAdmin, removeInstituteLogo);
@@ -176,7 +180,7 @@ router.put('/academic/subjects/:id', requireFullAdmin, updateGradeSubject);
 router.post('/academic/subjects/:id/cover', requireFullAdmin, (req, res, next) => {
   subjectCoverUpload.single('image')(req, res, (err) => {
     if (err) return res.status(400).json({ success: false, message: err.message || 'Cover upload failed' });
-    next();
+    resumeAudit(req, next);
   });
 }, uploadGradeSubjectCover);
 router.delete('/academic/subjects/:id', requireFullAdmin, deleteGradeSubject);
@@ -193,6 +197,16 @@ router.delete('/academic/subjects/:id/teachers/:teacherId', requireFullAdmin, re
 // Full teacher visibility (read only, nothing is written that teachers can see)
 router.get('/teachers/insights', requireFullAdmin, getTeachersInsights);
 router.get('/teachers/:id/insights', requireFullAdmin, getTeacherInsightDetail);
+
+// Analytics (read only)
+router.get('/analytics', requireFullAdmin, analyticsOverview);
+router.get('/analytics/teachers/:id', requireFullAdmin, analyticsTeacher);
+router.get('/analytics/classes/:id', requireFullAdmin, analyticsClass);
+
+// Audit log: read only, there is no way to edit or delete an entry
+router.get('/audit', requireFullAdmin, getAuditLog);
+router.get('/audit/summary', requireFullAdmin, getAuditSummary);
+router.get('/audit/export', requireFullAdmin, exportAuditLog);
 
 // Special per-student video unlocks
 router.get('/video-lessons', requireFullAdmin, searchVideoLessons);

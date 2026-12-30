@@ -112,8 +112,16 @@ const ensureCourseForAllocation = async (allocation, teacherName = '') => {
 
 // Makes sure every active subject assigned to this teacher has a course
 export const ensureTeacherCourses = async (teacherId) => {
-  const allocations = await Subject.find({ conductedBy: teacherId, gradeSubjectId: { $ne: null }, ...ACTIVE });
-  for (const allocation of allocations) {
+  const [allocations, courses] = await Promise.all([
+    Subject.find({ conductedBy: teacherId, gradeSubjectId: { $ne: null }, ...ACTIVE }),
+    Course.find({ teacherId }).select('subjectId status thumbnail').lean()
+  ]);
+  // Usually every course is already there, so nothing has to be asked or saved one by one
+  const missing = allocations.filter((a) => {
+    const course = courses.find((c) => String(c.subjectId) === String(a._id));
+    return !course || course.status === 'archived' || (!course.thumbnail && a.image);
+  });
+  for (const allocation of missing) {
     await ensureCourseForAllocation(allocation);
   }
 };

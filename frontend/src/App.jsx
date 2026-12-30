@@ -199,6 +199,8 @@ const App = () => {
                     {/* 1. Dashboard */}
                     <Route path="dashboard" element={<Navigate to="/super-admin/dashboard/overview" replace />} />
                     <Route path="dashboard/:subtab" element={<SuperAdminDashboardPage />} />
+                    <Route path="analytics" element={<SuperAdminModulePage moduleId="analytics" />} />
+                    <Route path="audit" element={<SuperAdminModulePage moduleId="audit" />} />
 
                     {/* 2. Institute Overview */}
                     <Route path="institute" element={<Navigate to="/super-admin/institute/profile" replace />} />

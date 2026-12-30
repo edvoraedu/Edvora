@@ -15,11 +15,7 @@ import {
 // @access  Private (Student)
 export const getMyPaymentStatus = async (req, res) => {
   try {
-    const student = await Student.findById(req.student._id);
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student not found' });
-    }
-    const status = await getStudentPaymentAccess(student);
+    const status = await getStudentPaymentAccess(req.student);
     res.status(200).json({
       success: true,
       data: status,

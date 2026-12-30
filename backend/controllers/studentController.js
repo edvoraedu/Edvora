@@ -3294,19 +3294,31 @@ export const getStudentCourses = async (req, res) => {
     const studentId = req.student._id;
 
     // Only return approved/active enrollments
-    const enrollments = await CourseEnrollment.find({ 
-      studentId,
-      status: { $in: ['approved', 'active'] }
-    })
-      .populate({
-        path: 'courseId',
-        select: '+materials',
-        populate: [
-          { path: 'subjectId', select: 'name grade stream' },
-          { path: 'teacherId', select: 'name' }
-        ]
+    const [enrollments, pendingEnrollments] = await Promise.all([
+      CourseEnrollment.find({
+        studentId,
+        status: { $in: ['approved', 'active'] }
       })
-      .sort({ enrolledAt: -1 });
+        .populate({
+          path: 'courseId',
+          select: '+materials',
+          populate: [
+            { path: 'subjectId', select: 'name grade stream' },
+            { path: 'teacherId', select: 'name nameSinhala profileImage' }
+          ]
+        })
+        .sort({ enrolledAt: -1 }),
+      CourseEnrollment.find({
+        studentId,
+        status: { $regex: /^pending$/i }
+      })
+        .populate({
+          path: 'courseId',
+          select: 'title subjectId',
+          populate: { path: 'subjectId', select: 'name' }
+        })
+        .lean()
+    ]);
 
     const courses = enrollments
       .filter(e => e.courseId)
@@ -3319,17 +3331,6 @@ export const getStudentCourses = async (req, res) => {
         completedLessons: e.completedLessons,
         rejectionReason: e.rejectionReason || null
       }));
-
-    const pendingEnrollments = await CourseEnrollment.find({
-      studentId,
-      status: { $regex: /^pending$/i }
-    })
-      .populate({
-        path: 'courseId',
-        select: 'title subjectId',
-        populate: { path: 'subjectId', select: 'name' }
-      })
-      .lean();
 
     const pendingCourses = pendingEnrollments
       .filter(e => e.courseId)
@@ -3855,9 +3856,25 @@ export const enrollInCourse = async (req, res) => {
 // @access  Private (Student)
 export const getStudentScheduledClasses = async (req, res) => {
   try {
-    const student = await Student.findById(req.student._id)
-      .populate('subjects', 'name conductedBy')
-      .lean();
+    const [student, enrollments, allClasses] = await Promise.all([
+      Student.findById(req.student._id)
+        .populate('subjects', 'name conductedBy')
+        .lean(),
+      CourseEnrollment.find({
+        studentId: req.student._id,
+        status: { $in: ['approved', 'active'] },
+      })
+        .populate('courseId', 'teacherId subjectId title')
+        .lean(),
+      mongoose.model('Class').find({
+        isDeleted: { $ne: true },
+        status: { $ne: 'cancelled' },
+      })
+        .populate('teacherId', 'name nameWeb profileImage')
+        .populate('subjectId', 'name grade')
+        .sort({ date: 1, startTime: 1, time: 1 })
+        .lean(),
+    ]);
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
@@ -3893,13 +3910,6 @@ export const getStudentScheduledClasses = async (req, res) => {
       .filter(Boolean)
       .forEach((n) => teacherNameSet.add(n));
 
-    const enrollments = await CourseEnrollment.find({
-      studentId: student._id,
-      status: { $in: ['approved', 'active'] },
-    })
-      .populate('courseId', 'teacherId subjectId title')
-      .lean();
-
     enrollments.forEach((e) => {
       if (e.courseId?.teacherId) teacherIdSet.add(String(e.courseId.teacherId));
       if (e.courseId?.subjectId) subjectIdSet.add(String(e.courseId.subjectId));
@@ -3911,16 +3921,6 @@ export const getStudentScheduledClasses = async (req, res) => {
       }).select('_id').lean();
       matchedTeachers.forEach((t) => teacherIdSet.add(String(t._id)));
     }
-
-    const ClassModel = mongoose.model('Class');
-    const allClasses = await ClassModel.find({
-      isDeleted: { $ne: true },
-      status: { $ne: 'cancelled' },
-    })
-      .populate('teacherId', 'name nameWeb profileImage')
-      .populate('subjectId', 'name grade')
-      .sort({ date: 1, startTime: 1, time: 1 })
-      .lean();
 
     const filtered = allClasses.filter((c) => {
       const tid = c.teacherId?._id ? String(c.teacherId._id) : String(c.teacherId || '');
