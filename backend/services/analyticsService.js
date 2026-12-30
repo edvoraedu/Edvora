@@ -51,13 +51,14 @@ const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s
 const isMonth = (s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 
 // ?from=YYYY-MM-DD&to=YYYY-MM-DD (both optional, no `from` = since the beginning) &month=YYYY-MM
+// &teacher=<id> &class=<id> &type=Online|Physical|Both: only what belongs to those classes
 export const readFilters = (query = {}, now = new Date()) => {
   const text = (v) => (typeof v === 'string' ? v.trim() : '');
   const today = dayKey(now);
   let from = isDay(text(query.from)) ? text(query.from) : '';
   let to = isDay(text(query.to)) ? text(query.to) : today;
   if (from && from > to) [from, to] = [to, from];
-  return { from, to, today, month: isMonth(text(query.month)) ? text(query.month) : today.slice(0, 7), now };
+  return { from, to, today, month: isMonth(text(query.month)) ? text(query.month) : today.slice(0, 7), now, teacher: text(query.teacher), class: text(query.class), type: text(query.type) };
 };
 
 // ==================== SMALL HELPERS ====================
@@ -191,6 +192,7 @@ const buildModel = (data, filters) => {
       cid: id(e.courseId),
       status: String(e.status || '').toLowerCase(),
       askedAt: e.enrolledAt || e.createdAt,
+      approvedAt: e.approvedAt,
       joinedAt: e.approvedAt || e.enrolledAt || e.createdAt
     }));
   const places = enrollments.filter((e) => IN_CLASS.includes(e.status) && studentById.get(e.sid).registrationStatus === 'Active');
@@ -233,6 +235,7 @@ const buildModel = (data, filters) => {
   const money = data.payments.filter((p) => isReceived(p) || isWaiting(p)).map((p) => {
     const parts = partsOf(p);
     return {
+      pid: id(p),
       sid: id(p.studentId),
       at: p.paymentDate || p.createdAt,
       received: isReceived(p),
@@ -244,7 +247,7 @@ const buildModel = (data, filters) => {
   });
   const received = money.filter((m) => m.received);
   // One line per class a fee was for
-  const classMoney = received.flatMap((m) => m.links.map((l) => ({ ...l, sid: m.sid, at: m.at })));
+  const classMoney = received.flatMap((m) => m.links.map((l) => ({ ...l, pid: m.pid, sid: m.sid, at: m.at })));
 
   // Fee state of every place in a class for the chosen month
   const feeLinks = groupBy(
@@ -314,6 +317,29 @@ const buildModel = (data, filters) => {
   };
 };
 
+export const CLASS_TYPES = ['Online', 'Physical', 'Both'];
+const typeOf = (c) => (c.classType === 'Hybrid' ? 'Both' : c.classType || 'Online');
+
+// The classes the figures are limited to, by teacher, class and class type. null = everything,
+// undefined = no such teacher or class.
+const scopeOf = (m, { teacher, class: classId, type }) => {
+  if (!teacher && !classId && !type) return null;
+  if (teacher && !teacherIds(m).includes(teacher)) return undefined;
+  const classes = m.data.courses.filter((c) => (!teacher || id(c.teacherId) === teacher)
+    && (!classId || id(c) === classId) && (!type || typeOf(c) === type));
+  if (classId && !classes.length) return undefined;
+  const ids = new Set(classes.map(id));
+  return {
+    teacherId: teacher || (classId ? id(classes[0].teacherId) : ''),
+    classId,
+    type,
+    classes,
+    has: (cid) => ids.has(cid),
+    // A fee known to be for the teacher, but not for which class, counts for the teacher only
+    hasMoney: (l) => ids.has(l.cid) || (Boolean(teacher) && !classId && !type && !l.cid && l.tid === teacher)
+  };
+};
+
 // ==================== SUMMARIES ====================
 
 const feeTotals = (list) => {
@@ -379,7 +405,7 @@ const classRow = (m, c) => ({
   subject: m.subjectOfClass.get(id(c)),
   grade: c.grade || '',
   batchYear: c.batchYear || '',
-  classType: c.classType === 'Hybrid' ? 'Both' : c.classType || '',
+  classType: typeOf(c),
   status: c.status,
   fee: classFee(c),
   ...summarise(m, [id(c)])
@@ -392,9 +418,10 @@ const teacherIds = (m) => [...new Set([
   ...m.data.courses.map((c) => id(c.teacherId))
 ])].filter((tid) => m.employeeById.has(tid));
 
-const teacherRow = (m, tid) => {
+// `scope`: only the class(es) chosen, otherwise all of the teacher's classes
+const teacherRow = (m, tid, scope = scopeOf(m, { teacher: tid })) => {
   const teacher = m.employeeById.get(tid);
-  const classes = m.data.courses.filter((c) => id(c.teacherId) === tid);
+  const { classes } = scope;
   const classIds = classes.map(id);
   const lastLesson = m.data.lessons.filter((l) => classIds.includes(id(l.courseId))).reduce((last, l) => later(last, l.createdAt), null);
   const lastLive = classIds.flatMap((cid) => m.liveOfClass.get(cid) || []).filter(m.isHeld).reduce((last, l) => later(last, l.startAt), null);
@@ -408,7 +435,7 @@ const teacherRow = (m, tid) => {
     lastLessonAt: lastLesson,
     lastLiveAt: lastLive,
     lastLoginAt: teacher.lastLoginAt || null,
-    ...summarise(m, classIds, m.classMoney.filter((l) => !l.cid && l.tid === tid))
+    ...summarise(m, classIds, m.classMoney.filter((l) => !l.cid && scope.hasMoney(l)))
   };
 };
 
@@ -435,6 +462,21 @@ const fill = (buckets, items, at, fields) => {
 
 const signupState = (s) => (s.registrationStatus === 'Active' ? 'approved'
   : s.registrationStatus === 'Pending' ? 'pending' : s.rejectedAt ? 'rejected' : 'inactive');
+
+// Who signed up, when, and what became of it. For a teacher, class or class type: who asked to join.
+const signupsOf = (m, scope) => {
+  if (!scope) return m.data.students.map((s) => ({ s, at: s.createdAt, approvedAt: s.approvedAt, state: signupState(s) }));
+  return [...groupBy(m.enrollments.filter((e) => scope.has(e.cid)), (e) => e.sid)].map(([sid, asked]) => {
+    const s = m.studentById.get(sid);
+    const first = [...asked].sort((a, b) => new Date(a.askedAt) - new Date(b.askedAt))[0];
+    const any = (statuses) => asked.some((e) => statuses.includes(e.status));
+    let state = 'rejected';
+    if (any(IN_CLASS)) state = signupState(s);
+    else if (any(['pending'])) state = 'pending';
+    else if (any(LEFT_CLASS)) state = 'inactive';
+    return { s, at: first.askedAt, approvedAt: first.approvedAt, state };
+  });
+};
 
 const lessonRows = (m, classIds) => {
   const wanted = new Set(classIds);
@@ -496,18 +538,20 @@ const studentRows = (m, classIds, isMoneyOf) => {
   }).sort((a, b) => a.name.localeCompare(b.name));
 };
 
-const promoRows = (m, students) => [...groupBy(students.filter((s) => clean(s.promoCode)), (s) => clean(s.promoCode).toUpperCase())]
+// people: see signupsOf. money: [{ sid, at, amount }]
+const promoRows = (m, people, money) => [...groupBy(people.filter((p) => clean(p.s.promoCode)), (p) => clean(p.s.promoCode).toUpperCase())]
   .map(([code, list]) => {
-    const ids = new Set(list.map(id));
-    const count = (state) => list.filter((s) => signupState(s) === state).length;
+    const ids = new Set(list.map((p) => id(p.s)));
+    const paid = money.filter((x) => ids.has(x.sid));
+    const count = (state) => list.filter((p) => p.state === state).length;
     return {
       code,
       students: list.length,
-      newStudents: list.filter((s) => m.inRange(s.createdAt)).length,
+      newStudents: list.filter((p) => m.inRange(p.at)).length,
       approved: count('approved'), pending: count('pending'), rejected: count('rejected') + count('inactive'),
-      income: sum(m.received.filter((r) => ids.has(r.sid) && m.inRange(r.at)), (r) => r.total),
-      incomeAllTime: sum(m.received.filter((r) => ids.has(r.sid)), (r) => r.total),
-      lastUsedAt: list.reduce((last, s) => later(last, s.createdAt), null)
+      income: sum(paid.filter((x) => m.inRange(x.at)), (x) => x.amount),
+      incomeAllTime: sum(paid, (x) => x.amount),
+      lastUsedAt: list.reduce((last, p) => later(last, p.at), null)
     };
   }).sort((a, b) => b.students - a.students || a.code.localeCompare(b.code));
 
@@ -515,47 +559,86 @@ const promoRows = (m, students) => [...groupBy(students.filter((s) => clean(s.pr
 
 const filtersOut = ({ from, to, month, today, now }) => ({ from, to, month, today, generatedAt: now });
 
+// What the teacher and class filters offer: always everything, whatever is chosen now
+const optionsOf = (m) => {
+  const paidFor = new Set(m.classMoney.map((l) => l.cid));
+  return {
+    teachers: teacherIds(m).map((tid) => ({ id: tid, name: m.teacherName(tid) })).sort((a, b) => a.name.localeCompare(b.name)),
+    classes: m.data.courses.filter((c) => c.status !== 'archived' || m.placesOfClass.has(id(c)) || paidFor.has(id(c)))
+      .map((c) => ({ id: id(c), title: c.title, teacherId: id(c.teacherId), teacher: m.teacherName(id(c.teacherId)), type: typeOf(c) }))
+      .sort((a, b) => a.title.localeCompare(b.title) || a.teacher.localeCompare(b.teacher))
+  };
+};
+
 export const getOverview = async (filters) => {
   const m = buildModel(await load(filters), filters);
+  const scope = scopeOf(m, filters);
+  if (scope === undefined) return null;
   const { students } = m.data;
   const { from, to } = filters;
+  const inScope = (cid) => !scope || scope.has(cid);
+  const inScopeMoney = (l) => !scope || scope.hasMoney(l);
 
-  const received = m.received.filter((r) => m.inRange(r.at));
-  const signups = students.filter((s) => m.inRange(s.createdAt));
-  const count = (state) => signups.filter((s) => signupState(s) === state).length;
-  const waits = signups.filter((s) => s.approvedAt && s.registrationStatus === 'Active')
-    .map((s) => (new Date(s.approvedAt) - new Date(s.createdAt)) / 3600000).filter((h) => h >= 0).sort((a, b) => a - b);
+  // For chosen classes only monthly class fees count: other fees belong to no class
+  const classMoney = m.classMoney.filter(inScopeMoney);
+  const allReceived = scope
+    ? classMoney.map((l) => ({ pid: l.pid, sid: l.sid, at: l.at, total: l.amount, monthly: l.amount, registration: 0, other: 0 }))
+    : m.received;
+  const received = allReceived.filter((r) => m.inRange(r.at));
+  const waitingSlips = m.money.filter((x) => !x.received && (!scope || x.links.some(inScopeMoney)));
+  const sessions = m.data.sessions.filter((s) => inScope(id(s.courseId)));
+  const people = signupsOf(m, scope);
+  const signups = people.filter((p) => m.inRange(p.at));
+  const newStudents = signups.map((p) => p.s);
+  const count = (state) => signups.filter((p) => p.state === state).length;
+  const waits = signups.filter((p) => p.approvedAt && p.state === 'approved')
+    .map((p) => (new Date(p.approvedAt) - new Date(p.at)) / 3600000).filter((h) => h >= 0).sort((a, b) => a - b);
 
   // The same number of days just before the chosen period
   const span = from ? daysBetween(from, to) : 0;
   const before = (d) => { const k = dayKey(d); return span > 0 && k >= addDays(from, -span) && k < from; };
 
   const buckets = makeBuckets(m, [
-    ...m.received.map((r) => r.at), ...students.map((s) => s.createdAt), ...m.data.sessions.map((s) => s.startedAt)
+    ...allReceived.map((r) => r.at), ...people.map((p) => p.at), ...sessions.map((s) => s.startedAt)
   ]);
-  const classes = m.data.courses.map((c) => classRow(m, c))
-    .filter((c) => c.status !== 'archived' || c.students || c.incomeAllTime);
-  const teachers = teacherIds(m).map((tid) => teacherRow(m, tid));
-  const lines = m.classMoney.filter((l) => m.inRange(l.at));
-  const notLinked = received.filter((r) => r.links.some((l) => !l.cid));
-  const feeMonthUnlinked = m.received.filter((r) => r.feeMonth === filters.month && r.links.some((l) => !l.cid));
+  const options = optionsOf(m);
+  const classes = scope
+    ? scope.classes.map((c) => classRow(m, c)).filter((c) => scope.classId || options.classes.some((o) => o.id === c.id))
+    : options.classes.map((o) => classRow(m, m.courseById.get(o.id)));
+  const teachers = (!scope ? teacherIds(m)
+    : scope.teacherId ? [scope.teacherId] : [...new Set(scope.classes.map((c) => id(c.teacherId)))])
+    .filter((tid) => m.employeeById.has(tid))
+    .map((tid) => teacherRow(m, tid, scopeOf(m, { teacher: tid, class: filters.class, type: filters.type })));
+  const summary = scope && summarise(m, scope.classes.map(id), classMoney.filter((l) => !l.cid));
+  const lines = classMoney.filter((l) => m.inRange(l.at));
+  const notLinked = lines.filter((l) => !l.cid);
+  const feeMonthUnlinked = m.received.filter((r) => r.feeMonth === filters.month && r.links.some((l) => !l.cid && inScopeMoney(l)));
 
   return {
     filters: filtersOut(filters),
+    options,
+    scope: scope && {
+      teacherId: scope.teacherId,
+      teacher: scope.teacherId ? m.teacherName(scope.teacherId) : '',
+      type: scope.type,
+      classId: scope.classId,
+      className: scope.classId ? scope.classes[0].title : ''
+    },
+    summary,
     kpis: {
       income: sum(received, (r) => r.total),
-      incomeBefore: span ? sum(m.received.filter((r) => before(r.at)), (r) => r.total) : null,
-      waitingSlips: m.money.filter((x) => !x.received).length,
-      waitingAmount: sum(m.money.filter((x) => !x.received), (x) => x.total),
+      incomeBefore: span ? sum(allReceived.filter((r) => before(r.at)), (r) => r.total) : null,
+      waitingSlips: waitingSlips.length,
+      waitingAmount: sum(waitingSlips, (x) => (scope ? sum(x.links.filter(inScopeMoney), (l) => l.amount) : x.total)),
       signups: signups.length,
-      signupsBefore: span ? students.filter((s) => before(s.createdAt)).length : null,
-      activeStudents: students.filter((s) => s.registrationStatus === 'Active').length,
-      pendingStudents: students.filter((s) => s.registrationStatus === 'Pending').length,
-      studentsInClasses: m.placesOfStudent.size,
+      signupsBefore: span ? people.filter((p) => before(p.at)).length : null,
+      activeStudents: scope ? summary.students : students.filter((s) => s.registrationStatus === 'Active').length,
+      pendingStudents: scope ? summary.waitingStudents : students.filter((s) => s.registrationStatus === 'Pending').length,
+      studentsInClasses: scope ? summary.students : m.placesOfStudent.size,
       classes: classes.filter((c) => c.status === 'published').length,
       teachers: teachers.filter((t) => t.status === 'active').length,
-      watchSeconds: sum(m.data.sessions, (s) => s.totalWatched),
-      plays: m.data.sessions.filter((s) => s.playbackSucceeded).length
+      watchSeconds: sum(sessions, (s) => s.totalWatched),
+      plays: sessions.filter((s) => s.playbackSucceeded).length
     },
     income: {
       unit: buckets.unit,
@@ -565,47 +648,48 @@ export const getOverview = async (filters) => {
       monthly: sum(received, (r) => r.monthly),
       registration: sum(received, (r) => r.registration),
       other: sum(received, (r) => r.other),
-      payments: received.length,
+      payments: new Set(received.map((r) => r.pid)).size,
+      payers: new Set(received.map((r) => r.sid)).size,
       subjects: [...groupBy(lines, (l) => (l.subject ? subjectKey(l.subject) : ''))].map(([key, list]) => ({
         name: key ? list[0].subject : 'Subject not recorded',
         income: sum(list, (l) => l.amount),
         students: new Set(list.map((l) => l.sid)).size
       })).sort((a, b) => b.income - a.income),
-      notLinked: { payments: notLinked.length, amount: sum(notLinked.flatMap((r) => r.links), (l) => (l.cid ? 0 : l.amount)) }
+      notLinked: { payments: notLinked.length, amount: sum(notLinked, (l) => l.amount) }
     },
-    fees: { ...feeTotals(m.feePlaces), notLinked: { payments: feeMonthUnlinked.length, amount: sum(feeMonthUnlinked, (r) => r.monthly) } },
+    fees: { ...feeTotals(m.feePlaces.filter((f) => inScope(f.cid))), notLinked: { payments: feeMonthUnlinked.length, amount: sum(feeMonthUnlinked, (r) => r.monthly) } },
     registrations: {
       unit: buckets.unit,
-      trend: fill(buckets, signups.map((s) => ({ at: s.createdAt, state: signupState(s) })), (s) => s.at, {
-        approved: (s) => Number(s.state === 'approved'),
-        pending: (s) => Number(s.state === 'pending'),
-        rejected: (s) => Number(s.state === 'rejected' || s.state === 'inactive')
+      trend: fill(buckets, signups, (p) => p.at, {
+        approved: (p) => Number(p.state === 'approved'),
+        pending: (p) => Number(p.state === 'pending'),
+        rejected: (p) => Number(p.state === 'rejected' || p.state === 'inactive')
       }),
       total: signups.length,
       approved: count('approved'), pending: count('pending'), rejected: count('rejected'), inactive: count('inactive'),
-      online: signups.filter((s) => s.studentMode !== 'physical').length,
-      physical: signups.filter((s) => s.studentMode === 'physical').length,
+      online: newStudents.filter((s) => s.studentMode !== 'physical').length,
+      physical: newStudents.filter((s) => s.studentMode === 'physical').length,
       medianApprovalHours: waits.length ? Math.round(waits[Math.floor((waits.length - 1) / 2)] * 10) / 10 : null
     },
     places: {
-      district: countByText(signups, (s) => s.district),
-      city: countByText(signups, (s) => s.city),
-      school: countByText(signups, (s) => s.school),
-      stream: countByText(signups, (s) => s.stream, 'No stream (not A/L)'),
-      grade: countByText(signups, (s) => s.grade)
+      district: countByText(newStudents, (s) => s.district),
+      city: countByText(newStudents, (s) => s.city),
+      school: countByText(newStudents, (s) => s.school),
+      stream: countByText(newStudents, (s) => s.stream, 'No stream (not A/L)'),
+      grade: countByText(newStudents, (s) => s.grade)
     },
     videos: {
       unit: buckets.unit,
-      trend: fill(buckets, m.data.sessions, (s) => s.startedAt, {
+      trend: fill(buckets, sessions, (s) => s.startedAt, {
         plays: (s) => Number(Boolean(s.playbackSucceeded)), watchHours: (s) => (Number(s.totalWatched) || 0) / 3600
       }).map((r) => ({ ...r, watchHours: Math.round(r.watchHours * 100) / 100 })),
-      viewers: new Set(m.data.sessions.filter((s) => s.playbackSucceeded).map((s) => id(s.studentId))).size,
-      lessons: lessonRows(m, m.data.courses.map(id))
+      viewers: new Set(sessions.filter((s) => s.playbackSucceeded).map((s) => id(s.studentId))).size,
+      lessons: lessonRows(m, m.data.courses.map(id).filter(inScope))
     },
     promo: {
-      codes: promoRows(m, students),
-      withCode: signups.filter((s) => clean(s.promoCode)).length,
-      withoutCode: signups.filter((s) => !clean(s.promoCode)).length
+      codes: promoRows(m, people, allReceived.map((r) => ({ sid: r.sid, at: r.at, amount: r.total }))),
+      withCode: newStudents.filter((s) => clean(s.promoCode)).length,
+      withoutCode: newStudents.filter((s) => !clean(s.promoCode)).length
     },
     classes: classes.sort((a, b) => b.students - a.students || a.title.localeCompare(b.title)),
     teachers: teachers.sort((a, b) => b.students - a.students || a.name.localeCompare(b.name))
@@ -614,17 +698,18 @@ export const getOverview = async (filters) => {
 
 export const getTeacher = async (tid, filters) => {
   const m = buildModel(await load(filters), filters);
-  if (!teacherIds(m).includes(tid)) return null;
-  const classes = m.data.courses.filter((c) => id(c.teacherId) === tid);
+  const scope = teacherIds(m).includes(tid) ? scopeOf(m, { teacher: tid, class: filters.class, type: filters.type }) : null;
+  if (!scope) return null;
+  const { classes } = scope;
   const classIds = classes.map(id);
-  const students = studentRows(m, classIds, (l) => l.tid === tid);
+  const students = studentRows(m, classIds, scope.hasMoney);
   const months = Array.from({ length: 12 }, (_, i) => addMonths(filters.to.slice(0, 7), i - 11));
-  const money = m.classMoney.filter((l) => l.tid === tid);
+  const money = m.classMoney.filter(scope.hasMoney);
   const people = students.map((s) => m.studentById.get(s.id));
 
   return {
     filters: filtersOut(filters),
-    teacher: teacherRow(m, tid),
+    teacher: teacherRow(m, tid, scope),
     byMonth: months.map((key) => ({
       key,
       income: sum(money.filter((l) => monthKey(l.at) === key), (l) => l.amount),
@@ -640,7 +725,7 @@ export const getTeacher = async (tid, filters) => {
     })).sort((a, b) => new Date(b.startAt) - new Date(a.startAt)),
     districts: countByText(people, (s) => s.district),
     schools: countByText(people, (s) => s.school),
-    promo: promoRows(m, people).map(({ code, students: n }) => ({ code, students: n }))
+    promo: promoRows(m, signupsOf(m, scope).filter((p) => people.includes(p.s)), []).map(({ code, students: n }) => ({ code, students: n }))
   };
 };
 

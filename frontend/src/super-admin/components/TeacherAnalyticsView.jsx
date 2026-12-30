@@ -51,8 +51,8 @@ const LIVE_COLUMNS = [
   right('Students then', (l) => l.students),
 ];
 
-function TeacherDetail({ teacherId, query, month, onBack, onOpenClass }) {
-  const { data, error, stale } = useAnalytics(`/super-admin/analytics/teachers/${teacherId}?${query}`);
+function TeacherDetail({ teacherId, query, scope, month, onBack, onOpenClass }) {
+  const { data, error, stale } = useAnalytics(`/super-admin/analytics/teachers/${teacherId}?${query}&${new URLSearchParams(scope)}`);
   const back = (
     <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline">
       <ArrowLeft className="h-3.5 w-3.5" /> All teachers
@@ -121,14 +121,14 @@ function TeacherDetail({ teacherId, query, month, onBack, onOpenClass }) {
   );
 }
 
-export default function TeacherAnalyticsView({ teachers, teacherId, query, month, onPick, onOpenClass }) {
+export default function TeacherAnalyticsView({ teachers, teacherId, query, scope, month, onPick, onOpenClass }) {
   const [by, setBy] = useState(COMPARE[0]);
   const ranked = useMemo(
     () => teachers.map((t) => ({ name: t.name, value: t[by.key] })).sort((a, b) => b.value - a.value),
     [teachers, by]
   );
   if (teacherId) {
-    return <TeacherDetail key={teacherId} teacherId={teacherId} query={query} month={month} onBack={() => onPick('')} onOpenClass={onOpenClass} />;
+    return <TeacherDetail key={teacherId} teacherId={teacherId} query={query} scope={scope} month={month} onBack={() => onPick('')} onOpenClass={onOpenClass} />;
   }
   return (
     <div className="space-y-5">
@@ -152,7 +152,7 @@ export default function TeacherAnalyticsView({ teachers, teacherId, query, month
       >
         <Bars rows={ranked} format={by.format} limit={12} />
       </Card>
-      <Card title="All teachers" note={`Press a teacher to see everything. Income is class fees only. "Fees paid" and "Still due" are for ${keyLabel(month, true)}.`}>
+      <Card title={scope.type ? 'Teachers with these classes' : 'All teachers'} note={`Press a teacher to see everything. Income is class fees only. "Fees paid" and "Still due" are for ${keyLabel(month, true)}.`}>
         <DataTable columns={COLUMNS} rows={teachers} name="teachers" sortBy={3} onRow={(t) => onPick(t.id)} empty="No teachers yet." />
       </Card>
     </div>

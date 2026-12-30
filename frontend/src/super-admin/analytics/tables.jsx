@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import useAnalytics from './useAnalytics';
-import { DataTable, FeeBadge } from './parts';
+import { DataTable, Empty, FeeBadge } from './parts';
 import { FEE_STATES } from './states';
 import { date, keyLabel, money, percent } from './format';
 
@@ -55,6 +55,18 @@ export function StudentsTable({ students, name, startWith = 'all', oneClass = fa
         ))}
       </div>
       <DataTable columns={oneClass ? ONE_CLASS_COLUMNS : STUDENT_COLUMNS} rows={rows} name={name} sortDown={false} empty="No students here." />
+    </div>
+  );
+}
+
+// Every student of the class chosen in the filters
+export function ClassStudents({ classId, query, startWith }) {
+  const { data, error, stale } = useAnalytics(`/super-admin/analytics/classes/${classId}?${query}`);
+  if (!data) return <Empty>{error || 'Loading...'}</Empty>;
+  return (
+    <div className={stale ? 'opacity-60' : ''}>
+      {error && <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+      <StudentsTable students={data.students} name={data.class.title} startWith={startWith} oneClass />
     </div>
   );
 }
