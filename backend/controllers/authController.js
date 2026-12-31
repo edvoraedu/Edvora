@@ -345,6 +345,23 @@ export const oauthLogin = async (req, res) => {
 // @access  Private
 export const logout = (req, res) => res.json({ success: true, message: 'Signed out' });
 
+// @desc    Remember that the teacher closed the Zora Solutions popup, so it never shows again
+// @route   POST /api/admin/auth/zora-popup-closed
+// @access  Private
+export const closeZoraPopup = async (req, res) => {
+  try {
+    if (req.userType === 'employee') {
+      await Employee.updateOne(
+        { _id: req.user._id, zoraPopupClosedAt: null },
+        { $set: { zoraPopupClosedAt: new Date() } }
+      );
+    }
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Change own password (admin, teacher, staff)
 // @route   PUT /api/admin/auth/change-password
 // @access  Private
@@ -391,7 +408,8 @@ export const getMe = async (req, res) => {
           phone: user.phone || '',
           role: user.role,
           status: user.status,
-          profileImage: user.profileImage || ''
+          profileImage: user.profileImage || '',
+          zoraPopupClosed: Boolean(user.zoraPopupClosedAt)
         }
       }
     });

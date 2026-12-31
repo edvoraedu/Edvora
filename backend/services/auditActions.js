@@ -12,6 +12,7 @@ const RULES = [
   ['POST', '/api/admin/auth/login', 'Signed in', 'login'],
   ['POST', '/api/admin/auth/oauth', 'Signed in', 'login'],
   ['POST', '/api/admin/auth/logout', 'Signed out', 'login'],
+  ['POST', '/api/admin/auth/zora-popup-closed', 'Closed the Zora Solutions popup', 'teacher'],
   ['PUT', '/api/admin/auth/change-password', 'Changed own password', 'security', '', true],
   ['POST', '/api/admin/auth/register', 'Created admin account', 'admin', 'Admin', true],
   ['POST', '/api/admin/auth/register-teacher', 'Created teacher login', 'teacher', 'Employee', true],

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import TeacherSidebar from './TeacherSidebar';
 import TeacherTopbar from './TeacherTopbar';
+import ZoraWelcomePopup from './ZoraWelcomePopup';
 import { TEACHER_NAV } from './navConfig';
 import { TeacherProvider } from '../context/TeacherContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -65,6 +66,7 @@ export default function TeacherLayout() {
             <Outlet />
           </main>
         </div>
+        <ZoraWelcomePopup />
       </div>
     </TeacherProvider>
   );

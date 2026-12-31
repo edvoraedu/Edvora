@@ -58,6 +58,11 @@ const employeeSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // When the teacher closed the Zora Solutions popup. Once set, it is never shown again
+  zoraPopupClosedAt: {
+    type: Date,
+    default: null
+  },
   profileImage: {
     type: String,
     default: ''
